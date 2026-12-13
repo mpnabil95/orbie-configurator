@@ -33,9 +33,10 @@ Package version pins are recorded in `package.json` and the rationale in `ENVIRO
 
 ## Local checks
 
-- `node --test tests/bootstrap/*.test.mjs`: to be recorded after execution.
-- `git diff --check`: to be recorded after execution.
-- `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`: BLOCKED pending registry access.
+- `node --test tests/bootstrap/*.test.mjs`: PASS — 3 tests, 0 failures (repository boundaries, exact dependency pins, FO-01 release hash).
+- `git diff --check`: PASS.
+- Git repository initialized on branch `main`; initial scaffold commit created.
+- `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`: BLOCKED pending registry access and dependency installation.
 
 ## Source/decision notes
 
