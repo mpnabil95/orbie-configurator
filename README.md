@@ -2,7 +2,7 @@
 
 Phase 5 implementation repository for the approved first MVP.
 
-> **Current status:** WP-0 scaffold created; dependency installation and its release gate are still pending. This repository is not yet the customer-facing configurator.
+> **Current status:** WP-0 technical foundation is complete. The repository includes the npm-generated lockfile, and the clean-install, static checks, automated tests, production build, and local browser smoke test have passed. This remains an internal engineering scaffold; it is not the customer-facing configurator and does not implement MVP product behavior.
 
 ## Project status
 
@@ -10,17 +10,17 @@ Phase 5 implementation repository for the approved first MVP.
 - Phase 2 — Closed; 08D MVP Requirements Baseline v0.2 approved.
 - Phase 3 — Closed; 03C architecture accepted.
 - Phase 4 — Handover package prepared.
-- Phase 5 — Implementation authorized by the Project Owner on 13 December 2026; WP-0 in progress.
+- Phase 5 — Implementation authorized by the Project Owner on 13 December 2026. WP-0 is complete; WP-1 is blocked pending the exact approved `reference-a@0.1.0` catalog artifact.
 - Phase 6 — Not started.
 
-The earlier Phase 4 documents stated that Phase 5 was not authorized. The Project Owner's explicit instruction on 13 December 2026 now grants the separate Phase 5 implementation authorization. This does not authorize public deployment, public release, backend/commerce work, or physical-product claims.
+The earlier Phase 4 documents stated that Phase 5 was not authorized. The Project Owner's explicit instruction on 13 December 2026 grants the separate Phase 5 implementation authorization. This does not authorize public deployment, public release, backend/commerce work, or physical-product claims.
 
 ## Technology baseline (exact pins)
 
 | Package | Version | Reason |
 |---|---:|---|
-| Node.js | 22.16.0 | Runtime present in the WP-0 execution environment; satisfies Vite 8 minimum 22.12.0 |
-| npm | 10.9.2 | Runtime present in the WP-0 execution environment |
+| Node.js | 22.16.0 | Runtime verified in the WP-0 development environment; satisfies Vite 8 minimum 22.12.0 |
+| npm | 10.9.2 | Package manager verified in the WP-0 development environment |
 | React / React DOM | 19.3.1 | Current stable line compatible with R3F 9 |
 | @react-three/fiber | 9.8.2 | Stable R3F 9 line; React 19 peer range |
 | Three.js | 0.187.0 | Stable version reviewed for the baseline |
@@ -31,13 +31,13 @@ The earlier Phase 4 documents stated that Phase 5 was not authorized. The Projec
 | typescript-eslint | 8.75.0 | Officially supports TypeScript >=4.8.4 and <6.1.0 |
 | Vitest | 5.1.2 | Test runner baseline reviewed for the Vite toolchain |
 
-Versions were checked against npm package pages and official Vite / typescript-eslint compatibility documentation on 13 December 2026. Exact package pins are recorded in `package.json`.
+Exact direct pins and engine constraints are recorded in `package.json`; the npm-generated dependency graph is recorded in `package-lock.json` (lockfile version 3, 180 package entries). The lockfile SHA-256 is recorded in `docs/evidence/WP-0_EXECUTION_LOG.md`.
 
-## Environment and lockfile gate
+Versions were checked against npm package pages and official Vite / typescript-eslint compatibility documentation on 13 December 2026.
 
-The execution container has Node.js `v22.16.0` and npm `10.9.2`. The container cannot resolve `registry.npmjs.org` (`EAI_AGAIN`), so dependencies could not be installed and `package-lock.json` could not be generated. No synthetic lockfile has been created. This is an explicit WP-0 blocker, not a passing install/build result.
+## Dependency installation and verification
 
-On a network-connected development machine, from this directory:
+The project owner generated `package-lock.json` with npm on the network-connected development machine. Both dependency installation and a clean lockfile-based install completed successfully. The following commands passed:
 
 ```bash
 npm install
@@ -48,7 +48,17 @@ npm test
 npm run build
 ```
 
-Commit the generated `package-lock.json` together with `package.json` after the clean install and checks succeed. Do not proceed to WP-1 until the WP-0 gate is evidenced.
+For a fresh checkout, use:
+
+```bash
+npm ci
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
+
+Keep `package.json` and `package-lock.json` synchronized. Do not hand-edit or fabricate lockfile contents.
 
 ## Repository layout
 
