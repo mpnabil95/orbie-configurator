@@ -80,3 +80,5 @@ docs/
 ## Source of truth
 
 See `docs/product/MVP_BASELINE_REFERENCE.md` and `docs/architecture/ARCHITECTURE_BOUNDARIES.md`. The Phase 4 handover documents remain the detailed implementation authority. Do not use the archived exploratory prototype as the production baseline.
+
+**WP-1 input gate:** the exact standalone `reference-a@0.1.0` catalog artifact has not yet been located in the active Phase 2/3/4 and FO-01 release folders. The Phase 4 handover explicitly requires the exact artifact and prohibits reconstructing it from descriptions. Do not create a replacement catalog or derive production data from TP-01 source code. WP-1 must wait until the approved artifact is located or supplied.

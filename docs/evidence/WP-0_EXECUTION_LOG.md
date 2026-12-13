@@ -42,7 +42,12 @@ Package version pins are recorded in `package.json` and the rationale in `ENVIRO
 
 1. The Phase 4 handover says IndexedDB is the leading candidate and localStorage is an alternative with final adapter selection open. 03C §18.2 records IndexedDB as the selected local adapter. This source tension does not affect WP-0; do not silently resolve it. Reconcile against the latest owner decision before WP-6.
 2. Command Code CLI / GOAT remains the selected intended coding-agent platform, but subscription, local installation and Plan Mode smoke test were recorded as pending in 04H. This scaffold was created directly in the available execution workspace; no Command Code account state is assumed.
-3. Phase 5 implementation does not imply Phase 6 product validation, public deployment, or production readiness.
+3. The exact standalone `reference-a@0.1.0` catalog artifact was not located in the active Phase 2/3/4 and FO-01 release-folder inventories. The 04H handover requires that exact artifact and explicitly says to report it missing rather than reconstruct it. The TP-01 archive contains no standalone catalog artifact and remains partial historical technical-proof evidence; no TP-01 application code or inline data was copied. WP-1 is therefore blocked until the exact approved catalog artifact is located or supplied.
+4. Phase 5 implementation does not imply Phase 6 product validation, public deployment, or production readiness.
+
+## WP-1 input gate (identified early)
+
+The exact `reference-a@0.1.0` catalog artifact remains an external prerequisite. Only the identity and item names/IDs are present in the handover summaries; these are not a substitute for the exact catalog data. Do not infer geometry, connector metadata, dimensions, compatibility or product attributes from prose or archived TP-01 code.
 
 ## Exit gate
 
