@@ -1,0 +1,133 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #25243a;
+  background: #f6f7fc;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+.foundation-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 32px 20px;
+  background:
+    radial-gradient(circle at 14% 18%, rgb(189 169 255 / 16%), transparent 32%),
+    radial-gradient(circle at 88% 82%, rgb(131 231 242 / 18%), transparent 30%),
+    #f6f7fc;
+}
+
+.foundation-card {
+  position: relative;
+  width: min(100%, 720px);
+  overflow: hidden;
+  padding: clamp(28px, 6vw, 64px);
+  border: 1px solid #d8d2f0;
+  border-radius: 28px;
+  background: rgb(255 255 255 / 92%);
+  box-shadow: 0 24px 80px rgb(37 36 58 / 8%);
+}
+
+.foundation-eyebrow,
+.foundation-phase,
+.foundation-work-package,
+.foundation-meta {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.foundation-eyebrow {
+  color: #77728f;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.foundation-orbit {
+  display: flex;
+  gap: 8px;
+  margin: 30px 0 24px;
+}
+
+.orbit-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: inset 0 1px 2px rgb(255 255 255 / 80%), 0 2px 6px rgb(37 36 58 / 12%);
+}
+
+.orbit-dot--pink { background: #ff72b6; }
+.orbit-dot--lilac { background: #bda9ff; }
+.orbit-dot--cyan { background: #83e7f2; }
+
+.foundation-phase {
+  margin: 0 0 10px;
+  color: #6d63a5;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+h1 {
+  max-width: 560px;
+  margin: 0;
+  font-size: clamp(32px, 6vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+
+.foundation-work-package {
+  margin: 18px 0 28px;
+  color: #77728f;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.035em;
+  text-transform: none;
+}
+
+.foundation-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 15px;
+  border: 1px solid #91cfae;
+  border-radius: 999px;
+  background: #e4f7ef;
+  color: #245c43;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.status-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #299b68;
+}
+
+.foundation-note {
+  max-width: 540px;
+  margin: 28px 0 0;
+  color: #5f5b73;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.foundation-meta {
+  margin: 24px 0 0;
+  color: #9994aa;
+  font-size: 10px;
+  font-weight: 600;
+}
