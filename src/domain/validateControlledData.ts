@@ -1,0 +1,664 @@
+/**
+ * Pure cross-reference/schema validators for WP-1 controlled data.
+ * Operates only on already-parsed plain data; performs no I/O or hashing.
+ */
+import {
+  CONTROLLED_IDENTITIES,
+  PENDING_PLACEHOLDER,
+  type Anchor,
+  type AssetIntegrity,
+  type CoordinateSystem,
+  type Diagnostic,
+  type ExpectedInitialCounts,
+  type FixtureIdentity,
+  type Product,
+  type SavedDesignV3,
+} from './controlledData';
+
+const ROTATION_IDENTITY: readonly number[] = [0, 0, 0, 1];
+const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
+const GLB_PATH_RE = /^assets\/glb\/[A-Za-z0-9_]+\.glb$/;
+
+function diag(code: string, stage: Diagnostic['stage'], path: string, message: string): Diagnostic {
+  return { code, stage, path, message };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function exactKeys(
+  value: Record<string, unknown>,
+  required: readonly string[],
+  optional: readonly string[],
+  path: string,
+  errors: Diagnostic[],
+  code: string,
+): boolean {
+  const keys = Object.keys(value);
+  const allowed = new Set<string>([...required, ...optional]);
+  const missing = required.filter((k) => !keys.includes(k));
+  const extra = keys.filter((k) => !allowed.has(k));
+  if (missing.length > 0) {
+    errors.push(diag(code, 'SCHEMA', path, `Missing required field(s): ${missing.join(', ')} at ${path}`));
+  }
+  if (extra.length > 0) {
+    errors.push(diag(code, 'SCHEMA', path, `Unexpected field(s): ${extra.join(', ')} at ${path}`));
+  }
+  return missing.length === 0 && extra.length === 0;
+}
+
+function sameNumberArray(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+function deepEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== typeof b || a === null || b === null) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    return a.every((v, i) => deepEqual(v, b[i]));
+  }
+  if (isRecord(a) && isRecord(b)) {
+    const ka = Object.keys(a).sort();
+    const kb = Object.keys(b).sort();
+    if (ka.length !== kb.length || ka.some((k, i) => k !== kb[i])) return false;
+    return ka.every((k) => deepEqual(a[k], b[k]));
+  }
+  return false;
+}
+
+/** Validate the 5 controlled identities against an identity-bearing record. */
+export function validateIdentities(
+  value: Record<string, unknown>,
+  path: string,
+  errors: Diagnostic[],
+): void {
+  const checks: ReadonlyArray<readonly [string, unknown]> = [
+    ['catalogId', CONTROLLED_IDENTITIES.catalogId],
+    ['catalogVersion', CONTROLLED_IDENTITIES.catalogVersion],
+    ['starterId', CONTROLLED_IDENTITIES.starterId],
+    ['fixtureVersion', CONTROLLED_IDENTITIES.fixtureVersion],
+    ['designSchemaVersion', CONTROLLED_IDENTITIES.designSchemaVersion],
+  ];
+  for (const [field, expected] of checks) {
+    if (value[field] !== expected) {
+      errors.push(
+        diag(
+          'WP1-IDENTITY-MISMATCH',
+          'IDENTITY',
+          `${path}.${field}`,
+          `Expected ${field}=${JSON.stringify(expected)}, got ${JSON.stringify(value[field] ?? null)}`,
+        ),
+      );
+    }
+  }
+}
+
+function validateSavedDesignV3(value: unknown, path: string, errors: Diagnostic[]): void {
+  if (!isRecord(value)) {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', path, `Expected object at ${path}`));
+    return;
+  }
+  exactKeys(
+    value,
+    ['designSchemaVersion', 'starterId', 'fixtureVersion', 'catalogId', 'catalogVersion', 'instances', 'attachments'],
+    [],
+    path,
+    errors,
+    'WP1-SCHEMA-INVALID',
+  );
+  validateIdentities(value, path, errors);
+
+  if (Array.isArray(value.instances)) {
+    value.instances.forEach((inst, i) => {
+      const p = `${path}.instances[${i}]`;
+      if (!isRecord(inst)) {
+        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', p, `Expected object at ${p}`));
+        return;
+      }
+      exactKeys(inst, ['id', 'productId', 'colorId'], [], p, errors, 'WP1-SCHEMA-INVALID');
+      for (const f of ['id', 'productId', 'colorId']) {
+        if (typeof inst[f] !== 'string' || inst[f].length === 0) {
+          errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${p}.${f}`, `Expected non-empty string at ${p}.${f}`));
+        }
+      }
+    });
+  } else {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${path}.instances`, 'instances must be an array'));
+  }
+
+  if (Array.isArray(value.attachments)) {
+    value.attachments.forEach((att, i) => {
+      const p = `${path}.attachments[${i}]`;
+      if (!isRecord(att)) {
+        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', p, `Expected object at ${p}`));
+        return;
+      }
+      exactKeys(
+        att,
+        ['parentInstance', 'parentAnchor', 'childInstance', 'childAnchor', 'rotationOffset'],
+        [],
+        p,
+        errors,
+        'WP1-SCHEMA-INVALID',
+      );
+      for (const f of ['parentInstance', 'parentAnchor', 'childInstance', 'childAnchor']) {
+        if (typeof att[f] !== 'string' || att[f].length === 0) {
+          errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${p}.${f}`, `Expected non-empty string at ${p}.${f}`));
+        }
+      }
+      const rot = att.rotationOffset;
+      if (!Array.isArray(rot) || rot.length !== 4 || !rot.every((n) => typeof n === 'number' && Number.isFinite(n))) {
+        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${p}.rotationOffset`, 'rotationOffset must be 4 finite numbers'));
+      }
+    });
+  } else {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${path}.attachments`, 'attachments must be an array'));
+  }
+}
+
+function validateProduct(product: unknown, index: number, errors: Diagnostic[]): void {
+  const path = `products[${index}]`;
+  if (!isRecord(product)) {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', path, `Expected object at ${path}`));
+    return;
+  }
+  exactKeys(
+    product,
+    ['id', 'nameEn', 'nameId', 'role', 'selectable', 'glbPath', 'dimensionsMm', 'material', 'unitPriceIdr', 'defaultColorId', 'allowedColors', 'anchors'],
+    ['priceBasisNote'],
+    path,
+    errors,
+    'WP1-SCHEMA-INVALID',
+  );
+  const idLabel = typeof product.id === 'string' ? product.id : path;
+  for (const f of ['id', 'nameEn', 'nameId', 'material', 'glbPath', 'defaultColorId']) {
+    if (typeof product[f] !== 'string' || (product[f] as string).length === 0) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${path}.${f}`, `Expected non-empty string at ${path}.${f} (${idLabel})`));
+    }
+  }
+  if (!['base', 'connector', 'chain', 'charm'].includes(product.role as string)) {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${path}.role`, `Invalid role ${JSON.stringify(product.role)} for ${idLabel}`));
+  }
+  if (typeof product.selectable !== 'boolean') {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${path}.selectable`, `selectable must be boolean for ${idLabel}`));
+  }
+  if (typeof product.unitPriceIdr !== 'number' || !Number.isFinite(product.unitPriceIdr) || product.unitPriceIdr < 0) {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${path}.unitPriceIdr`, `Invalid unitPriceIdr for ${idLabel}`));
+  }
+  if (typeof product.glbPath === 'string' && !GLB_PATH_RE.test(product.glbPath)) {
+    errors.push(diag('WP1-CROSSREF-GLBPATH', 'CROSSREF', `${path}.glbPath`, `Invalid glbPath format "${product.glbPath}" for ${idLabel}`));
+  }
+
+  // dimensionsMm: heterogeneous shape, finite positive numbers only (Q7).
+  if (isRecord(product.dimensionsMm)) {
+    const dims = Object.entries(product.dimensionsMm);
+    if (dims.length === 0) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${path}.dimensionsMm`, `dimensionsMm must not be empty for ${idLabel}`));
+    }
+    for (const [k, v] of dims) {
+      if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) {
+        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${path}.dimensionsMm.${k}`, `Dimension ${k} must be a finite positive number for ${idLabel}`));
+      }
+    }
+  } else {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${path}.dimensionsMm`, `dimensionsMm must be an object for ${idLabel}`));
+  }
+
+  // allowedColors
+  if (Array.isArray(product.allowedColors)) {
+    if (product.allowedColors.length === 0) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${path}.allowedColors`, `allowedColors must not be empty for ${idLabel}`));
+    }
+    const seenColors = new Set<string>();
+    product.allowedColors.forEach((color, ci) => {
+      const cp = `${path}.allowedColors[${ci}]`;
+      if (!isRecord(color)) {
+        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', cp, `Expected object at ${cp}`));
+        return;
+      }
+      exactKeys(color, ['colorId', 'labelId', 'labelEn', 'hex', 'metalness', 'roughness'], [], cp, errors, 'WP1-SCHEMA-INVALID');
+      if (typeof color.colorId === 'string') {
+        if (seenColors.has(color.colorId)) {
+          errors.push(diag('WP1-CROSSREF-DUPLICATE', 'CROSSREF', cp, `Duplicate colorId "${color.colorId}" for ${idLabel}`));
+        }
+        seenColors.add(color.colorId);
+      } else {
+        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${cp}.colorId`, `colorId must be a string at ${cp}`));
+      }
+      if (typeof color.hex !== 'string' || !HEX_COLOR_RE.test(color.hex)) {
+        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${cp}.hex`, `Invalid hex color at ${cp}.hex`));
+      }
+      for (const f of ['metalness', 'roughness'] as const) {
+        const v = color[f];
+        if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1) {
+          errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${cp}.${f}`, `${f} must be within [0,1] at ${cp}.${f}`));
+        }
+      }
+    });
+    if (typeof product.defaultColorId === 'string' && !seenColors.has(product.defaultColorId)) {
+      errors.push(
+        diag('WP1-CROSSREF-COLOR', 'CROSSREF', `${path}.defaultColorId`, `defaultColorId "${product.defaultColorId}" is not an allowed color for ${idLabel}`),
+      );
+    }
+  } else {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${path}.allowedColors`, `allowedColors must be an array for ${idLabel}`));
+  }
+
+  // anchors
+  if (Array.isArray(product.anchors)) {
+    if (product.anchors.length === 0) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${path}.anchors`, `anchors must not be empty for ${idLabel}`));
+    }
+    const seenAnchors = new Set<string>();
+    product.anchors.forEach((anchor, ai) => {
+      const ap = `${path}.anchors[${ai}]`;
+      if (!isRecord(anchor)) {
+        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', ap, `Expected object at ${ap}`));
+        return;
+      }
+      exactKeys(anchor, ['id', 'anchorRole', 'connectorType', 'position', 'rotation', 'optionalGlbNodeName'], [], ap, errors, 'WP1-SCHEMA-INVALID');
+      if (typeof anchor.id === 'string') {
+        if (seenAnchors.has(anchor.id)) {
+          errors.push(diag('WP1-CROSSREF-DUPLICATE', 'CROSSREF', ap, `Duplicate anchorId "${anchor.id}" for ${idLabel}`));
+        }
+        seenAnchors.add(anchor.id);
+      }
+      if (!['structural', 'decorative-slot', 'decorative'].includes(anchor.anchorRole as string)) {
+        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${ap}.anchorRole`, `Invalid anchorRole for ${idLabel}`));
+      }
+      if (!['ring', 'bail'].includes(anchor.connectorType as string)) {
+        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${ap}.connectorType`, `Invalid connectorType for ${idLabel}`));
+      }
+      if (!Array.isArray(anchor.position) || anchor.position.length !== 3 || !anchor.position.every((n) => typeof n === 'number' && Number.isFinite(n))) {
+        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${ap}.position`, `position must be 3 finite numbers at ${ap}`));
+      }
+      if (!Array.isArray(anchor.rotation) || anchor.rotation.length !== 4 || !anchor.rotation.every((n) => typeof n === 'number' && Number.isFinite(n))) {
+        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${ap}.rotation`, `rotation must be 4 finite numbers at ${ap}`));
+      }
+    });
+  } else {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${path}.anchors`, `anchors must be an array for ${idLabel}`));
+  }
+}
+
+function findAnchor(product: Product, anchorId: string): Anchor | undefined {
+  return product.anchors.find((a) => a.id === anchorId);
+}
+
+/**
+ * Validate the full manifest + external starter against CR-ASSET-01.
+ * Returns all diagnostics; empty array means valid.
+ */
+export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unknown): Diagnostic[] {
+  const errors: Diagnostic[] = [];
+  if (!isRecord(manifestRaw)) {
+    return [diag('WP1-SCHEMA-INVALID', 'SCHEMA', '$', 'Manifest root must be an object')];
+  }
+  exactKeys(
+    manifestRaw,
+    ['fixtureIdentity', 'coordinateSystem', 'assetIntegrity', 'digitalCompatibilityRules', 'digitalDecorativePlacementPolicy', 'expectedInitialCounts', 'products', 'initialSavedDesignV3'],
+    [],
+    '$',
+    errors,
+    'WP1-SCHEMA-INVALID',
+  );
+
+  // fixtureIdentity + identities
+  const identity = manifestRaw.fixtureIdentity;
+  if (isRecord(identity)) {
+    exactKeys(
+      identity,
+      ['artifactId', 'starterId', 'fixtureVersion', 'designSchemaVersion', 'catalogId', 'catalogVersion', 'catalogDisplayName', 'referenceOnlyNotice', 'pricingSimulationOnly'],
+      [],
+      'fixtureIdentity',
+      errors,
+      'WP1-SCHEMA-INVALID',
+    );
+    validateIdentities(identity, 'fixtureIdentity', errors);
+    if (identity.referenceOnlyNotice !== true) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'fixtureIdentity.referenceOnlyNotice', 'referenceOnlyNotice must be true'));
+    }
+    if (identity.pricingSimulationOnly !== true) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'fixtureIdentity.pricingSimulationOnly', 'pricingSimulationOnly must be true'));
+    }
+  } else {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'fixtureIdentity', 'fixtureIdentity must be an object'));
+  }
+
+  // coordinateSystem (exact field: upAxis)
+  const coord = manifestRaw.coordinateSystem;
+  if (isRecord(coord)) {
+    exactKeys(coord, ['sourceUnit', 'sceneUnit', 'mmToSceneScale', 'upAxis', 'quaternionOrder', 'anchorStrategy', 'anchorCalibrationStatus'], [], 'coordinateSystem', errors, 'WP1-SCHEMA-INVALID');
+    if (coord.sourceUnit !== 'mm' || coord.sceneUnit !== 'scene-units' || coord.mmToSceneScale !== 0.01 || coord.upAxis !== 'Y') {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'coordinateSystem', 'coordinateSystem values do not match CR-ASSET-01 (mm/scene-units/0.01/Y)'));
+    }
+    if (!Array.isArray(coord.quaternionOrder) || JSON.stringify(coord.quaternionOrder) !== JSON.stringify(['x', 'y', 'z', 'w'])) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'coordinateSystem.quaternionOrder', 'quaternionOrder must be ["x","y","z","w"]'));
+    }
+    if (coord.anchorStrategy !== 'manifest-first-with-optional-glb-node-validation') {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'coordinateSystem.anchorStrategy', 'Unexpected anchorStrategy'));
+    }
+    if (coord.anchorCalibrationStatus !== 'INITIAL_ESTIMATE_FROM_MM_DIMENSIONS') {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'coordinateSystem.anchorCalibrationStatus', 'Unexpected anchorCalibrationStatus'));
+    }
+  } else {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'coordinateSystem', 'coordinateSystem must be an object'));
+  }
+
+  // products: schema first, then catalog-wide structure (only if array-shaped)
+  const productsRaw = manifestRaw.products;
+  if (Array.isArray(productsRaw)) {
+    productsRaw.forEach((p, i) => validateProduct(p, i, errors));
+  } else {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', 'products must be an array'));
+  }
+  const products: Product[] = Array.isArray(productsRaw) ? (productsRaw as unknown as Product[]) : [];
+  const productsWellFormed = products.every((p) => isRecord(p) && typeof p.id === 'string');
+
+  if (productsWellFormed) {
+    const ids = products.map((p) => p.id);
+    if (new Set(ids).size !== ids.length) {
+      errors.push(diag('WP1-CROSSREF-DUPLICATE', 'CROSSREF', 'products', 'Duplicate productId in catalog'));
+    }
+    if (products.length !== 10) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected exactly 10 runtime products, got ${products.length}`));
+    }
+    const byRole = (role: string): number => products.filter((p) => p.role === role).length;
+    if (byRole('base') !== 3 || byRole('connector') !== 1 || byRole('chain') !== 3 || byRole('charm') !== 3) {
+      errors.push(
+        diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 3 base / 1 connector / 3 chain / 3 charm, got ${byRole('base')}/${byRole('connector')}/${byRole('chain')}/${byRole('charm')}`),
+      );
+    }
+    const selectable = products.filter((p) => p.selectable === true);
+    if (selectable.length !== 9) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected exactly 9 selectable cards, got ${selectable.length}`));
+    }
+    const connector = products.find((p) => p.role === 'connector');
+    if (!connector || connector.id !== 'connector-01-jump-ring' || connector.selectable !== false) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', 'Connector must be connector-01-jump-ring with selectable=false'));
+    }
+    const glbPaths = products.map((p) => p.glbPath);
+    if (new Set(glbPaths).size !== glbPaths.length) {
+      errors.push(diag('WP1-CROSSREF-DUPLICATE', 'CROSSREF', 'products', 'Duplicate glbPath in catalog'));
+    }
+    const combos = products.reduce((n, p) => n + (Array.isArray(p.allowedColors) ? p.allowedColors.length : 0), 0);
+    const uniqueColors = new Set(products.flatMap((p) => (Array.isArray(p.allowedColors) ? p.allowedColors.map((c) => c.colorId) : [])));
+    if (combos !== 44) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 44 color combinations, got ${combos}`));
+    }
+    if (uniqueColors.size !== 16) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 16 unique colorIds, got ${uniqueColors.size}`));
+    }
+    const totalAnchors = products.reduce((n, p) => n + (Array.isArray(p.anchors) ? p.anchors.length : 0), 0);
+    if (totalAnchors !== 29) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 29 anchor declarations, got ${totalAnchors}`));
+    }
+    const structural = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'structural')).length;
+    const decoSlots = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'decorative-slot')).length;
+    const decorative = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'decorative')).length;
+    if (structural !== 8 || decoSlots !== 18 || decorative !== 3) {
+      errors.push(
+        diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 8 structural + 18 decorative-slot + 3 decorative anchors, got ${structural}/${decoSlots}/${decorative}`),
+      );
+    }
+  }
+
+  // assetIntegrity (asymmetric placeholders per Q7)
+  const integrity = manifestRaw.assetIntegrity;
+  if (isRecord(integrity)) {
+    exactKeys(integrity, ['hashAlgorithm', 'manifestSha256', 'starterPayloadSha256', 'glbFiles'], [], 'assetIntegrity', errors, 'WP1-SCHEMA-INVALID');
+    if (integrity.hashAlgorithm !== 'SHA-256') {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'assetIntegrity.hashAlgorithm', 'hashAlgorithm must be SHA-256'));
+    }
+    if (integrity.manifestSha256 !== PENDING_PLACEHOLDER) {
+      errors.push(diag('WP1-INTEGRITY-PLACEHOLDER', 'INTEGRITY', 'assetIntegrity.manifestSha256', 'manifestSha256 must be the pending placeholder (detached inventory is authoritative)'));
+    }
+    if (integrity.starterPayloadSha256 !== 'f900a4ee77da9956af13f1e1a4f98871cdc2d203c27da7eb9b7cdb8560006708') {
+      errors.push(diag('WP1-INTEGRITY-MISMATCH', 'INTEGRITY', 'assetIntegrity.starterPayloadSha256', 'starterPayloadSha256 does not equal the detached starter hash'));
+    }
+    if (Array.isArray(integrity.glbFiles)) {
+      if (integrity.glbFiles.length !== 10) {
+        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'assetIntegrity.glbFiles', `Expected 10 glb integrity entries, got ${integrity.glbFiles.length}`));
+      }
+      integrity.glbFiles.forEach((entry, i) => {
+        const p = `assetIntegrity.glbFiles[${i}]`;
+        if (!isRecord(entry)) {
+          errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', p, `Expected object at ${p}`));
+          return;
+        }
+        exactKeys(entry, ['productId', 'glbPath', 'sha256', 'optimizationGateRequired'], ['optimizationNote'], p, errors, 'WP1-SCHEMA-INVALID');
+        if (entry.sha256 !== PENDING_PLACEHOLDER) {
+          errors.push(diag('WP1-INTEGRITY-PLACEHOLDER', 'INTEGRITY', `${p}.sha256`, 'glb sha256 must be the pending placeholder (detached inventory is authoritative)'));
+        }
+        if (typeof entry.optimizationGateRequired !== 'boolean') {
+          errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${p}.optimizationGateRequired`, 'optimizationGateRequired must be boolean'));
+        }
+      });
+      if (productsWellFormed) {
+        const byId = new Map(integrity.glbFiles.filter(isRecord).map((e) => [e.productId as string, e]));
+        for (const product of products) {
+          const entry = byId.get(product.id);
+          if (!entry) {
+            errors.push(diag('WP1-CROSSREF-GLB', 'CROSSREF', 'assetIntegrity.glbFiles', `Missing glb integrity entry for ${product.id}`));
+          } else if (entry.glbPath !== product.glbPath) {
+            errors.push(diag('WP1-CROSSREF-GLB', 'CROSSREF', 'assetIntegrity.glbFiles', `glbPath mismatch for ${product.id}: product "${product.glbPath}" vs integrity "${String(entry.glbPath)}"`));
+          }
+        }
+      }
+    } else {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'assetIntegrity.glbFiles', 'glbFiles must be an array'));
+    }
+  } else {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'assetIntegrity', 'assetIntegrity must be an object'));
+  }
+
+  // compatibility rules: exactly RING_TO_RING + RING_TO_BAIL
+  const rulesRaw = manifestRaw.digitalCompatibilityRules;
+  const rules: Array<Record<string, unknown>> = [];
+  if (Array.isArray(rulesRaw)) {
+    rulesRaw.forEach((rule, i) => {
+      const p = `digitalCompatibilityRules[${i}]`;
+      if (!isRecord(rule)) {
+        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', p, `Expected object at ${p}`));
+        return;
+      }
+      exactKeys(rule, ['id', 'parentConnectorType', 'childConnectorType', 'allowed'], [], p, errors, 'WP1-SCHEMA-INVALID');
+      rules.push(rule);
+    });
+    const ruleIds = rules.map((r) => r.id).sort();
+    if (JSON.stringify(ruleIds) !== JSON.stringify(['RING_TO_BAIL', 'RING_TO_RING'])) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'digitalCompatibilityRules', `Expected rules RING_TO_RING + RING_TO_BAIL, got ${ruleIds.join(', ')}`));
+    }
+    for (const rule of rules) {
+      if (rule.allowed !== true) {
+        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'digitalCompatibilityRules', `Rule ${String(rule.id)} must be allowed=true`));
+      }
+    }
+  } else {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'digitalCompatibilityRules', 'digitalCompatibilityRules must be an array'));
+  }
+  const ruleById = new Map(rules.map((r) => [r.id as string, r]));
+
+  // decorative placement policy (exact key: slotCapacitySource, per Refinement 1)
+  const policy = manifestRaw.digitalDecorativePlacementPolicy;
+  if (isRecord(policy)) {
+    exactKeys(
+      policy,
+      ['targetInstanceId', 'slotCapacitySource', 'decorativeProductIds', 'decorativeSideAnchorId', 'connectorRuleId', 'selectionPolicy', 'maxActiveDecorativeAttachmentsPerAnchor', 'defaultAttachmentRotationOffset', 'physicalCapacityClaim'],
+      [],
+      'digitalDecorativePlacementPolicy',
+      errors,
+      'WP1-SCHEMA-INVALID',
+    );
+    if (policy.targetInstanceId !== 'instance-chain') {
+      errors.push(diag('WP1-CROSSREF-POLICY', 'CROSSREF', 'digitalDecorativePlacementPolicy.targetInstanceId', 'targetInstanceId must be instance-chain'));
+    }
+    if (policy.slotCapacitySource !== 'active-chain-manifest-anchors') {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'digitalDecorativePlacementPolicy.slotCapacitySource', 'slotCapacitySource must be active-chain-manifest-anchors'));
+    }
+    if (policy.decorativeSideAnchorId !== 'top-bail') {
+      errors.push(diag('WP1-CROSSREF-POLICY', 'CROSSREF', 'digitalDecorativePlacementPolicy.decorativeSideAnchorId', 'decorativeSideAnchorId must be top-bail'));
+    }
+    if (policy.connectorRuleId !== 'RING_TO_BAIL') {
+      errors.push(diag('WP1-CROSSREF-POLICY', 'CROSSREF', 'digitalDecorativePlacementPolicy.connectorRuleId', 'connectorRuleId must be RING_TO_BAIL'));
+    }
+    if (policy.selectionPolicy !== 'first-available-ascending' || policy.maxActiveDecorativeAttachmentsPerAnchor !== 1 || policy.physicalCapacityClaim !== false) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'digitalDecorativePlacementPolicy', 'selectionPolicy/maxActiveDecorativeAttachmentsPerAnchor/physicalCapacityClaim mismatch'));
+    }
+    if (!Array.isArray(policy.defaultAttachmentRotationOffset) || !sameNumberArray(policy.defaultAttachmentRotationOffset as number[], ROTATION_IDENTITY)) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'digitalDecorativePlacementPolicy.defaultAttachmentRotationOffset', 'defaultAttachmentRotationOffset must be [0,0,0,1]'));
+    }
+    if (Array.isArray(policy.decorativeProductIds)) {
+      const expectedCharms = ['charm-01-double-starburst', 'charm-02-crescent-moon-star', 'charm-03-mini-star'];
+      if (JSON.stringify(policy.decorativeProductIds) !== JSON.stringify(expectedCharms)) {
+        errors.push(diag('WP1-CROSSREF-POLICY', 'CROSSREF', 'digitalDecorativePlacementPolicy.decorativeProductIds', 'decorativeProductIds must be the 3 charm products in order'));
+      }
+      if (productsWellFormed) {
+        const byId = new Map(products.map((p) => [p.id, p]));
+        for (const charmId of policy.decorativeProductIds as string[]) {
+          const charm = byId.get(charmId);
+          if (!charm || charm.role !== 'charm' || !findAnchor(charm, 'top-bail')) {
+            errors.push(diag('WP1-CROSSREF-POLICY', 'CROSSREF', 'digitalDecorativePlacementPolicy.decorativeProductIds', `Decorative product ${charmId} missing, not a charm, or lacks top-bail anchor`));
+          }
+        }
+      }
+    } else {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'digitalDecorativePlacementPolicy.decorativeProductIds', 'decorativeProductIds must be an array'));
+    }
+  } else {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'digitalDecorativePlacementPolicy', 'digitalDecorativePlacementPolicy must be an object'));
+  }
+
+  // expectedInitialCounts
+  const counts = manifestRaw.expectedInitialCounts;
+  if (isRecord(counts)) {
+    exactKeys(counts, ['structuralInstances', 'structuralAttachments', 'decorativeInstances', 'totalCatalogProducts'], [], 'expectedInitialCounts', errors, 'WP1-SCHEMA-INVALID');
+    if (counts.structuralInstances !== 3 || counts.structuralAttachments !== 2 || counts.decorativeInstances !== 0 || counts.totalCatalogProducts !== 10) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'expectedInitialCounts', 'expectedInitialCounts must be 3/2/0/10'));
+    }
+  } else {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'expectedInitialCounts', 'expectedInitialCounts must be an object'));
+  }
+
+  // starter (external) + embedded reconciliation
+  validateSavedDesignV3(starterRaw, 'starter', errors);
+  validateSavedDesignV3(manifestRaw.initialSavedDesignV3, 'initialSavedDesignV3', errors);
+  if (!deepEqual(starterRaw, manifestRaw.initialSavedDesignV3)) {
+    errors.push(diag('WP1-CROSSREF-STARTER', 'CROSSREF', 'starter', 'External starter v3 does not reconcile with manifest initialSavedDesignV3'));
+  }
+
+  if (productsWellFormed && isRecord(starterRaw) && Array.isArray(starterRaw.instances) && Array.isArray(starterRaw.attachments)) {
+    validateStarterComposition(starterRaw as unknown as SavedDesignV3, products, ruleById, errors);
+  }
+
+  return errors;
+}
+
+function validateStarterComposition(
+  starter: SavedDesignV3,
+  products: readonly Product[],
+  ruleById: ReadonlyMap<string, Record<string, unknown>>,
+  errors: Diagnostic[],
+): void {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const instancesById = new Map<string, SavedDesignV3['instances'][number]>();
+
+  // 3/2/0 composition with exact structural IDs/roles
+  if (starter.instances.length !== 3) {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'starter.instances', `Expected exactly 3 structural instances, got ${starter.instances.length}`));
+  }
+  const expectedInstances: ReadonlyArray<readonly [string, string]> = [
+    ['instance-base', 'base'],
+    ['instance-connector', 'connector'],
+    ['instance-chain', 'chain'],
+  ];
+  for (const [instanceId, role] of expectedInstances) {
+    const inst = starter.instances.find((i) => i.id === instanceId);
+    if (!inst) {
+      errors.push(diag('WP1-CROSSREF-STARTER', 'CROSSREF', 'starter.instances', `Missing structural instance ${instanceId}`));
+      continue;
+    }
+    instancesById.set(instanceId, inst);
+    const product = byId.get(inst.productId);
+    if (!product) {
+      errors.push(diag('WP1-CROSSREF-PRODUCT', 'CROSSREF', 'starter.instances', `Unknown productId "${inst.productId}" for ${instanceId}`));
+      continue;
+    }
+    if (product.role !== role) {
+      errors.push(diag('WP1-CROSSREF-STARTER', 'CROSSREF', 'starter.instances', `${instanceId} must reference a ${role} product, got ${product.id} (${product.role})`));
+    }
+    if (!product.allowedColors.some((c) => c.colorId === inst.colorId)) {
+      errors.push(diag('WP1-CROSSREF-COLOR', 'CROSSREF', 'starter.instances', `colorId "${inst.colorId}" is not allowed for ${product.id}`));
+    }
+  }
+  for (const inst of starter.instances) {
+    if (instancesById.has(inst.id) === false && expectedInstances.some(([id]) => id === inst.id) === false) {
+      // decorative or unknown instance in the controlled starter
+      errors.push(diag('WP1-CROSSREF-STARTER', 'CROSSREF', 'starter.instances', `Unexpected instance "${inst.id}" (starter must contain 0 decorative instances)`));
+    }
+  }
+  if (new Set(starter.instances.map((i) => i.id)).size !== starter.instances.length) {
+    errors.push(diag('WP1-CROSSREF-DUPLICATE', 'CROSSREF', 'starter.instances', 'Duplicate instance id in starter'));
+  }
+
+  if (starter.attachments.length !== 2) {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'starter.attachments', `Expected exactly 2 structural attachments, got ${starter.attachments.length}`));
+  }
+  const expectedLinks: ReadonlyArray<
+    readonly [string, string, string, string]
+  > = [
+    ['instance-base', 'lower-eye', 'instance-connector', 'inner'],
+    ['instance-connector', 'outer', 'instance-chain', 'top-end'],
+  ];
+  for (const [parentInstance, parentAnchor, childInstance, childAnchor] of expectedLinks) {
+    const att = starter.attachments.find(
+      (a) => a.parentInstance === parentInstance && a.parentAnchor === parentAnchor && a.childInstance === childInstance && a.childAnchor === childAnchor,
+    );
+    if (!att) {
+      errors.push(
+        diag('WP1-CROSSREF-STARTER', 'CROSSREF', 'starter.attachments', `Missing structural attachment ${parentInstance}/${parentAnchor} -> ${childInstance}/${childAnchor}`),
+      );
+      continue;
+    }
+    if (!sameNumberArray(att.rotationOffset, ROTATION_IDENTITY)) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'starter.attachments', `rotationOffset must be [0,0,0,1] for ${parentInstance} -> ${childInstance}`));
+    }
+    const parentProduct = byId.get(instancesById.get(parentInstance)?.productId ?? '');
+    const childProduct = byId.get(instancesById.get(childInstance)?.productId ?? '');
+    const parentAnchorObj = parentProduct ? findAnchor(parentProduct, parentAnchor) : undefined;
+    const childAnchorObj = childProduct ? findAnchor(childProduct, childAnchor) : undefined;
+    if (!parentAnchorObj) {
+      errors.push(diag('WP1-CROSSREF-ANCHOR', 'CROSSREF', 'starter.attachments', `Unknown anchor ${parentInstance}/${parentAnchor}`));
+      continue;
+    }
+    if (!childAnchorObj) {
+      errors.push(diag('WP1-CROSSREF-ANCHOR', 'CROSSREF', 'starter.attachments', `Unknown anchor ${childInstance}/${childAnchor}`));
+      continue;
+    }
+    const rule = ruleById.get('RING_TO_RING');
+    if (!rule || rule.parentConnectorType !== parentAnchorObj.connectorType || rule.childConnectorType !== childAnchorObj.connectorType) {
+      errors.push(
+        diag('WP1-CROSSREF-RULE', 'CROSSREF', 'starter.attachments', `No RING_TO_RING rule permits ${parentAnchorObj.connectorType} -> ${childAnchorObj.connectorType}`),
+      );
+    }
+  }
+}
+
+/** Derived simulated starter price (validation-only; never stored in v3). */
+export function deriveStarterSimulatedPriceIdr(
+  starter: SavedDesignV3,
+  products: readonly Product[],
+): number | undefined {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  let total = 0;
+  for (const inst of starter.instances) {
+    const product = byId.get(inst.productId);
+    if (!product) return undefined;
+    total += product.unitPriceIdr;
+  }
+  return total;
+}
+
+export type { AssetIntegrity, CoordinateSystem, ExpectedInitialCounts, FixtureIdentity };

@@ -1,0 +1,146 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { validateManifestAndStarter } from './validateControlledData';
+import { deriveStarterSimulatedPriceIdr } from './validateControlledData';
+import type { Manifest, SavedDesignV3 } from './controlledData';
+
+const loadJson = (rel: string): unknown =>
+  JSON.parse(readFileSync(resolve(process.cwd(), rel), 'utf8')) as unknown;
+
+const manifest = (): Record<string, unknown> =>
+  structuredClone(loadJson('src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json')) as Record<string, unknown>;
+const starter = (): Record<string, unknown> =>
+  structuredClone(loadJson('src/data/fixtures/real-assets-v1/real-assets-v1_starter_v3.json')) as Record<string, unknown>;
+
+const codes = (errors: ReturnType<typeof validateManifestAndStarter>): string[] =>
+  errors.map((e) => e.code);
+
+describe('WP1-02 controlled identities', () => {
+  it('accepts the real manifest + starter', () => {
+    expect(validateManifestAndStarter(manifest(), starter())).toEqual([]);
+  });
+
+  it.each([
+    ['catalogId', 'wrong'],
+    ['catalogVersion', '9.9.9'],
+    ['starterId', 'wrong'],
+    ['fixtureVersion', '1.0.0'],
+    ['designSchemaVersion', 2],
+  ])('rejects tampered %s', (field, value) => {
+    const m = manifest();
+    (m.fixtureIdentity as Record<string, unknown>)[field] = value;
+    const errors = validateManifestAndStarter(m, starter());
+    expect(codes(errors)).toContain('WP1-IDENTITY-MISMATCH');
+  });
+});
+
+describe('WP1-03 starter composition (3/2/0)', () => {
+  it('rejects a 4th decorative starter instance', () => {
+    const s = starter();
+    (s.instances as unknown[]).push({ id: 'instance-deco', productId: 'charm-01-double-starburst', colorId: 'silver' });
+    const errors = validateManifestAndStarter(manifest(), s);
+    expect(errors.length).toBeGreaterThan(0);
+    expect(codes(errors).join(' ')).toMatch(/WP1-(SCHEMA|CROSSREF)/);
+  });
+
+  it('rejects a broken structural anchor link', () => {
+    const s = starter();
+    ((s.attachments as Record<string, unknown>[])[0] as Record<string, unknown>).childAnchor = 'outer';
+    const errors = validateManifestAndStarter(manifest(), s);
+    expect(codes(errors)).toContain('WP1-CROSSREF-STARTER');
+  });
+
+  it('rejects a disallowed starter color', () => {
+    const s = starter();
+    ((s.instances as Record<string, unknown>[])[0] as Record<string, unknown>).colorId = 'silver';
+    const errors = validateManifestAndStarter(manifest(), s);
+    expect(codes(errors)).toContain('WP1-CROSSREF-COLOR');
+  });
+
+  it('rejects a non-identity rotationOffset', () => {
+    const s = starter();
+    ((s.attachments as Record<string, unknown>[])[0] as Record<string, unknown>).rotationOffset = [0, 0, 0, 0];
+    const errors = validateManifestAndStarter(manifest(), s);
+    expect(errors.length).toBeGreaterThan(0);
+  });
+});
+
+describe('WP1-04 catalog projection structure (10 runtime / 9 selectable)', () => {
+  it('rejects marking connector-01-jump-ring selectable (selectable cards would be 10)', () => {
+    const m = manifest();
+    const products = m.products as Record<string, unknown>[];
+    const connector = products.find((p) => p.id === 'connector-01-jump-ring');
+    expect(connector).toBeDefined();
+    connector!.selectable = true;
+    const errors = validateManifestAndStarter(m, starter());
+    expect(codes(errors)).toContain('WP1-SCHEMA-INVALID');
+  });
+
+  it('rejects unselecting a selectable card (selectable cards would be 8)', () => {
+    const m = manifest();
+    const products = m.products as Record<string, unknown>[];
+    const selectableCard = products.find((p) => p.selectable === true);
+    expect(selectableCard).toBeDefined();
+    selectableCard!.selectable = false;
+    const errors = validateManifestAndStarter(m, starter());
+    expect(codes(errors)).toContain('WP1-SCHEMA-INVALID');
+  });
+});
+
+describe('WP1-06 exact v3 starter schema + reconciliation', () => {
+  it('rejects an extra top-level key', () => {
+    const s = starter();
+    s.unitPriceIdr = 2920;
+    expect(codes(validateManifestAndStarter(manifest(), s))).toContain('WP1-SCHEMA-INVALID');
+  });
+
+  it('rejects a v2-shaped starter (missing colorId, schema 2)', () => {
+    const s = starter();
+    s.designSchemaVersion = 2;
+    for (const inst of s.instances as Record<string, unknown>[]) delete inst.colorId;
+    const errors = validateManifestAndStarter(manifest(), s);
+    expect(codes(errors)).toContain('WP1-IDENTITY-MISMATCH');
+    expect(codes(errors)).toContain('WP1-SCHEMA-INVALID');
+  });
+
+  it('rejects starter diverging from embedded initialSavedDesignV3', () => {
+    const s = starter();
+    ((s.instances as Record<string, unknown>[])[2] as Record<string, unknown>).colorId = 'gold';
+    const errors = validateManifestAndStarter(manifest(), s);
+    expect(codes(errors)).toContain('WP1-CROSSREF-STARTER');
+  });
+});
+
+describe('WP1-05 cross-reference integrity', () => {
+  it('rejects a dangling glb integrity entry', () => {
+    const m = manifest();
+    const glbFiles = (m.assetIntegrity as Record<string, unknown>).glbFiles as Record<string, unknown>[];
+    glbFiles[0] = { ...glbFiles[0], glbPath: 'assets/glb/Ghost.glb' };
+    expect(codes(validateManifestAndStarter(m, starter()))).toContain('WP1-CROSSREF-GLB');
+  });
+
+  it('rejects slotCapacitySource tampering (exact field check)', () => {
+    const m = manifest();
+    (m.digitalDecorativePlacementPolicy as Record<string, unknown>).slotCapacitySource = 'hardcoded-6';
+    expect(codes(validateManifestAndStarter(m, starter()))).toContain('WP1-SCHEMA-INVALID');
+  });
+
+  it('rejects an unknown rule id', () => {
+    const m = manifest();
+    ((m.digitalCompatibilityRules as Record<string, unknown>[])[0] as Record<string, unknown>).id = 'RING_TO_CHAIN';
+    expect(codes(validateManifestAndStarter(m, starter()))).toContain('WP1-SCHEMA-INVALID');
+  });
+
+  it('rejects a broken assetIntegrity placeholder contract', () => {
+    const m = manifest();
+    (m.assetIntegrity as Record<string, unknown>).manifestSha256 = 'deadbeef';
+    expect(codes(validateManifestAndStarter(m, starter()))).toContain('WP1-INTEGRITY-PLACEHOLDER');
+  });
+
+  it('derives starter price 2920 from validated products', () => {
+    const m = manifest() as unknown as Manifest;
+    const s = starter() as unknown as SavedDesignV3;
+    expect(deriveStarterSimulatedPriceIdr(s, m.products)).toBe(2920);
+  });
+});

@@ -10,7 +10,7 @@ describe('WP-0 repository identity', () => {
   it('exposes the approved project and work-package labels', () => {
     expect(PROJECT_NAME).toBe('3D DIY Charm Configurator');
     expect(PHASE_LABEL).toBe('Phase 5 — AI Agent Development');
-    expect(WORK_PACKAGE_LABEL).toBe('WP-0 — Repository & Environment Foundation');
+    expect(WORK_PACKAGE_LABEL).toBe('WP-1 — Controlled Data Loading');
   });
 
   it('reports only the scaffolded foundation state', () => {

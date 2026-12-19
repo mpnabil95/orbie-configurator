@@ -131,3 +131,12 @@ h1 {
   font-size: 10px;
   font-weight: 600;
 }
+
+/* WP-1 bootstrap gate states (internal only; customer UI is WP-5) */
+.foundation-card [role='alert'] {
+  color: #8a2a3a;
+}
+
+.foundation-card .foundation-status {
+  margin-top: 20px;
+}

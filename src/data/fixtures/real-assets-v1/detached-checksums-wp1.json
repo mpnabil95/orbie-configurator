@@ -1,0 +1,112 @@
+{
+  "schema": "orbie-detached-checksums-wp1-v1",
+  "decisionId": "ASSET-STAGE-01",
+  "approvedDateWib": "2026-12-19",
+  "catalogId": "real-assets-v1",
+  "catalogVersion": "1.0.0",
+  "starterId": "bag-charm-real-asset-starter",
+  "fixtureVersion": "2.0.0",
+  "designSchemaVersion": 3,
+  "status": "REVIEW_ONLY_WP1_STAGING",
+  "sourceImmutabilityNote": "Resolves PENDING_COMPUTE_AT_WP1_STAGING without modifying real-assets-v1_manifest.json or real-assets-v1_starter_v3.json bytes.",
+  "totalStagedFiles": 12,
+  "totalGlbBytes": 4008572,
+  "files": [
+    {
+      "stagingPath": "real-assets-v1/real-assets-v1_manifest.json",
+      "repoTargetPath": "src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json",
+      "bytes": 29439,
+      "revision": "original-source-immutable",
+      "sha256": "57ede343c323c0ab5033101e8d839bff7feff05758ed1f0752615dee1aa42e8f",
+      "role": "manifest"
+    },
+    {
+      "stagingPath": "real-assets-v1/real-assets-v1_starter_v3.json",
+      "repoTargetPath": "src/data/fixtures/real-assets-v1/real-assets-v1_starter_v3.json",
+      "bytes": 1046,
+      "revision": "original-source-immutable",
+      "sha256": "f900a4ee77da9956af13f1e1a4f98871cdc2d203c27da7eb9b7cdb8560006708",
+      "role": "starter-v3"
+    },
+    {
+      "stagingPath": "public/assets/glb/Base_01.glb",
+      "repoTargetPath": "public/assets/glb/Base_01.glb",
+      "bytes": 616344,
+      "revision": "historical",
+      "sha256": "88422e11a447f3afb0a8da7e0e2cbb1ac65d5a5bfd20ef2c8195234014774a5f",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "public/assets/glb/Base_02.glb",
+      "repoTargetPath": "public/assets/glb/Base_02.glb",
+      "bytes": 521108,
+      "revision": "historical",
+      "sha256": "0132cbba10092da57ed77a9575674a627cdeb974826c277a0afa65c220720bb9",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "public/assets/glb/Base_03.glb",
+      "repoTargetPath": "public/assets/glb/Base_03.glb",
+      "bytes": 837372,
+      "revision": "historical",
+      "sha256": "7f5e4322ab0237bc8ae84ec1ca1ae4e0f98d0389627456d6a36d625334b5d3c3",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "public/assets/glb/Connector_01.glb",
+      "repoTargetPath": "public/assets/glb/Connector_01.glb",
+      "bytes": 175204,
+      "revision": "historical",
+      "sha256": "2298f445df597a47a5ef1b468fb7f95458d4a1586067b46204d677c3f08ea4f9",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "public/assets/glb/Chain_01_50mm.glb",
+      "repoTargetPath": "public/assets/glb/Chain_01_50mm.glb",
+      "bytes": 260096,
+      "revision": "r2-DRAFT-OBSERVED-owner-selected-WP1-staging",
+      "sha256": "bb43d824ca07a75db330c9978bd7dbaee4dd22a95f84238176e0ccb65812c0fe",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "public/assets/glb/Chain_01_70mm.glb",
+      "repoTargetPath": "public/assets/glb/Chain_01_70mm.glb",
+      "bytes": 363636,
+      "revision": "r2-DRAFT-OBSERVED-owner-selected-WP1-staging",
+      "sha256": "3218103899f2b68ec421d4c36b53ef3171f04697360a5dcbe43a56579cd6f662",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "public/assets/glb/Chain_02.glb",
+      "repoTargetPath": "public/assets/glb/Chain_02.glb",
+      "bytes": 646284,
+      "revision": "historical",
+      "sha256": "d113b00ddf6feb7b92082a47ad24dac1844e7985217d40b4356eae8187d52856",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "public/assets/glb/Charm_01.glb",
+      "repoTargetPath": "public/assets/glb/Charm_01.glb",
+      "bytes": 79712,
+      "revision": "historical",
+      "sha256": "56847f3cb60731a6d7d72d7e699c0f3561a9a7455148fd02ad21439b1d89e0ec",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "public/assets/glb/Charm_02.glb",
+      "repoTargetPath": "public/assets/glb/Charm_02.glb",
+      "bytes": 324940,
+      "revision": "historical",
+      "sha256": "2c3c100cbb4db546fcbfeb11f9795897a88d8771c974bab6efe59a25487b9440",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "public/assets/glb/Charm_03.glb",
+      "repoTargetPath": "public/assets/glb/Charm_03.glb",
+      "bytes": 183876,
+      "revision": "historical",
+      "sha256": "ad8d56ed0d3c0cc3fe176e4ead8ac983be07e64647a04d5df3e7700d4aa583b0",
+      "role": "glb"
+    }
+  ]
+}

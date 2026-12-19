@@ -1,0 +1,50 @@
+{
+  "designSchemaVersion": 3,
+  "starterId": "bag-charm-real-asset-starter",
+  "fixtureVersion": "2.0.0",
+  "catalogId": "real-assets-v1",
+  "catalogVersion": "1.0.0",
+  "instances": [
+    {
+      "id": "instance-base",
+      "productId": "base-03-heart-carabiner",
+      "colorId": "hitam"
+    },
+    {
+      "id": "instance-connector",
+      "productId": "connector-01-jump-ring",
+      "colorId": "abu-abu"
+    },
+    {
+      "id": "instance-chain",
+      "productId": "chain-01-metal-extender-70mm",
+      "colorId": "silver"
+    }
+  ],
+  "attachments": [
+    {
+      "parentInstance": "instance-base",
+      "parentAnchor": "lower-eye",
+      "childInstance": "instance-connector",
+      "childAnchor": "inner",
+      "rotationOffset": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "parentInstance": "instance-connector",
+      "parentAnchor": "outer",
+      "childInstance": "instance-chain",
+      "childAnchor": "top-end",
+      "rotationOffset": [
+        0,
+        0,
+        0,
+        1
+      ]
+    }
+  ]
+}

@@ -1,35 +1,92 @@
-import {
-  getFoundationStatus,
-  PHASE_LABEL,
-  PROJECT_NAME,
-  WORK_PACKAGE_LABEL,
-} from './foundationStatus';
+import { useEffect, useState } from 'react';
+import type { BootstrapResult, ValidatedReferenceContext } from '../domain/controlledData';
+import { loadControlledData } from '../data/loaders/controlledDataLoader';
+import { createBrowserByteProvider } from '../data/loaders/browserByteProvider';
 
-export function App() {
-  const status = getFoundationStatus();
+export type AppBootstrapState =
+  | { readonly kind: 'pending' }
+  | { readonly kind: 'READY'; readonly context: ValidatedReferenceContext }
+  | { readonly kind: 'BLOCKED'; readonly result: Extract<BootstrapResult, { status: 'BLOCKED' }> };
 
+/** Internal bootstrap view (WP-1). NOT the customer configurator workspace (WP-5). */
+export function BootstrapView({ state }: { state: AppBootstrapState }) {
+  if (state.kind === 'pending') {
+    return (
+      <main className="foundation-page">
+        <section className="foundation-card" aria-labelledby="bootstrap-title">
+          <div className="foundation-eyebrow">INTERNAL ENGINEERING WORKSPACE</div>
+          <h1 id="bootstrap-title">Verifying controlled data…</h1>
+          <p className="foundation-note" role="status">
+            Loading staged catalog bytes and verifying detached SHA-256 integrity.
+          </p>
+        </section>
+      </main>
+    );
+  }
+
+  if (state.kind === 'BLOCKED') {
+    const first = state.result.diagnostics[0];
+    return (
+      <main className="foundation-page">
+        <section className="foundation-card" aria-labelledby="bootstrap-title">
+          <div className="foundation-eyebrow">INTERNAL ENGINEERING WORKSPACE</div>
+          <h1 id="bootstrap-title">Initialization blocked</h1>
+          <p className="foundation-note" role="alert">
+            Controlled data failed verification. No design was loaded.
+          </p>
+          {first ? (
+            <p className="foundation-meta">
+              {first.code} · stage {first.stage}
+              {first.path ? ` · ${first.path}` : ''}
+            </p>
+          ) : null}
+          <p className="foundation-meta">Diagnostic count: {state.result.diagnostics.length}</p>
+        </section>
+      </main>
+    );
+  }
+
+  const { context } = state;
   return (
     <main className="foundation-page">
-      <section className="foundation-card" aria-labelledby="project-title">
+      <section className="foundation-card" aria-labelledby="bootstrap-title">
         <div className="foundation-eyebrow">INTERNAL ENGINEERING WORKSPACE</div>
-        <div className="foundation-orbit" aria-hidden="true">
-          <span className="orbit-dot orbit-dot--pink" />
-          <span className="orbit-dot orbit-dot--lilac" />
-          <span className="orbit-dot orbit-dot--cyan" />
-        </div>
-        <p className="foundation-phase">{PHASE_LABEL}</p>
-        <h1 id="project-title">{PROJECT_NAME}</h1>
-        <p className="foundation-work-package">{WORK_PACKAGE_LABEL}</p>
+        <h1 id="bootstrap-title">Controlled data READY</h1>
         <div className="foundation-status" role="status">
           <span className="status-indicator" />
-          Repository scaffolded
+          READY — {context.catalog.identities.catalogId}@{context.catalog.identities.catalogVersion}
         </div>
         <p className="foundation-note">
-          This is a technical scaffold used to verify the application toolchain. It is not the
-          customer-facing configurator and does not implement MVP product behavior yet.
+          Starter {context.catalog.identities.starterId}@{context.catalog.identities.fixtureVersion} · schema v
+          {context.catalog.identities.designSchemaVersion}
         </p>
-        <p className="foundation-meta">Bootstrap state: {status}</p>
+        <p className="foundation-meta">
+          {context.catalog.products.length} runtime products · {context.catalog.selectableCards.length} selectable
+          cards · {context.integrity.verifiedFiles} files verified ({context.integrity.totalBytes} bytes) ·
+          simulated starter Rp {context.starterSimulatedPriceIdr}
+        </p>
       </section>
     </main>
   );
+}
+
+export function App() {
+  const [state, setState] = useState<AppBootstrapState>({ kind: 'pending' });
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadControlledData(createBrowserByteProvider()).then((result) => {
+      if (cancelled) return;
+      setState(
+        result.status === 'READY'
+          ? { kind: 'READY', context: result.context }
+          : { kind: 'BLOCKED', result },
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return <BootstrapView state={state} />;
 }
