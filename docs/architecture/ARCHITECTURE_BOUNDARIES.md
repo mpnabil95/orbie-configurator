@@ -1,19 +1,21 @@
 # Architecture boundaries — implementation guardrails
 
-The semantic design state is authoritative. The renderer, UI and persistence are adapters around stable application/domain contracts.
+**ORBIÉ — 3D DIY Bag Charm Configurator** is a desktop-browser, local-first, backend-free demonstrator (Indonesian default / English toggle). The semantic design state is authoritative. The renderer, UI and persistence are adapters around stable application/domain contracts.
 
-- `src/ui`: workspace, catalog, inspector, summary, notice and user interaction. Dispatches intents; contains no assembly rules.
-- `src/application`: orchestration for initialize, Add, Remove, selection, save, restore and reset.
-- `src/domain`: pure semantic types, graph validation, occupancy, D08 outcomes, atomic commands and v2 validation. No React, Three.js, browser, storage or network imports.
-- `src/data`: versioned FO-01 fixture and reference-a catalog; validate identities and references; fail closed.
-- `src/scene`: fixture-driven transform resolver, React Three Fiber scene projection and stable instance-ID picking.
-- `src/persistence`: `DesignRepository` port and replaceable local adapter. The final adapter decision must follow the controlling source/owner decision before WP-6.
-- `src/app`: bootstrap and composition root.
+- `src/ui`: workspace, catalog, inspector, summary, notice (`MVP-D06`) and user interaction (WP-5). Dispatches intents; contains no assembly rules.
+- `src/application`: orchestration for initialize, Add, Remove (`MVP-D07` safe leaf), SwapBase, SwapChain, color change, selection, save, restore and reset (WP-2+).
+- `src/domain`: pure semantic types, controlled-data contracts/validators/catalog projection (WP-1), graph validation, occupancy, `MVP-D08` outcomes (4 fixture compatibility outcomes separate from the unsupported demonstrator response), atomic commands and Saved-Design v3 validation. No React, Three.js/R3F, browser/DOM, crypto, storage or network imports. New decorative attachments use `O-WP2-01` identity quaternion `[0, 0, 0, 1]` (`[x, y, z, w]`).
+- `src/data`: authoritative `real-assets-v1@1.0.0` / `bag-charm-real-asset-starter@2.0.0` controlled data (CR-ASSET-01), staged JSON/GLB bytes preserved immutable, detached SHA-256 inventory and exact-byte loaders. Validate identities and cross-references; fail closed with `READY` / `BLOCKED`; never substitute defaults or load historical `FO-01` at runtime. GLBs live in `public/assets/glb/` (10 files, byte-verified; hashing/discarding at bootstrap only, no rendering in WP-1).
+- `src/scene`: fixture-driven pure transform resolver (WP-4), React Three Fiber scene projection (WebGL 2, no WebGPU), GLB `AssetProvider` and stable instance-ID picking. GLB scale/orientation calibration watchlist belongs to WP-4.
+- `src/persistence`: `DesignRepository` port with IndexedDB adapter per CR-SAVE-01/02 (WP-6): max 5 fixed local slots, `Save Changes` vs `Save as New`, confirmed replace/delete, dirty guard, external metadata (name/thumbnail/lastSavedAt/concurrency token outside v3).
+- `src/app`: bootstrap and composition root; WP-1 fail-closed gate renders only an internal `READY`/`BLOCKED` state, not the customer workspace.
 
-Dependency direction: UI → application → domain contracts. Data, scene and persistence adapters depend inward on stable contracts. Domain depends on no outer layer. Avoid circular dependencies.
+Dependency direction: UI → application → domain contracts. Data, scene and persistence adapters depend inward on stable contracts. Domain depends on no outer layer. Avoid circular dependencies. Controlled loaded data is exposed read-only / deeply immutable (frozen context).
 
-Commands must construct a candidate state, validate all invariants, and commit atomically. A rejected/held action preserves the last valid semantic state. Camera, orbit, zoom, hover and selection are view-only and excluded from saved-design v2.
+Commands must construct a candidate state, validate all invariants, and commit atomically. A rejected/held action preserves the last valid semantic state. Camera, orbit, zoom, hover and selection are view-only and excluded from Saved-Design v3. Saved-Design v3 has exactly 7 top-level keys (`designSchemaVersion`, `starterId`, `fixtureVersion`, `catalogId`, `catalogVersion`, `instances`, `attachments`), 3-key instances (`id`, `productId`, `colorId`) and 5-key attachments (`parentInstance`, `parentAnchor`, `childInstance`, `childAnchor`, `rotationOffset`); identity/version match is exact and no v1/v2 migration or silent relabelling is allowed.
 
-Do not copy or resume archived Build 0.1.0/0.1.1 or expand TP-01. Do not add backend/accounts/cloud/commerce to the MVP. Do not infer physical dimensions, fit, strength, capacity or assembly feasibility.
+Source/asset rules: `real-assets-v1` JSON and GLB bytes are immutable; `src/data/fixtures/real-assets-v1/detached-checksums-wp1.json` is the detached root of integrity (`ASSET-STAGE-01`, `REVIEW ONLY`); `src/data/fixtures/source/FO-01_Controlled_Reference_Fixture_v1.0.0.zip` is historical provenance only and never loaded. Do not copy or resume archived Build 0.1.0/0.1.1 or expand TP-01. Do not add backend/accounts/cloud/commerce to the MVP. Do not infer physical dimensions, fit, strength, load capacity, capacity certification or assembly feasibility from digital reference data. Dependency pins are exact and locked (`package-lock.json`); no unapproved upgrades. Per `AGENT-STACK-01` / ADR-12 Amended, mandatory Plan Mode and controlled write permissions apply; the public repository stays free of secrets/tokens/credentials/DB dumps.
 
-Controlling implementation source: [04C — Architecture & Coding Guardrails v0.2](https://docs.google.com/document/d/1YSLVQUtevZD6iEJHXK0G9YkcJV6S3a-kwmIz4oRRfxo/edit) and [03C — Accepted Architecture v0.2](https://docs.google.com/document/d/1hN0QkQeqCrHzq1w_3Mv5qCYsS0Peu7gpHY6U2JOpjVA/edit).
+Phase 5 gate status: WP-0 COMPLETE (`wp0-v0.2-baseline`); WP-1 COMPLETE / ACCEPTED (`wp1-v1.0-accepted`); WP-2 (Semantic Domain Core) sole active gate (NOT RUN); WP-3–WP-8 dependency-blocked.
+
+Controlling implementation source: [04C — Architecture & Coding Guardrails v0.2](https://docs.google.com/document/d/1YSLVQUtevZD6iEJHXK0G9YkcJV6S3a-kwmIz4oRRfxo/edit), [03C — Accepted Architecture v0.2](https://docs.google.com/document/d/1hN0QkQeqCrHzq1w_3Mv5qCYsS0Peu7gpHY6U2JOpjVA/edit), plus `CR-ASSET-01`, `CR-SAVE-01/02`, `ASSET-STAGE-01`, `AGENT-STACK-01`.
