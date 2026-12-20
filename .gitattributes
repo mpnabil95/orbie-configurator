@@ -1,0 +1,3 @@
+src/data/fixtures/real-assets-v1/*.json -text
+src/data/fixtures/source/*.zip binary
+public/assets/glb/*.glb binary
