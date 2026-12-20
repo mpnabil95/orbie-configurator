@@ -95,7 +95,7 @@ export function validateIdentities(
   }
 }
 
-function validateSavedDesignV3(value: unknown, path: string, errors: Diagnostic[]): void {
+export function validateSavedDesignV3Structure(value: unknown, path: string, errors: Diagnostic[]): void {
   if (!isRecord(value)) {
     errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', path, `Expected object at ${path}`));
     return;
@@ -543,8 +543,8 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
   }
 
   // starter (external) + embedded reconciliation
-  validateSavedDesignV3(starterRaw, 'starter', errors);
-  validateSavedDesignV3(manifestRaw.initialSavedDesignV3, 'initialSavedDesignV3', errors);
+  validateSavedDesignV3Structure(starterRaw, 'starter', errors);
+  validateSavedDesignV3Structure(manifestRaw.initialSavedDesignV3, 'initialSavedDesignV3', errors);
   if (!deepEqual(starterRaw, manifestRaw.initialSavedDesignV3)) {
     errors.push(diag('WP1-CROSSREF-STARTER', 'CROSSREF', 'starter', 'External starter v3 does not reconcile with manifest initialSavedDesignV3'));
   }
