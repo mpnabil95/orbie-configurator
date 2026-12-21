@@ -288,7 +288,7 @@ function findAnchor(product: Product, anchorId: string): Anchor | undefined {
 }
 
 /**
- * Validate the full manifest + external starter against CR-ASSET-01.
+ * Validate the full manifest + external starter against CR-ASSET-02.
  * Returns all diagnostics; empty array means valid.
  */
 export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unknown): Diagnostic[] {
@@ -332,7 +332,7 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
   if (isRecord(coord)) {
     exactKeys(coord, ['sourceUnit', 'sceneUnit', 'mmToSceneScale', 'upAxis', 'quaternionOrder', 'anchorStrategy', 'anchorCalibrationStatus'], [], 'coordinateSystem', errors, 'WP1-SCHEMA-INVALID');
     if (coord.sourceUnit !== 'mm' || coord.sceneUnit !== 'scene-units' || coord.mmToSceneScale !== 0.01 || coord.upAxis !== 'Y') {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'coordinateSystem', 'coordinateSystem values do not match CR-ASSET-01 (mm/scene-units/0.01/Y)'));
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'coordinateSystem', 'coordinateSystem values do not match CR-ASSET-02 (mm/scene-units/0.01/Y)'));
     }
     if (!Array.isArray(coord.quaternionOrder) || JSON.stringify(coord.quaternionOrder) !== JSON.stringify(['x', 'y', 'z', 'w'])) {
       errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'coordinateSystem.quaternionOrder', 'quaternionOrder must be ["x","y","z","w"]'));
@@ -372,12 +372,20 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
       );
     }
     const selectable = products.filter((p) => p.selectable === true);
-    if (selectable.length !== 9) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected exactly 9 selectable cards, got ${selectable.length}`));
+    if (selectable.length !== 10) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected exactly 10 selectable cards, got ${selectable.length}`));
     }
     const connector = products.find((p) => p.role === 'connector');
-    if (!connector || connector.id !== 'connector-01-jump-ring' || connector.selectable !== false) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', 'Connector must be connector-01-jump-ring with selectable=false'));
+    if (!connector || connector.id !== 'connector-01-jump-ring' || connector.selectable !== true) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', 'Connector must be connector-01-jump-ring with selectable=true'));
+    }
+    for (const product of products.filter(p => p.role === 'chain')) {
+      for (const id of ['top-end', 'bottom-end']) {
+        const anchor = findAnchor(product, id);
+        if (anchor?.anchorRole !== 'structural' || anchor.connectorType !== 'ring') {
+          errors.push(diag('WP1-CROSSREF-ANCHOR', 'CROSSREF', product.id, 'Missing structural ring ' + id));
+        }
+      }
     }
     const glbPaths = products.map((p) => p.glbPath);
     if (new Set(glbPaths).size !== glbPaths.length) {
@@ -392,15 +400,15 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
       errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 16 unique colorIds, got ${uniqueColors.size}`));
     }
     const totalAnchors = products.reduce((n, p) => n + (Array.isArray(p.anchors) ? p.anchors.length : 0), 0);
-    if (totalAnchors !== 29) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 29 anchor declarations, got ${totalAnchors}`));
+    if (totalAnchors !== 32) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 32 anchor declarations, got ${totalAnchors}`));
     }
     const structural = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'structural')).length;
     const decoSlots = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'decorative-slot')).length;
     const decorative = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'decorative')).length;
-    if (structural !== 8 || decoSlots !== 18 || decorative !== 3) {
+    if (structural !== 11 || decoSlots !== 18 || decorative !== 3) {
       errors.push(
-        diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 8 structural + 18 decorative-slot + 3 decorative anchors, got ${structural}/${decoSlots}/${decorative}`),
+        diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 11 structural + 18 decorative-slot + 3 decorative anchors, got ${structural}/${decoSlots}/${decorative}`),
       );
     }
   }
@@ -415,7 +423,7 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
     if (integrity.manifestSha256 !== PENDING_PLACEHOLDER) {
       errors.push(diag('WP1-INTEGRITY-PLACEHOLDER', 'INTEGRITY', 'assetIntegrity.manifestSha256', 'manifestSha256 must be the pending placeholder (detached inventory is authoritative)'));
     }
-    if (integrity.starterPayloadSha256 !== 'f900a4ee77da9956af13f1e1a4f98871cdc2d203c27da7eb9b7cdb8560006708') {
+    if (integrity.starterPayloadSha256 !== '72ba244fdaf58abd35c84fe4feea0a0cc3c505e245678ada04d0d8c30c26f6d2') {
       errors.push(diag('WP1-INTEGRITY-MISMATCH', 'INTEGRITY', 'assetIntegrity.starterPayloadSha256', 'starterPayloadSha256 does not equal the detached starter hash'));
     }
     if (Array.isArray(integrity.glbFiles)) {
@@ -472,7 +480,8 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
       errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'digitalCompatibilityRules', `Expected rules RING_TO_RING + RING_TO_BAIL, got ${ruleIds.join(', ')}`));
     }
     for (const rule of rules) {
-      if (rule.allowed !== true) {
+      if (rule.parentConnectorType !== 'ring' ||
+          rule.childConnectorType !== (rule.id === 'RING_TO_BAIL' ? 'bail' : 'ring') || rule.allowed !== true) {
         errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'digitalCompatibilityRules', `Rule ${String(rule.id)} must be allowed=true`));
       }
     }
@@ -535,8 +544,8 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
   const counts = manifestRaw.expectedInitialCounts;
   if (isRecord(counts)) {
     exactKeys(counts, ['structuralInstances', 'structuralAttachments', 'decorativeInstances', 'totalCatalogProducts'], [], 'expectedInitialCounts', errors, 'WP1-SCHEMA-INVALID');
-    if (counts.structuralInstances !== 3 || counts.structuralAttachments !== 2 || counts.decorativeInstances !== 0 || counts.totalCatalogProducts !== 10) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'expectedInitialCounts', 'expectedInitialCounts must be 3/2/0/10'));
+    if (counts.structuralInstances !== 4 || counts.structuralAttachments !== 3 || counts.decorativeInstances !== 0 || counts.totalCatalogProducts !== 10) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'expectedInitialCounts', 'expectedInitialCounts must be 4/3/0/10'));
     }
   } else {
     errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'expectedInitialCounts', 'expectedInitialCounts must be an object'));
@@ -565,16 +574,17 @@ function validateStarterComposition(
   const byId = new Map(products.map((p) => [p.id, p]));
   const instancesById = new Map<string, SavedDesignV3['instances'][number]>();
 
-  // 3/2/0 composition with exact structural IDs/roles
-  if (starter.instances.length !== 3) {
-    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'starter.instances', `Expected exactly 3 structural instances, got ${starter.instances.length}`));
+  // 4/3/0 composition with exact structural IDs/roles
+  if (starter.instances.length !== 4) {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'starter.instances', `Expected exactly 4 structural instances, got ${starter.instances.length}`));
   }
-  const expectedInstances: ReadonlyArray<readonly [string, string]> = [
-    ['instance-base', 'base'],
-    ['instance-connector', 'connector'],
-    ['instance-chain', 'chain'],
-  ];
-  for (const [instanceId, role] of expectedInstances) {
+  const expectedInstances = [
+    ['instance-base', 'base', 'base-03-heart-carabiner', 'hitam'],
+    ['instance-connector-top', 'connector', 'connector-01-jump-ring', 'abu-abu'],
+    ['instance-chain', 'chain', 'chain-01-metal-extender-70mm', 'silver'],
+    ['instance-connector-bottom', 'connector', 'connector-01-jump-ring', 'abu-abu'],
+  ] as const;
+  for (const [index, [instanceId, role, productId, colorId]] of expectedInstances.entries()) {
     const inst = starter.instances.find((i) => i.id === instanceId);
     if (!inst) {
       errors.push(diag('WP1-CROSSREF-STARTER', 'CROSSREF', 'starter.instances', `Missing structural instance ${instanceId}`));
@@ -585,6 +595,9 @@ function validateStarterComposition(
     if (!product) {
       errors.push(diag('WP1-CROSSREF-PRODUCT', 'CROSSREF', 'starter.instances', `Unknown productId "${inst.productId}" for ${instanceId}`));
       continue;
+    }
+    if (starter.instances[index]?.id !== instanceId || inst.productId !== productId || inst.colorId !== colorId) {
+      errors.push(diag('WP1-CROSSREF-STARTER', 'CROSSREF', 'starter.instances', 'Unexpected starter entry ' + instanceId));
     }
     if (product.role !== role) {
       errors.push(diag('WP1-CROSSREF-STARTER', 'CROSSREF', 'starter.instances', `${instanceId} must reference a ${role} product, got ${product.id} (${product.role})`));
@@ -603,14 +616,15 @@ function validateStarterComposition(
     errors.push(diag('WP1-CROSSREF-DUPLICATE', 'CROSSREF', 'starter.instances', 'Duplicate instance id in starter'));
   }
 
-  if (starter.attachments.length !== 2) {
-    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'starter.attachments', `Expected exactly 2 structural attachments, got ${starter.attachments.length}`));
+  if (starter.attachments.length !== 3) {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'starter.attachments', `Expected exactly 3 structural attachments, got ${starter.attachments.length}`));
   }
   const expectedLinks: ReadonlyArray<
     readonly [string, string, string, string]
   > = [
-    ['instance-base', 'lower-eye', 'instance-connector', 'inner'],
-    ['instance-connector', 'outer', 'instance-chain', 'top-end'],
+    ['instance-base', 'lower-eye', 'instance-connector-top', 'inner'],
+    ['instance-connector-top', 'outer', 'instance-chain', 'top-end'],
+    ['instance-chain', 'bottom-end', 'instance-connector-bottom', 'inner'],
   ];
   for (const [parentInstance, parentAnchor, childInstance, childAnchor] of expectedLinks) {
     const att = starter.attachments.find(

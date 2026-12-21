@@ -1,14 +1,14 @@
 /**
- * WP-1 controlled-data contracts (CR-ASSET-01 / ASSET-STAGE-01).
+ * WP-1 controlled-data contracts (CR-ASSET-02 / ASSET-STAGE-01).
  * Pure TypeScript types only: no React, Three.js, browser, crypto,
  * storage, or network imports (ADR-05).
  */
 
 export const CONTROLLED_IDENTITIES = {
   catalogId: 'real-assets-v1',
-  catalogVersion: '1.0.0',
+  catalogVersion: '1.1.0',
   starterId: 'bag-charm-real-asset-starter',
-  fixtureVersion: '2.0.0',
+  fixtureVersion: '2.1.0',
   designSchemaVersion: 3,
 } as const;
 
@@ -138,7 +138,7 @@ export interface SavedDesignV3Attachment {
   readonly rotationOffset: readonly number[];
 }
 
-/** Exact 7-key Saved-Design v3 envelope (CR-ASSET-01 §2.5). */
+/** Exact 7-key Saved-Design v3 envelope (CR-ASSET-02 §2.5). */
 export interface SavedDesignV3 {
   readonly designSchemaVersion: number;
   readonly starterId: string;
@@ -176,7 +176,7 @@ export interface Diagnostic {
   readonly message: string;
 }
 
-/** Immutable read-only catalog projection: 10 runtime products, 9 selectable cards. */
+/** Immutable read-only catalog projection: 10 runtime products, 10 selectable cards. */
 export interface CatalogProjection {
   readonly identities: ControlledIdentities;
   readonly products: readonly Product[];

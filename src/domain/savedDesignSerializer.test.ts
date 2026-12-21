@@ -87,7 +87,7 @@ const findInstance = (state: MutableState, instanceId: string): MutableInstance 
 const customizedState = (): MutableState => {
   const state = starterState();
   const base = findInstance(state, 'instance-base');
-  const connector = findInstance(state, 'instance-connector');
+  const connector = findInstance(state, 'instance-connector-top');
   const chain = findInstance(state, 'instance-chain');
   base.productId = 'base-01-star-ring';
   base.colorId = 'hitam';
@@ -150,8 +150,8 @@ describe('WP3-SD-01 valid v3 serialization', () => {
     expect(result.design.fixtureVersion).toBe(catalog.identities.fixtureVersion);
     expect(result.design.catalogId).toBe(catalog.identities.catalogId);
     expect(result.design.catalogVersion).toBe(catalog.identities.catalogVersion);
-    expect(result.design.instances).toHaveLength(3);
-    expect(result.design.attachments).toHaveLength(2);
+    expect(result.design.instances).toHaveLength(4);
+    expect(result.design.attachments).toHaveLength(3);
     for (const instance of result.design.instances) {
       expect(Object.keys(instance)).toEqual(INSTANCE_KEYS);
     }
@@ -203,14 +203,14 @@ describe('WP3-SD-01 valid v3 serialization', () => {
     [
       'duplicate instance id',
       (state) => {
-        state.instances.push({ id: 'instance-connector', productId: 'connector-01-jump-ring', colorId: 'abu-abu' });
+        state.instances.push({ id: 'instance-connector-top', productId: 'connector-01-jump-ring', colorId: 'abu-abu' });
       },
       'WP2-DUPLICATE-INSTANCE-ID',
     ],
     [
       'disallowed color for the structural connector',
       (state) => {
-        findInstance(state, 'instance-connector').colorId = 'silver';
+        findInstance(state, 'instance-connector-top').colorId = 'silver';
       },
       'WP2-COLOR-NOT-ALLOWED',
     ],
@@ -285,7 +285,7 @@ describe('WP3-SD-02 v3 round-trip supports customized designs', () => {
     const result = serializeSavedDesignV3(asDesign(customizedState()), catalog);
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error('expected serialization to succeed');
-    expect(result.design.instances.find((instance) => instance.id === 'instance-connector')?.colorId).toBe('oren');
+    expect(result.design.instances.find((instance) => instance.id === 'instance-connector-top')?.colorId).toBe('oren');
     expect(result.design.instances.filter((instance) => instance.id.startsWith('instance-charm-'))).toHaveLength(3);
     expect(result.design.attachments.filter((attachment) => attachment.childAnchor === 'top-bail')).toHaveLength(3);
   });
@@ -418,7 +418,7 @@ describe('WP3-SD-14 exact field allowlist', () => {
       if (!found) throw new Error(`missing ${instanceId}`);
       return found;
     };
-    state.instances = [pick('instance-chain'), pick('instance-base'), pick('instance-connector')];
+    state.instances = [pick('instance-chain'), pick('instance-base'), pick('instance-connector-top'), pick('instance-connector-bottom')];
     state.attachments.reverse();
 
     const result = serializeSavedDesignV3(asDesign(state), catalog);
@@ -427,10 +427,12 @@ describe('WP3-SD-14 exact field allowlist', () => {
     expect(result.design.instances.map((instance) => instance.id)).toEqual([
       'instance-chain',
       'instance-base',
-      'instance-connector',
+      'instance-connector-top',
+      'instance-connector-bottom',
     ]);
     expect(result.design.attachments.map((attachment) => `${attachment.parentInstance}/${attachment.parentAnchor}`)).toEqual([
-      'instance-connector/outer',
+      'instance-chain/bottom-end',
+      'instance-connector-top/outer',
       'instance-base/lower-eye',
     ]);
   });

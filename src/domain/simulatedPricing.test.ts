@@ -30,13 +30,13 @@ const pricingOf = (state: SemanticDesignState): { totalIdr: number; perInstance:
 };
 
 describe('WP2-DOM-14 calculateSimulatedPricing derived selector', () => {
-  it('derives starter per-instance prices and total Rp 2.920 from committed state only', () => {
+  it('derives starter per-instance prices and total Rp 2.990 from committed state only', () => {
     const state = starterState();
     const before = JSON.stringify(state);
     const result = calculateSimulatedPricing(state, catalog);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.totalIdr).toBe(2920);
+    expect(result.totalIdr).toBe(2990);
     expect(result.perInstance).toEqual([
       {
         instanceId: 'instance-base',
@@ -45,7 +45,7 @@ describe('WP2-DOM-14 calculateSimulatedPricing derived selector', () => {
         unitPriceIdr: 2500,
       },
       {
-        instanceId: 'instance-connector',
+        instanceId: 'instance-connector-top',
         productId: 'connector-01-jump-ring',
         colorId: 'abu-abu',
         unitPriceIdr: 70,
@@ -55,6 +55,12 @@ describe('WP2-DOM-14 calculateSimulatedPricing derived selector', () => {
         productId: 'chain-01-metal-extender-70mm',
         colorId: 'silver',
         unitPriceIdr: 350,
+      },
+      {
+        instanceId: 'instance-connector-bottom',
+        productId: 'connector-01-jump-ring',
+        colorId: 'abu-abu',
+        unitPriceIdr: 70,
       },
     ]);
     expect(JSON.stringify(state)).toBe(before);
@@ -70,24 +76,24 @@ describe('WP2-DOM-14 calculateSimulatedPricing derived selector', () => {
     if (!added.ok) return;
     expect(Object.isFrozen(added.nextState)).toBe(true);
     expect(JSON.stringify(added.nextState)).not.toContain('unitPriceIdr');
-    expect(pricingOf(added.nextState).totalIdr).toBe(3820);
+    expect(pricingOf(added.nextState).totalIdr).toBe(3890);
 
     const removed = removeDecorativeCharm(added.nextState, catalog, {
       instanceId: 'instance-charm-price',
     });
     expect(removed.ok).toBe(true);
     if (!removed.ok) return;
-    expect(pricingOf(removed.nextState).totalIdr).toBe(2920);
+    expect(pricingOf(removed.nextState).totalIdr).toBe(2990);
 
     const swappedBase = swapBase(starter, catalog, { targetProductId: 'base-01-star-ring' });
     expect(swappedBase.ok).toBe(true);
     if (!swappedBase.ok) return;
-    expect(pricingOf(swappedBase.nextState).totalIdr).toBe(1920);
+    expect(pricingOf(swappedBase.nextState).totalIdr).toBe(1990);
 
     const swappedChain = swapChain(starter, catalog, { targetProductId: 'chain-02-plastic-oval' });
     expect(swappedChain.ok).toBe(true);
     if (!swappedChain.ok) return;
-    expect(pricingOf(swappedChain.nextState).totalIdr).toBe(3020);
+    expect(pricingOf(swappedChain.nextState).totalIdr).toBe(3090);
 
     const recolored = setInstanceColor(starter, catalog, {
       instanceId: 'instance-base',
@@ -96,7 +102,7 @@ describe('WP2-DOM-14 calculateSimulatedPricing derived selector', () => {
     expect(recolored.ok).toBe(true);
     if (!recolored.ok) return;
     expect(Object.isFrozen(recolored.nextState)).toBe(true);
-    expect(pricingOf(recolored.nextState).totalIdr).toBe(2920);
+    expect(pricingOf(recolored.nextState).totalIdr).toBe(2990);
     expect(recolored.nextState.instances[0]?.colorId).toBe('birel');
   });
 

@@ -1,309 +1,129 @@
-/**
- * Pure fixture-driven semantic graph and reference validator (WP-2).
- * Structural v3 schema and identity checks reuse the WP-1 validator.
- */
-import type { CatalogProjection, Diagnostic, Product, SavedDesignV3 } from './controlledData';
+import type { Anchor, CatalogProjection, Diagnostic, Product } from './controlledData';
 import { IDENTITY_ROTATION_OFFSET, type SemanticDesignState, type SemanticDiagnostic, type SemanticReasonCode } from './semanticState';
 import { validateSavedDesignV3Structure } from './validateControlledData';
+
+export const MAX_INSTANCES = 32;
+export const MAX_DEPTH = 12;
+export const JUMP_RING = 'connector-01-jump-ring';
 
 export type SemanticValidationResult =
   | { readonly ok: true }
   | { readonly ok: false; readonly errors: readonly SemanticDiagnostic[] };
 
-function mapSchemaCode(code: string): SemanticReasonCode {
-  return code === 'WP1-IDENTITY-MISMATCH' ? 'WP2-IDENTITY-MISMATCH' : 'WP2-SCHEMA-INVALID';
+export function inputAnchor(product: Product) {
+  const id = { base: '', connector: 'inner', chain: 'top-end', charm: 'top-bail' }[product.role];
+  return product.anchors.find(a => a.id === id);
 }
 
-function findProduct(catalog: CatalogProjection, productId: string): Product | undefined {
-  return catalog.products.find((product) => product.id === productId);
+export function outputAnchor(product: Product, anchor: Anchor) {
+  if (anchor.connectorType !== 'ring') return false;
+  switch (product.role) {
+    case 'base': return anchor.id === 'lower-eye';
+    case 'connector': return anchor.id === 'outer';
+    case 'chain': return anchor.id === 'bottom-end' || anchor.anchorRole === 'decorative-slot';
+    case 'charm': return false;
+  }
 }
 
-function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
-  return a.length === b.length && a.every((value, index) => value === b[index]);
+export function allowedPair(catalog: CatalogProjection, parent: Anchor, child: Anchor) {
+  return catalog.rules.some(rule => rule.allowed &&
+    rule.parentConnectorType === parent.connectorType && rule.childConnectorType === child.connectorType &&
+    rule.id === (child.connectorType === 'bail' ? 'RING_TO_BAIL' : 'RING_TO_RING'));
 }
 
-function compareStrings(a: string, b: string): number {
-  if (a < b) return -1;
-  if (a > b) return 1;
-  return 0;
+export function treeDepths(state: SemanticDesignState) {
+  const depths = new Map([['instance-base', 0]]);
+  const children = new Map<string, string[]>();
+  for (const edge of state.attachments) {
+    const list = children.get(edge.parentInstance) ?? [];
+    list.push(edge.childInstance);
+    children.set(edge.parentInstance, list);
+  }
+  for (const [id, depth] of depths) {
+    for (const child of children.get(id) ?? []) {
+      if (!depths.has(child)) depths.set(child, depth + 1);
+    }
+  }
+  return depths;
 }
-
-const EXPECTED_STRUCTURAL_LINKS: ReadonlyArray<readonly [string, string, string, string]> = [
-  ['instance-base', 'lower-eye', 'instance-connector', 'inner'],
-  ['instance-connector', 'outer', 'instance-chain', 'top-end'],
-];
 
 export function validateSemanticDesign(state: unknown, catalog: CatalogProjection): SemanticValidationResult {
-  const schemaErrors: Diagnostic[] = [];
-  validateSavedDesignV3Structure(state, 'state', schemaErrors);
-  if (schemaErrors.length > 0) {
-    return {
-      ok: false,
-      errors: schemaErrors.map((error) => ({
-        code: mapSchemaCode(error.code),
-        path: error.path,
-        message: error.message,
-      })),
-    };
-  }
-
+  const schema: Diagnostic[] = [];
+  validateSavedDesignV3Structure(state, 'state', schema);
+  if (schema.length) return { ok: false, errors: schema.map(e => ({
+    ...e, code: e.code === 'WP1-IDENTITY-MISMATCH' ? 'WP2-IDENTITY-MISMATCH' : 'WP2-SCHEMA-INVALID',
+  })) };
   const design = state as SemanticDesignState;
   const errors: SemanticDiagnostic[] = [];
-  const add = (code: SemanticReasonCode, path: string, message: string): void => {
+  function add(code: SemanticReasonCode, path: string, message: string) {
     errors.push({ code, path, message });
-  };
-
-  const instancesById = new Map<string, SavedDesignV3['instances'][number]>();
-  const seenInstanceIds = new Set<string>();
-  const instancesWithProducts = new Map<string, { instance: SavedDesignV3['instances'][number]; product: Product }>();
-
-  for (const instance of design.instances) {
-    if (seenInstanceIds.has(instance.id)) {
-      add('WP2-DUPLICATE-INSTANCE-ID', 'instances', `Duplicate instance id "${instance.id}"`);
-    }
-    seenInstanceIds.add(instance.id);
-    instancesById.set(instance.id, instance);
-
-    const product = findProduct(catalog, instance.productId);
+  }
+  for (const key of Object.keys(catalog.identities) as (keyof typeof catalog.identities)[]) {
+    if (design[key] !== catalog.identities[key]) add('WP2-IDENTITY-MISMATCH', key, 'Catalog identity mismatch');
+  }
+  if (design.instances.length > MAX_INSTANCES) {
+    add('WP2-INSTANCE-LIMIT', 'instances', 'Maximum 32 instances');
+    return { ok: false, errors };
+  }
+  const products = new Map<string, Product>();
+  const ids = new Set<string>();
+  for (const { id, productId, colorId } of design.instances) {
+    if (!id.trim()) add('WP2-INVALID-INSTANCE-ID', 'instances', 'Blank instance id');
+    if (ids.has(id)) add('WP2-DUPLICATE-INSTANCE-ID', 'instances', 'Duplicate id ' + id);
+    ids.add(id);
+    const product = catalog.products.find(p => p.id === productId);
     if (!product) {
-      add('WP2-PRODUCT-NOT-FOUND', 'instances', `Unknown productId "${instance.productId}" for ${instance.id}`);
+      add('WP2-PRODUCT-NOT-FOUND', 'instances', 'Unknown product ' + productId);
       continue;
     }
-    instancesWithProducts.set(instance.id, { instance, product });
-    if (!product.allowedColors.some((color) => color.colorId === instance.colorId)) {
-      add('WP2-COLOR-NOT-ALLOWED', 'instances', `colorId "${instance.colorId}" is not allowed for ${product.id}`);
-    }
+    products.set(id, product);
+    if (!product.allowedColors.some(c => c.colorId === colorId)) add('WP2-COLOR-NOT-ALLOWED', id, 'Invalid color ' + colorId);
+    if ((id === 'instance-base') !== (product.role === 'base')) add('WP2-STRUCTURAL-INTEGRITY', id, 'Invalid base role');
   }
-
-  const structuralDefinitions: ReadonlyArray<readonly [string, string]> = [
-    ['instance-base', 'base'],
-    ['instance-connector', 'connector'],
-    ['instance-chain', 'chain'],
-  ];
-  const structuralIds = new Set(structuralDefinitions.map(([id]) => id));
-
-  for (const [instanceId, role] of structuralDefinitions) {
-    const entry = instancesWithProducts.get(instanceId);
-    if (!entry) {
-      add('WP2-STRUCTURAL-INTEGRITY', 'instances', `Missing structural instance ${instanceId}`);
-      continue;
-    }
-    if (entry.product.role !== role) {
-      add(
-        'WP2-STRUCTURAL-INTEGRITY',
-        'instances',
-        `${instanceId} must reference a ${role} product, got ${entry.product.id} (${entry.product.role})`,
-      );
-    }
+  if (!ids.has('instance-base')) add('WP2-STRUCTURAL-INTEGRITY', 'instances', 'Missing root');
+  const used = new Map<string, Set<string>>();
+  const incoming = new Set<string>();
+  function occupy(id: string, port: string, path: string) {
+    const ports = used.get(id) ?? new Set<string>();
+    if (ports.has(port)) add('WP2-ANCHOR-OCCUPIED', path, id + '/' + port + ' is occupied');
+    ports.add(port);
+    used.set(id, ports);
   }
-
-  const decorativeProductIds = new Set(catalog.decorativePlacementPolicy.decorativeProductIds);
-  for (const [instanceId, entry] of instancesWithProducts) {
-    if (structuralIds.has(instanceId)) continue;
-    if (entry.product.role !== 'charm' || !decorativeProductIds.has(entry.product.id)) {
-      add(
-        'WP2-STRUCTURAL-INTEGRITY',
-        'instances',
-        `Non-structural instance ${instanceId} must be a fixture decorative charm, got ${entry.product.id}`,
-      );
+  design.attachments.forEach((edge, index) => {
+    const path = 'attachments[' + index + ']';
+    const { parentInstance, parentAnchor, childInstance, childAnchor } = edge;
+    occupy(parentInstance, parentAnchor, path);
+    occupy(childInstance, childAnchor, path);
+    if (incoming.has(childInstance) || childInstance === 'instance-base') {
+      add('WP2-ORPHAN-OR-CYCLE', path, 'Invalid incoming edge');
     }
-  }
-
-  const policy = catalog.decorativePlacementPolicy;
-  const parentAnchorUse = new Map<string, number>();
-  const incomingByChild = new Map<string, number>();
-  const adjacency = new Map<string, string[]>();
-  const addEdge = (parent: string, child: string): void => {
-    const list = adjacency.get(parent) ?? [];
-    list.push(child);
-    adjacency.set(parent, list);
-  };
-
-  const isExpectedStructuralLink = (
-    parentInstance: string,
-    parentAnchor: string,
-    childInstance: string,
-    childAnchor: string,
-  ): boolean =>
-    EXPECTED_STRUCTURAL_LINKS.some(
-      ([p, pa, c, ca]) => p === parentInstance && pa === parentAnchor && c === childInstance && ca === childAnchor,
-    );
-
-  design.attachments.forEach((attachment, index) => {
-    const path = `attachments[${index}]`;
-    const parentEntry = instancesWithProducts.get(attachment.parentInstance);
-    const childEntry = instancesWithProducts.get(attachment.childInstance);
-    if (!instancesById.has(attachment.parentInstance)) {
-      add('WP2-INSTANCE-NOT-FOUND', path, `Unknown parent instance "${attachment.parentInstance}"`);
+    incoming.add(childInstance);
+    const parent = products.get(parentInstance);
+    const child = products.get(childInstance);
+    if (!parent || !child) {
+      add('WP2-INSTANCE-NOT-FOUND', path, 'Unresolved endpoint');
+      return;
     }
-    if (!instancesById.has(attachment.childInstance)) {
-      add('WP2-INSTANCE-NOT-FOUND', path, `Unknown child instance "${attachment.childInstance}"`);
+    const from = parent.anchors.find(a => a.id === parentAnchor);
+    const to = child.anchors.find(a => a.id === childAnchor);
+    if (!from || !to) {
+      add('WP2-ANCHOR-NOT-FOUND', path, 'Unknown anchor');
+      return;
     }
-
-    incomingByChild.set(attachment.childInstance, (incomingByChild.get(attachment.childInstance) ?? 0) + 1);
-    addEdge(attachment.parentInstance, attachment.childInstance);
-
-    if (parentEntry && parentEntry.product.role === 'charm') {
-      add('WP2-ORPHAN-OR-CYCLE', path, `Charm instance ${attachment.parentInstance} cannot have child attachments`);
+    if (!outputAnchor(parent, from) || inputAnchor(child) !== to) {
+      add('WP2-STRUCTURAL-INTEGRITY', path, 'Invalid port direction');
     }
-
-    const parentAnchorObj = parentEntry?.product.anchors.find((anchor) => anchor.id === attachment.parentAnchor);
-    const childAnchorObj = childEntry?.product.anchors.find((anchor) => anchor.id === attachment.childAnchor);
-
-    if (parentEntry && !parentAnchorObj) {
-      add('WP2-ANCHOR-NOT-FOUND', path, `Unknown parent anchor ${attachment.parentInstance}/${attachment.parentAnchor}`);
-    }
-    if (childEntry && !childAnchorObj) {
-      add('WP2-ANCHOR-NOT-FOUND', path, `Unknown child anchor ${attachment.childInstance}/${attachment.childAnchor}`);
-    }
-
-    if (parentAnchorObj && childAnchorObj) {
-      const rule = catalog.rules.find(
-        (candidate) =>
-          candidate.allowed === true &&
-          candidate.parentConnectorType === parentAnchorObj.connectorType &&
-          candidate.childConnectorType === childAnchorObj.connectorType,
-      );
-      if (!rule) {
-        add(
-          'WP2-RULE-NOT-ALLOWED',
-          path,
-          `No allowed fixture rule permits ${parentAnchorObj.connectorType} -> ${childAnchorObj.connectorType}`,
-        );
-      }
-
-      const structurallyClassified =
-        parentAnchorObj.anchorRole === 'structural' || childAnchorObj.anchorRole === 'structural';
-      if (structurallyClassified) {
-        if (
-          parentAnchorObj.anchorRole !== 'structural' ||
-          childAnchorObj.anchorRole !== 'structural' ||
-          !isExpectedStructuralLink(
-            attachment.parentInstance,
-            attachment.parentAnchor,
-            attachment.childInstance,
-            attachment.childAnchor,
-          )
-        ) {
-          add(
-            'WP2-STRUCTURAL-INTEGRITY',
-            path,
-            `Structural anchor link ${attachment.parentInstance}/${attachment.parentAnchor} -> ${attachment.childInstance}/${attachment.childAnchor} is not allowed`,
-          );
-        }
-      } else if (parentAnchorObj.anchorRole === 'decorative-slot') {
-        if (attachment.parentInstance !== policy.targetInstanceId) {
-          add(
-            'WP2-STRUCTURAL-INTEGRITY',
-            path,
-            `Decorative attachment must target ${policy.targetInstanceId}, got ${attachment.parentInstance}`,
-          );
-        }
-        if (attachment.childAnchor !== policy.decorativeSideAnchorId) {
-          add(
-            'WP2-STRUCTURAL-INTEGRITY',
-            path,
-            `Decorative attachment must use charm anchor ${policy.decorativeSideAnchorId}`,
-          );
-        }
-        if (childEntry && childEntry.product.role !== 'charm') {
-          add(
-            'WP2-STRUCTURAL-INTEGRITY',
-            path,
-            `Decorative attachment child ${attachment.childInstance} must reference a charm product`,
-          );
-        }
-      } else {
-        add(
-          'WP2-STRUCTURAL-INTEGRITY',
-          path,
-          `Unsupported anchor role combination ${parentAnchorObj.anchorRole} -> ${childAnchorObj.anchorRole}`,
-        );
-      }
-    }
-
-    if (parentAnchorObj) {
-      const key = `${attachment.parentInstance}\u0000${attachment.parentAnchor}`;
-      const count = (parentAnchorUse.get(key) ?? 0) + 1;
-      parentAnchorUse.set(key, count);
-      const maxActive =
-        parentAnchorObj.anchorRole === 'decorative-slot' ? policy.maxActiveDecorativeAttachmentsPerAnchor : 1;
-      if (count > maxActive) {
-        add(
-          'WP2-ANCHOR-OCCUPIED',
-          path,
-          `Anchor ${attachment.parentInstance}/${attachment.parentAnchor} occupancy exceeds ${maxActive}`,
-        );
-      }
+    if (!allowedPair(catalog, from, to)) add('WP2-RULE-NOT-ALLOWED', path, 'Incompatible ports');
+    if (child.role !== 'charm' && edge.rotationOffset.some((v,i) => v !== IDENTITY_ROTATION_OFFSET[i])) {
+      add('WP2-STRUCTURAL-INTEGRITY', path, 'Structural rotation must be identity');
     }
   });
-
-  for (const [, count] of incomingByChild) {
-    if (count > 1) {
-      add('WP2-ORPHAN-OR-CYCLE', 'attachments', `An instance has ${count} incoming attachments; at most 1 is allowed`);
+  const depths = treeDepths(design);
+  for (const id of ids) {
+    if (!depths.has(id) || (id !== 'instance-base' && !incoming.has(id))) {
+      add('WP2-ORPHAN-OR-CYCLE', id, 'Unreachable or missing parent');
     }
+    if ((depths.get(id) ?? 0) > MAX_DEPTH) add('WP2-DEPTH-LIMIT', id, 'Maximum depth 12');
   }
-
-  for (const instance of design.instances) {
-    const incoming = incomingByChild.get(instance.id) ?? 0;
-    if (instance.id === 'instance-base') {
-      if (incoming !== 0) {
-        add('WP2-ORPHAN-OR-CYCLE', 'instances', 'Structural base instance must not have a parent attachment');
-      }
-    } else if (incoming !== 1) {
-      add('WP2-ORPHAN-OR-CYCLE', 'instances', `Instance ${instance.id} must have exactly 1 incoming attachment, got ${incoming}`);
-    }
-  }
-
-  for (const [parentInstance, parentAnchor, childInstance, childAnchor] of EXPECTED_STRUCTURAL_LINKS) {
-    const matches = design.attachments.filter(
-      (attachment) =>
-        attachment.parentInstance === parentInstance &&
-        attachment.parentAnchor === parentAnchor &&
-        attachment.childInstance === childInstance &&
-        attachment.childAnchor === childAnchor,
-    );
-    if (matches.length === 0) {
-      add(
-        'WP2-STRUCTURAL-INTEGRITY',
-        'attachments',
-        `Missing structural attachment ${parentInstance}/${parentAnchor} -> ${childInstance}/${childAnchor}`,
-      );
-    }
-    for (const match of matches) {
-      if (!sameNumbers(match.rotationOffset, IDENTITY_ROTATION_OFFSET)) {
-        add(
-          'WP2-STRUCTURAL-INTEGRITY',
-          'attachments',
-          `Structural attachment ${parentInstance}/${parentAnchor} -> ${childInstance}/${childAnchor} must use identity rotation`,
-        );
-      }
-    }
-  }
-
-  const visited = new Set<string>();
-  const stack: string[] = [];
-  if (instancesById.has('instance-base')) {
-    stack.push('instance-base');
-    visited.add('instance-base');
-  }
-  while (stack.length > 0) {
-    const current = stack.pop() as string;
-    const children = adjacency.get(current) ?? [];
-    for (const child of [...children].sort(compareStrings)) {
-      if (!visited.has(child)) {
-        visited.add(child);
-        stack.push(child);
-      }
-    }
-  }
-  if (visited.size !== instancesById.size) {
-    add(
-      'WP2-ORPHAN-OR-CYCLE',
-      'attachments',
-      `Semantic graph contains ${instancesById.size - visited.size} orphan or cyclic instance(s)`,
-    );
-  }
-
-  return errors.length > 0 ? { ok: false, errors } : { ok: true };
+  return errors.length ? { ok: false, errors } : { ok: true };
 }

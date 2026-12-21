@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Manifest } from './controlledData';
 import { buildCatalogProjection } from './catalogProjection';
 import { evaluateChainOccupancy, selectFirstAvailableAnchor } from './occupancy';
-import { addDecorativeCharm } from './semanticCommands';
+import { attachComponent } from './semanticCommands';
 import type { SemanticDesignState } from './semanticState';
 
 interface MutableInstance {
@@ -36,7 +36,10 @@ const stateWithChain = (chainProductId: string): SemanticDesignState => {
 };
 
 const addCharm = (state: SemanticDesignState, instanceId: string): SemanticDesignState => {
-  const result = addDecorativeCharm(state, catalog, {
+  const occupied = evaluateChainOccupancy(state, catalog);
+  if (!occupied.ok) throw Error(occupied.message);
+  const result = attachComponent(state, catalog, {
+    parentInstanceId: 'instance-chain', parentAnchorId: occupied.occupancy.availableAnchorIds[0],
     productId: 'charm-03-mini-star',
     createInstanceId: () => instanceId,
   });

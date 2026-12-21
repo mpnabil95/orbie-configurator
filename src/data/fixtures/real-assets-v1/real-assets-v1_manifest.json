@@ -2,10 +2,10 @@
   "fixtureIdentity": {
     "artifactId": "REAL-ASSETS-V1",
     "starterId": "bag-charm-real-asset-starter",
-    "fixtureVersion": "2.0.0",
+    "fixtureVersion": "2.1.0",
     "designSchemaVersion": 3,
     "catalogId": "real-assets-v1",
-    "catalogVersion": "1.0.0",
+    "catalogVersion": "1.1.0",
     "catalogDisplayName": "Real Assets Catalog v1",
     "referenceOnlyNotice": true,
     "pricingSimulationOnly": true
@@ -27,7 +27,7 @@
   "assetIntegrity": {
     "hashAlgorithm": "SHA-256",
     "manifestSha256": "PENDING_COMPUTE_AT_WP1_STAGING",
-    "starterPayloadSha256": "f900a4ee77da9956af13f1e1a4f98871cdc2d203c27da7eb9b7cdb8560006708",
+    "starterPayloadSha256": "72ba244fdaf58abd35c84fe4feea0a0cc3c505e245678ada04d0d8c30c26f6d2",
     "glbFiles": [
       {
         "productId": "base-01-star-ring",
@@ -128,8 +128,8 @@
     "physicalCapacityClaim": false
   },
   "expectedInitialCounts": {
-    "structuralInstances": 3,
-    "structuralAttachments": 2,
+    "structuralInstances": 4,
+    "structuralAttachments": 3,
     "decorativeInstances": 0,
     "totalCatalogProducts": 10
   },
@@ -427,7 +427,7 @@
       "nameEn": "Open Jump Ring (8 mm)",
       "nameId": "Ring Sambung / Jump Ring (8 mm)",
       "role": "connector",
-      "selectable": false,
+      "selectable": true,
       "glbPath": "assets/glb/Connector_01.glb",
       "dimensionsMm": {
         "outerDiameter": 8,
@@ -701,6 +701,23 @@
             1
           ],
           "optionalGlbNodeName": "anchor_link_06"
+        },
+        {
+          "id": "bottom-end",
+          "anchorRole": "structural",
+          "connectorType": "ring",
+          "position": [
+            0,
+            -0.242,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_bottom_end"
         }
       ]
     },
@@ -898,6 +915,23 @@
             1
           ],
           "optionalGlbNodeName": "anchor_link_08"
+        },
+        {
+          "id": "bottom-end",
+          "anchorRole": "structural",
+          "connectorType": "ring",
+          "position": [
+            0,
+            -0.342,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_bottom_end"
         }
       ]
     },
@@ -966,7 +1000,7 @@
           "connectorType": "ring",
           "position": [
             0,
-            0.125,
+            0.11,
             0
           ],
           "rotation": [
@@ -983,7 +1017,7 @@
           "connectorType": "ring",
           "position": [
             0,
-            0.09,
+            0.078,
             0
           ],
           "rotation": [
@@ -1000,7 +1034,7 @@
           "connectorType": "ring",
           "position": [
             0,
-            0.03,
+            0.026,
             0
           ],
           "rotation": [
@@ -1017,7 +1051,7 @@
           "connectorType": "ring",
           "position": [
             0,
-            -0.03,
+            -0.026,
             0
           ],
           "rotation": [
@@ -1034,7 +1068,7 @@
           "connectorType": "ring",
           "position": [
             0,
-            -0.09,
+            -0.078,
             0
           ],
           "rotation": [
@@ -1044,6 +1078,23 @@
             1
           ],
           "optionalGlbNodeName": "anchor_link_04"
+        },
+        {
+          "id": "bottom-end",
+          "anchorRole": "structural",
+          "connectorType": "ring",
+          "position": [
+            0,
+            -0.11,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_bottom_end"
         }
       ]
     },
@@ -1078,7 +1129,7 @@
           "connectorType": "bail",
           "position": [
             0,
-            0.175,
+            0.18,
             0
           ],
           "rotation": [
@@ -1121,8 +1172,8 @@
           "anchorRole": "decorative",
           "connectorType": "bail",
           "position": [
-            0,
-            0.1,
+            0.010505372,
+            0.094,
             0
           ],
           "rotation": [
@@ -1166,7 +1217,7 @@
           "connectorType": "bail",
           "position": [
             0,
-            0.06,
+            0.038,
             0
           ],
           "rotation": [
@@ -1183,9 +1234,9 @@
   "initialSavedDesignV3": {
     "designSchemaVersion": 3,
     "starterId": "bag-charm-real-asset-starter",
-    "fixtureVersion": "2.0.0",
+    "fixtureVersion": "2.1.0",
     "catalogId": "real-assets-v1",
-    "catalogVersion": "1.0.0",
+    "catalogVersion": "1.1.0",
     "instances": [
       {
         "id": "instance-base",
@@ -1193,7 +1244,7 @@
         "colorId": "hitam"
       },
       {
-        "id": "instance-connector",
+        "id": "instance-connector-top",
         "productId": "connector-01-jump-ring",
         "colorId": "abu-abu"
       },
@@ -1201,13 +1252,18 @@
         "id": "instance-chain",
         "productId": "chain-01-metal-extender-70mm",
         "colorId": "silver"
+      },
+      {
+        "id": "instance-connector-bottom",
+        "productId": "connector-01-jump-ring",
+        "colorId": "abu-abu"
       }
     ],
     "attachments": [
       {
         "parentInstance": "instance-base",
         "parentAnchor": "lower-eye",
-        "childInstance": "instance-connector",
+        "childInstance": "instance-connector-top",
         "childAnchor": "inner",
         "rotationOffset": [
           0,
@@ -1217,10 +1273,22 @@
         ]
       },
       {
-        "parentInstance": "instance-connector",
+        "parentInstance": "instance-connector-top",
         "parentAnchor": "outer",
         "childInstance": "instance-chain",
         "childAnchor": "top-end",
+        "rotationOffset": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "parentInstance": "instance-chain",
+        "parentAnchor": "bottom-end",
+        "childInstance": "instance-connector-bottom",
+        "childAnchor": "inner",
         "rotationOffset": [
           0,
           0,

@@ -2,6 +2,8 @@
  * Dynamic chain occupancy evaluator (WP-2).
  * Slot capacity and order come only from the active chain product anchors.
  */
+import { deepFreeze } from './catalogProjection';
+import { allowedPair, inputAnchor, outputAnchor, treeDepths, validateSemanticDesign, JUMP_RING, MAX_DEPTH, MAX_INSTANCES } from './semanticGraph';
 import type { CatalogProjection, Product } from './controlledData';
 import {
   commandFailure,
@@ -33,8 +35,8 @@ function findProduct(catalog: CatalogProjection, productId: string): Product | u
   return catalog.products.find((product) => product.id === productId);
 }
 
-export function evaluateChainOccupancy(state: SemanticDesignState, catalog: CatalogProjection): OccupancyResult {
-  const chainInstanceId = catalog.decorativePlacementPolicy.targetInstanceId;
+export function evaluateChainOccupancy(state: SemanticDesignState, catalog: CatalogProjection,
+  chainInstanceId = catalog.decorativePlacementPolicy.targetInstanceId): OccupancyResult {
   const chainInstance = state.instances.find((instance) => instance.id === chainInstanceId);
   if (!chainInstance) {
     return commandFailure('WP2-INSTANCE-NOT-FOUND', `Missing active chain instance ${chainInstanceId}`);
@@ -77,4 +79,44 @@ export function evaluateChainOccupancy(state: SemanticDesignState, catalog: Cata
 
 export function selectFirstAvailableAnchor(occupancy: ChainOccupancy): string | undefined {
   return occupancy.availableAnchorIds[0];
+}
+
+export interface AvailableAnchor {
+  readonly instanceId: string;
+  readonly anchorId: string;
+  readonly canAttachDirectly: boolean;
+  readonly canAutoBridge: boolean;
+}
+
+export function listAvailableAnchors(state: SemanticDesignState, catalog: CatalogProjection,
+  filterProductId?: string): readonly AvailableAnchor[] {
+  if (!validateSemanticDesign(state, catalog).ok) return Object.freeze([]);
+  const targets = catalog.products.filter(p => p.selectable && p.role !== 'base' &&
+    (filterProductId === undefined || p.id === filterProductId));
+  const ring = findProduct(catalog, JUMP_RING);
+  const inner = ring && inputAnchor(ring);
+  const outer = ring?.anchors.find(a => a.id === 'outer');
+  const depths = treeDepths(state);
+  const ports: AvailableAnchor[] = [];
+  for (const [instanceId, depth] of depths) {
+    const slots = Math.min(MAX_DEPTH - depth, MAX_INSTANCES - state.instances.length);
+    if (slots < 1) continue;
+    const instance = state.instances.find(i => i.id === instanceId)!;
+    const product = findProduct(catalog, instance.productId)!;
+    for (const anchor of product.anchors) {
+      if (!outputAnchor(product, anchor) || state.attachments.some(e =>
+        e.parentInstance === instanceId && e.parentAnchor === anchor.id)) continue;
+      const canAttachDirectly = targets.some(target => {
+        const input = inputAnchor(target);
+        return input && allowedPair(catalog, anchor, input);
+      });
+      const canAutoBridge = !!(slots >= 2 && ring?.selectable && inner && outer &&
+        allowedPair(catalog, anchor, inner) && targets.some(target => {
+          const input = inputAnchor(target);
+          return input && allowedPair(catalog, outer, input);
+        }));
+      if (canAttachDirectly || canAutoBridge) ports.push({ instanceId, anchorId: anchor.id, canAttachDirectly, canAutoBridge });
+    }
+  }
+  return deepFreeze(ports.sort((a,b) => compareStrings(a.instanceId,b.instanceId) || compareStrings(a.anchorId,b.anchorId)));
 }

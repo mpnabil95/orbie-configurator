@@ -118,8 +118,6 @@ describe('WP2-DOM-07 separate NOT SUPPORTED BY THIS DEMONSTRATOR scope response'
     const capabilities: DemonstratorCapability[] = [
       'physical-fit-or-load-claim',
       'freeform-editing',
-      'anchor-picker',
-      'branching',
       'cloud-sync',
       'commerce',
     ];

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { BootstrapResult, ValidatedReferenceContext } from '../domain/controlledData';
 import { loadControlledData } from '../data/loaders/controlledDataLoader';
 import { createBrowserByteProvider } from '../data/loaders/browserByteProvider';
@@ -70,6 +70,8 @@ export function BootstrapView({ state }: { state: AppBootstrapState }) {
   );
 }
 
+const Wp4Preview = lazy(() => import('./Wp4Preview'));
+
 export function App() {
   const [state, setState] = useState<AppBootstrapState>({ kind: 'pending' });
 
@@ -88,5 +90,9 @@ export function App() {
     };
   }, []);
 
+  if (state.kind === 'READY' && typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('wp4-preview') === '1') {
+    return <Suspense fallback={<p>Loading preview…</p>}><Wp4Preview context={state.context} /></Suspense>;
+  }
   return <BootstrapView state={state} />;
 }

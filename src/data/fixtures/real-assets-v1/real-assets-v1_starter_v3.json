@@ -1,9 +1,9 @@
 {
   "designSchemaVersion": 3,
   "starterId": "bag-charm-real-asset-starter",
-  "fixtureVersion": "2.0.0",
+  "fixtureVersion": "2.1.0",
   "catalogId": "real-assets-v1",
-  "catalogVersion": "1.0.0",
+  "catalogVersion": "1.1.0",
   "instances": [
     {
       "id": "instance-base",
@@ -11,7 +11,7 @@
       "colorId": "hitam"
     },
     {
-      "id": "instance-connector",
+      "id": "instance-connector-top",
       "productId": "connector-01-jump-ring",
       "colorId": "abu-abu"
     },
@@ -19,13 +19,18 @@
       "id": "instance-chain",
       "productId": "chain-01-metal-extender-70mm",
       "colorId": "silver"
+    },
+    {
+      "id": "instance-connector-bottom",
+      "productId": "connector-01-jump-ring",
+      "colorId": "abu-abu"
     }
   ],
   "attachments": [
     {
       "parentInstance": "instance-base",
       "parentAnchor": "lower-eye",
-      "childInstance": "instance-connector",
+      "childInstance": "instance-connector-top",
       "childAnchor": "inner",
       "rotationOffset": [
         0,
@@ -35,10 +40,22 @@
       ]
     },
     {
-      "parentInstance": "instance-connector",
+      "parentInstance": "instance-connector-top",
       "parentAnchor": "outer",
       "childInstance": "instance-chain",
       "childAnchor": "top-end",
+      "rotationOffset": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "parentInstance": "instance-chain",
+      "parentAnchor": "bottom-end",
+      "childInstance": "instance-connector-bottom",
+      "childAnchor": "inner",
       "rotationOffset": [
         0,
         0,

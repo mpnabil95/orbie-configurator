@@ -17,6 +17,8 @@ export type SemanticAttachment = SavedDesignV3Attachment;
 export const IDENTITY_ROTATION_OFFSET = [0, 0, 0, 1] as const;
 
 export type SemanticReasonCode =
+  | 'WP2-INSTANCE-LIMIT'
+  | 'WP2-DEPTH-LIMIT'
   | 'WP2-SCHEMA-INVALID'
   | 'WP2-IDENTITY-MISMATCH'
   | 'WP2-DUPLICATE-INSTANCE-ID'

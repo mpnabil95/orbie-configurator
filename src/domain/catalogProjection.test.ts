@@ -8,17 +8,17 @@ const manifest = JSON.parse(
   readFileSync(resolve(process.cwd(), 'src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json'), 'utf8'),
 ) as Manifest;
 
-describe('WP1-04 catalog projection (10 runtime / 9 selectable)', () => {
+describe('WP1-04 catalog projection (10 runtime / 10 selectable)', () => {
   const projection = buildCatalogProjection(manifest);
 
-  it('exposes exactly 10 runtime products and 9 selectable cards', () => {
+  it('exposes exactly 10 runtime products and 10 selectable cards', () => {
     expect(projection.products).toHaveLength(10);
-    expect(projection.selectableCards).toHaveLength(9);
+    expect(projection.selectableCards).toHaveLength(10);
   });
 
-  it('excludes only connector-01-jump-ring from selectable cards', () => {
-    expect(projection.selectableCards.map((p) => p.id)).not.toContain('connector-01-jump-ring');
-    expect(projection.productById['connector-01-jump-ring']?.selectable).toBe(false);
+  it('includes connector-01-jump-ring in selectable cards', () => {
+    expect(projection.selectableCards.map((p) => p.id)).toContain('connector-01-jump-ring');
+    expect(projection.productById['connector-01-jump-ring']?.selectable).toBe(true);
   });
 
   it('preserves exact color tokens: 16 unique / 44 combinations', () => {
@@ -29,8 +29,8 @@ describe('WP1-04 catalog projection (10 runtime / 9 selectable)', () => {
     expect(projection.uniqueColorIds).toContain('oren');
   });
 
-  it('counts 29 anchors and exposes both rules + policy', () => {
-    expect(projection.totalAnchors).toBe(29);
+  it('counts 32 anchors and exposes both rules + policy', () => {
+    expect(projection.totalAnchors).toBe(32);
     expect(projection.rules.map((r) => r.id).sort()).toEqual(['RING_TO_BAIL', 'RING_TO_RING']);
     expect(projection.decorativePlacementPolicy.slotCapacitySource).toBe('active-chain-manifest-anchors');
   });
@@ -38,7 +38,7 @@ describe('WP1-04 catalog projection (10 runtime / 9 selectable)', () => {
 
 describe('WP1-08 runtime immutability', () => {
   it('deep-freezes the validated context at every level', () => {
-    const context = buildValidatedContext(manifest, { verifiedFiles: 12, totalBytes: 4043251 });
+    const context = buildValidatedContext(manifest, { verifiedFiles: 12, totalBytes: 4040957 });
     expect(Object.isFrozen(context)).toBe(true);
     expect(Object.isFrozen(context.catalog)).toBe(true);
     expect(Object.isFrozen(context.catalog.products)).toBe(true);

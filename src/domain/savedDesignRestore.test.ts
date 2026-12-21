@@ -65,7 +65,7 @@ const addCharm = (state: MutableState, instanceId: string, anchorId: string, rot
 const customizedState = (): MutableState => {
   const state = starterState();
   const base = findInstance(state, 'instance-base');
-  const connector = findInstance(state, 'instance-connector');
+  const connector = findInstance(state, 'instance-connector-top');
   const chain = findInstance(state, 'instance-chain');
   base.productId = 'base-01-star-ring';
   base.colorId = 'hitam';
@@ -160,7 +160,7 @@ describe('WP3-SD-02 matching v3 round-trip through the restore guard', () => {
       if (!found) throw new Error(`missing ${instanceId}`);
       return found;
     };
-    state.instances = [pick('instance-chain'), pick('instance-base'), pick('instance-connector')];
+    state.instances = [pick('instance-chain'), pick('instance-base'), pick('instance-connector-top'), pick('instance-connector-bottom')];
     state.attachments.reverse();
     const text = serializeToText(state);
     const committed = starterState() as unknown as SemanticDesignState;
@@ -171,10 +171,12 @@ describe('WP3-SD-02 matching v3 round-trip through the restore guard', () => {
     expect(result.design.instances.map((instance) => instance.id)).toEqual([
       'instance-chain',
       'instance-base',
-      'instance-connector',
+      'instance-connector-top',
+      'instance-connector-bottom',
     ]);
     expect(result.design.attachments.map((attachment) => `${attachment.parentInstance}/${attachment.parentAnchor}`)).toEqual([
-      'instance-connector/outer',
+      'instance-chain/bottom-end',
+      'instance-connector-top/outer',
       'instance-base/lower-eye',
     ]);
   });
@@ -238,7 +240,7 @@ describe('WP3-SD-08 corrupt or incomplete semantic arrays', () => {
     [
       'duplicate instance id',
       (state) => {
-        state.instances.push({ id: 'instance-connector', productId: 'connector-01-jump-ring', colorId: 'abu-abu' });
+        state.instances.push({ id: 'instance-connector-top', productId: 'connector-01-jump-ring', colorId: 'abu-abu' });
       },
       'WP2-DUPLICATE-INSTANCE-ID',
     ],
@@ -310,7 +312,7 @@ describe('WP3-SD-08 corrupt or incomplete semantic arrays', () => {
     state.attachments = state.attachments.filter((attachment) => attachment.parentAnchor !== 'lower-eye');
     const committed = customizedState() as unknown as SemanticDesignState;
     const result = expectRestoreFailure(restoreSavedDesignV3(committed, JSON.stringify(state), catalog));
-    expect(result.issues.map((issue) => issue.code)).toContain('WP2-STRUCTURAL-INTEGRITY');
+    expect(result.issues.map((issue) => issue.code)).toContain('WP2-ORPHAN-OR-CYCLE');
   });
 
   it('rejects a state with an orphan decorative instance', () => {
@@ -424,7 +426,7 @@ describe('WP3-SD-11 last-valid-state preservation on every failure category', ()
     expect(typeof result.message).toBe('string');
     expect(committed).toEqual(snapshot);
     expect(Object.isFrozen(committed)).toBe(false);
-    expect(committed.instances).toHaveLength(6);
+    expect(committed.instances).toHaveLength(7);
   });
 });
 
@@ -485,4 +487,16 @@ describe('WP3-SD-13 guard determinism and input safety', () => {
     payload.instances[0].colorId = 'birel';
     expect(result.design.instances[0].colorId).toBe('hitam');
   });
+});
+
+it('rejects the former 2.0.0 / 1.0.0 v3 starter by identity before graph validation', () => {
+  const active = starterState();
+  const old = { ...active, fixtureVersion: '2.0.0', catalogVersion: '1.0.0',
+    instances: active.instances.slice(0,3), attachments: active.attachments.slice(0,2) };
+  old.instances[1] = { ...old.instances[1], id: 'instance-connector' };
+  old.attachments[0] = { ...old.attachments[0], childInstance: 'instance-connector' };
+  old.attachments[1] = { ...old.attachments[1], parentInstance: 'instance-connector' };
+  const result = expectRestoreFailure(restoreSavedDesignV3(active, JSON.stringify(old), catalog));
+  expect(result.reasonCode).toBe('WP3-IDENTITY-MISMATCH');
+  expect(result.lastValidState).toBe(active);
 });

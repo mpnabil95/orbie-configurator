@@ -107,15 +107,15 @@ describe('WP2-DOM-02 graph validator structural integrity and duplicate ids', ()
     expect(errorCodes(wrongRole)).toContain('WP2-STRUCTURAL-INTEGRITY');
 
     const missing = starterState();
-    missing.instances = missing.instances.filter((instance) => instance.id !== 'instance-connector');
-    expect(errorCodes(missing)).toContain('WP2-STRUCTURAL-INTEGRITY');
+    missing.instances = missing.instances.filter((instance) => instance.id !== 'instance-connector-top');
+    expect(errorCodes(missing)).toContain('WP2-INSTANCE-NOT-FOUND');
   });
 });
 
 describe('WP2-DOM-03 graph validator product, color and v3 envelope rules', () => {
   it('rejects unknown productId and disallowed colorId', () => {
     const unknownProduct = starterState();
-    const connector = unknownProduct.instances.find((instance) => instance.id === 'instance-connector');
+    const connector = unknownProduct.instances.find((instance) => instance.id === 'instance-connector-top');
     if (!connector) throw new Error('starter missing connector');
     connector.productId = 'ghost-product';
     expect(errorCodes(unknownProduct)).toContain('WP2-PRODUCT-NOT-FOUND');
@@ -140,7 +140,7 @@ describe('WP2-DOM-03 graph validator product, color and v3 envelope rules', () =
   it('preserves exact lowercase color tokens without normalization', () => {
     const state = starterState();
     const base = state.instances.find((instance) => instance.id === 'instance-base');
-    const connector = state.instances.find((instance) => instance.id === 'instance-connector');
+    const connector = state.instances.find((instance) => instance.id === 'instance-connector-top');
     const chain = state.instances.find((instance) => instance.id === 'instance-chain');
     if (!base || !connector || !chain) throw new Error('starter structural instances missing');
     base.colorId = 'birel';
@@ -194,9 +194,9 @@ describe('WP2-DOM-05 graph validator occupancy, structural skeleton and orphans'
   it('rejects missing structural attachment, orphan charm and decorative charm parent', () => {
     const missingStructural = starterState();
     missingStructural.attachments = missingStructural.attachments.filter(
-      (attachment) => attachment.parentInstance !== 'instance-connector',
+      (attachment) => attachment.parentInstance !== 'instance-connector-top',
     );
-    expect(errorCodes(missingStructural)).toContain('WP2-STRUCTURAL-INTEGRITY');
+    expect(errorCodes(missingStructural)).toContain('WP2-ORPHAN-OR-CYCLE');
 
     const orphan = starterState();
     orphan.instances.push({ id: 'instance-orphan', productId: 'charm-02-crescent-moon-star', colorId: 'silver' });
@@ -212,7 +212,7 @@ describe('WP2-DOM-05 graph validator occupancy, structural skeleton and orphans'
       childAnchor: 'top-bail',
       rotationOffset: [0, 0, 0, 1],
     });
-    expect(errorCodes(charmParent)).toContain('WP2-ORPHAN-OR-CYCLE');
+    expect(errorCodes(charmParent)).toContain('WP2-STRUCTURAL-INTEGRITY');
   });
 
   it('accepts a fixture charm attached to a wildcard-free decorative slot on every chain shape', () => {
@@ -231,4 +231,13 @@ describe('WP2-DOM-05 graph validator occupancy, structural skeleton and orphans'
       expect(validateSemanticDesign(state, catalog)).toEqual({ ok: true });
     }
   });
+});
+
+it('rejects disconnected cycles and duplicate child endpoints', () => {
+  const state = starterState();
+  state.attachments[0].parentInstance = 'instance-connector-bottom';
+  state.attachments[0].parentAnchor = 'outer';
+  expect(errorCodes(state)).toContain('WP2-ORPHAN-OR-CYCLE');
+  state.attachments.push({ ...state.attachments[0], parentInstance: 'instance-base', parentAnchor: 'lower-eye' });
+  expect(errorCodes(state)).toContain('WP2-ANCHOR-OCCUPIED');
 });

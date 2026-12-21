@@ -1,0 +1,183 @@
+import {
+  Component, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState,
+  type ReactNode, type Ref, type RefObject,
+} from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
+import { Group, PerspectiveCamera, PMREMGenerator } from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import type { CatalogProjection } from '../domain/controlledData';
+import type { SemanticDesignState } from '../domain/semanticState';
+import { createAssetProvider, type AssetProvider } from './assetProvider';
+import { resolveTransforms, type WorldTransform } from './resolveTransforms';
+import type { AvailableAnchor } from '../domain/occupancy';
+import { anchorPosition, presentationPoses } from './presentationPoses';
+import { pickAnchor, captureFrame, createAssembly, frameAssembly, pickInstance } from './sceneView';
+
+export interface SceneAdapterProps {
+  readonly availableAnchors?: readonly AvailableAnchor[];
+  readonly selectedAnchor?: Pick<AvailableAnchor, 'instanceId' | 'anchorId'> | null;
+  readonly onSelectAnchor?: (instanceId: string, anchorId: string) => void;
+  readonly designState: SemanticDesignState;
+  readonly catalog: CatalogProjection;
+  readonly selectedInstanceId: string | null;
+  readonly onSelectInstance: (instanceId: string) => void;
+}
+export interface CameraViewController { resetView(): void }
+export interface PreviewCaptureHandle { capturePreview(): string | null }
+export interface SceneAdapterHandle extends CameraViewController, PreviewCaptureHandle {
+  getRendererInfo(): Readonly<{
+    geometries: number; textures: number; programs: number; drawCalls: number; triangles: number;
+  }> | null;
+}
+
+type ViewProps = SceneAdapterProps & {
+  provider: AssetProvider;
+  poses: ReadonlyMap<string, WorldTransform>;
+  handle: RefObject<SceneAdapterHandle | null>;
+};
+
+function View({ catalog, availableAnchors, selectedAnchor, onSelectAnchor, provider, poses, designState, selectedInstanceId, onSelectInstance, handle }: ViewProps) {
+  const { gl, scene, camera, invalidate } = useThree();
+  const root = useRef<Group>(null);
+  const assembly = useRef<ReturnType<typeof createAssembly> | null>(null);
+  const framed = useRef(false);
+  useLayoutEffect(() => {
+    if (!(camera instanceof PerspectiveCamera)) throw new Error('Perspective camera required');
+    const group = root.current!;
+    const controls = new OrbitControls(camera, gl.domElement);
+    controls.enableDamping = false;
+    controls.autoRotate = false;
+    controls.enablePan = false;
+    const redraw = () => invalidate();
+    controls.addEventListener('change', redraw);
+    const room = new RoomEnvironment();
+    const generator = new PMREMGenerator(gl);
+    const environment = generator.fromScene(room);
+    room.dispose();
+    generator.dispose();
+    scene.environment = environment.texture;
+    const model = createAssembly(group, provider);
+    assembly.current = model;
+    framed.current = false;
+    handle.current = {
+      resetView() {
+        frameAssembly(group, camera, controls);
+        invalidate();
+      },
+      capturePreview() {
+        try { return captureFrame(gl, scene, camera); }
+        finally { invalidate(); }
+      },
+      getRendererInfo() {
+        if (gl.getContext().isContextLost()) return null;
+        const { memory, programs, render } = gl.info;
+        return { geometries: memory.geometries, textures: memory.textures, programs: programs?.length ?? 0,
+          drawCalls: render.calls, triangles: render.triangles };
+      },
+    };
+    return () => {
+      handle.current = null;
+      assembly.current = null;
+      model.dispose();
+      controls.removeEventListener('change', redraw);
+      controls.dispose();
+      scene.environment = null;
+      environment.dispose();
+    };
+  }, [provider, handle, gl, camera, scene, invalidate]);
+
+  useLayoutEffect(() => {
+    assembly.current!.update(designState, poses, selectedInstanceId);
+    if (!framed.current) {
+      handle.current!.resetView();
+      framed.current = true;
+    }
+    invalidate();
+  }, [designState, poses, selectedInstanceId, invalidate, handle, provider, camera, gl, scene]);
+
+  return <><group ref={root} dispose={null} onClick={event => {
+    if (event.delta > 3) return;
+    if (pickAnchor(event.intersections)) return;
+    event.stopPropagation();
+    const id = pickInstance(event.intersections);
+    if (id) onSelectInstance(id);
+  }} />
+    {availableAnchors?.map(({ instanceId, anchorId }) => {
+      const instance = designState.instances.find(i => i.id === instanceId);
+      const anchor = instance && catalog.productById[instance.productId].anchors.find(a => a.id === anchorId);
+      const frame = poses.get(instanceId);
+      if (!frame || !anchor) return null;
+      const active = selectedAnchor?.instanceId === instanceId && selectedAnchor.anchorId === anchorId;
+      return <mesh key={JSON.stringify([instanceId, anchorId])}
+        position={anchorPosition(frame, anchor.position)} renderOrder={100}
+        userData={{ isSnapDot: true, instanceId, anchorId }}
+        onClick={event => {
+          if (event.delta > 3) return;
+          event.stopPropagation();
+          onSelectAnchor?.(instanceId, anchorId);
+        }}>
+        <sphereGeometry args={[active ? .013 : .009, 16, 12]} />
+        <meshBasicMaterial color={active ? '#ff7900' : '#008bdb'} depthTest={false} depthWrite={false} toneMapped={false} />
+      </mesh>;
+    })}
+  </>;
+}
+
+class SceneBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    return this.state.failed ? <p role="alert">3D preview unavailable</p> : this.props.children;
+  }
+}
+
+// The canvas can complete its teardown after the parent ref is detached.
+export function sceneHandle(currentView: () => SceneAdapterHandle | null): SceneAdapterHandle {
+  return {
+    resetView: () => currentView()?.resetView(),
+    capturePreview: () => currentView()?.capturePreview() ?? null,
+    getRendererInfo: () => currentView()?.getRendererInfo() ?? null,
+  };
+}
+
+export function SceneAdapter({ ref, ...props }: SceneAdapterProps & { ref?: Ref<SceneAdapterHandle> }) {
+  const { catalog, designState } = props;
+  const result = useMemo(() => resolveTransforms(designState, catalog), [designState, catalog]);
+  const poses = useMemo(() => result.ok ? presentationPoses(designState, catalog, result.byInstanceId) : null,
+    [result, designState, catalog]);
+  const handle = useRef<SceneAdapterHandle | null>(null);
+  const [assets, setAssets] = useState<{ catalog: CatalogProjection; provider: AssetProvider | null }>();
+  const ready = assets?.catalog === catalog && !!assets.provider && result.ok;
+  const available = useRef(false);
+  useLayoutEffect(() => {
+    available.current = ready;
+    return () => { available.current = false; };
+  }, [ready]);
+  useImperativeHandle(ref, () => sceneHandle(() => available.current ? handle.current : null), []);
+  useEffect(() => {
+    let active = true;
+    const provider = createAssetProvider(catalog, import.meta.env.BASE_URL);
+    provider.preload().then(issues => {
+      if (!active) return;
+      if (issues.length) console.info('Optional GLB anchor diagnostics', issues);
+      setAssets({ catalog, provider });
+    }, () => {
+      if (active) setAssets({ catalog, provider: null });
+    });
+    return () => {
+      active = false;
+      provider.dispose();
+    };
+  }, [catalog]);
+
+  if (!result.ok) return <p role="alert">{result.diagnostics[0].code}</p>;
+  if (!assets || assets.catalog !== catalog) return <p role="status">Loading 3D assets…</p>;
+  if (!assets.provider) return <p role="alert">3D assets unavailable</p>;
+  return <SceneBoundary>
+    <Canvas frameloop="demand" gl={{ preserveDrawingBuffer: false }}
+      camera={{ fov: 35, near: 0.001, far: 100 }} fallback={<p>WebGL 2 unavailable</p>}>
+      <View {...props} provider={assets.provider} poses={poses!} handle={handle} />
+    </Canvas>
+  </SceneBoundary>;
+}

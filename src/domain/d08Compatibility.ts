@@ -28,8 +28,6 @@ export const DEMONSTRATOR_SCOPE_LABEL = 'NOT SUPPORTED BY THIS DEMONSTRATOR' as 
 export type DemonstratorCapability =
   | 'physical-fit-or-load-claim'
   | 'freeform-editing'
-  | 'anchor-picker'
-  | 'branching'
   | 'cloud-sync'
   | 'commerce';
 

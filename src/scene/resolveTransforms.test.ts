@@ -1,0 +1,135 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { Quaternion, Vector3 } from 'three';
+import { buildValidatedContext } from '../domain/catalogProjection';
+import type { Manifest } from '../domain/controlledData';
+import { attachComponent, swapBase, swapChain } from '../domain/semanticCommands';
+import type { CommandResult, SemanticDesignState } from '../domain/semanticState';
+import { resolveTransforms } from './resolveTransforms';
+
+const manifest: Manifest = JSON.parse(readFileSync('src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json','utf8'));
+const { starter, catalog } = buildValidatedContext(manifest, { verifiedFiles: 12, totalBytes: 4040957 });
+const products = (role: string) => catalog.products.filter(p => p.role === role);
+function next(result: CommandResult) {
+  if (!result.ok) throw Error(result.message);
+  return result.nextState;
+}
+function add(state: SemanticDesignState, index = 0) {
+  return next(attachComponent(state, catalog, { parentInstanceId: "instance-chain", parentAnchorId: "link-" + String(state.instances.length - 3).padStart(2,"0"), productId: products('charm')[index].id,
+    createInstanceId: ids => 'charm-' + ids.length }));
+}
+function resolve(state: SemanticDesignState, source = catalog) {
+  const result = resolveTransforms(state, source);
+  if (!result.ok) throw Error(JSON.stringify(result.diagnostics));
+  return result.byInstanceId;
+}
+function close(values: readonly number[], expected: readonly number[]) {
+  expect(values.length).toBe(expected.length);
+  values.forEach((v,i) => expect(Math.abs(v - expected[i])).toBeLessThan(1e-9));
+}
+
+it('WP4-SC-06 restricts the resolver to pure domain imports', () => {
+  const source = readFileSync('src/scene/resolveTransforms.ts', 'utf8');
+  expect(source).not.toMatch(/react|three|fetch\(|localStorage|sessionStorage|indexedDB|document\.|window\.|crypto\.|node:|XMLHttpRequest|WebSocket|require\(|import\s*\(/i);
+  expect(source.match(/^import .*$/gm)?.every(line =>
+    /from '\.\.\/domain\/(controlledData|semanticState|semanticGraph)';$/.test(line))).toBe(true);
+});
+
+it('WP4-TR-01 starter 4/3/0', () => {
+  expect(starter.attachments).toHaveLength(3);
+  const poses = resolve(starter);
+  expect([...poses.keys()]).toEqual(['instance-base','instance-connector-top','instance-chain','instance-connector-bottom']);
+  close([...poses.values()].map(p => p.position[1]), [0,-.210,-.588,-.958]);
+});
+
+describe('WP4-TR-02 fixture world Y', () => {
+  it.each([
+    [0,0,-.163,-.441,.175], [0,1,-.163,-.541,.26], [0,2,-.163,-.301,.078],
+    [1,0,-.128,-.406,.175], [1,1,-.128,-.506,.26], [1,2,-.128,-.266,.078],
+    [2,0,-.210,-.488,.175], [2,1,-.210,-.588,.26], [2,2,-.210,-.348,.078],
+  ])('base %i chain %i', (base,chain,ring,y,link) => {
+    const b = next(swapBase(starter,catalog,{ targetProductId: products('base')[base].id }));
+    const state = next(swapChain(b,catalog,{ targetProductId: products('chain')[chain].id }));
+    [.18,.094,.038].forEach((bail,i) => {
+      const poses = resolve(add(state,i));
+      expect(poses.size).toBe(5);
+      close(poses.get('instance-connector-top')!.position,[0,ring,0]);
+      close(poses.get('instance-chain')!.position,[0,y,0]);
+      close(poses.get('charm-4')!.position,[i === 1 ? -.010505372 : 0, y+link-bail,0]);
+    });
+  });
+  it.each([[0,6,-.688],[1,8,-.888],[2,4,-.426]])('last slot chain %i', (chain,count,y) => {
+    let state = next(swapChain(starter,catalog,{ targetProductId: products('chain')[chain].id }));
+    for (let i=0; i<count; i++) state = add(state,2);
+    close(resolve(state).get('charm-' + (count+3))!.position,[0,y-.038,0]);
+  });
+});
+
+function axis(axis: string, degrees: number) {
+  return new Quaternion().setFromAxisAngle(new Vector3().setComponent('XYZ'.indexOf(axis),1), degrees*Math.PI/180);
+}
+it.each([
+  { name: 'A', parent: axis('Z',30), a: axis('X',20), b: axis('Y',-15), offset: axis('Z',10),
+    q: [.147225763308,.156486066547,.355241242407,.909747407409],
+    p: [.466060004683,-.292368394936,.086683633820], anchor: [.396243556530,-.262057713659,.21] },
+  { name: 'B', parent: axis('Y',-45), a: axis('Z',25), b: axis('X',35), offset: axis('Y',12),
+    q: [-.356497384248,-.326853986202,.041324045924,.874281653677],
+    p: [.530959711087,-.434106832743,.382640352936], anchor: [.461421356237,-.32,.326568542495] },
+])('WP4-TR-03 TEST-ONLY $name', ({parent,a,b,offset,q,p,anchor}) => {
+  const source = structuredClone(catalog);
+  const state = structuredClone(add(starter));
+  const local = (index: number, id: string) =>
+    source.productById[state.instances[index].productId].anchors.find(v => v.id === id)!;
+  Object.assign(local(1,'outer'), { position: [.32,-.20,.27], rotation: parent.toArray() });
+  Object.assign(local(2,'top-end'), { position: [0,0,0] });
+  Object.assign(local(2,'link-01'), { position: [.14,.09,-.06], rotation: a.toArray() });
+  Object.assign(local(4,'top-bail'), { position: [-.05,.11,.08], rotation: b.toArray() });
+  Object.assign(state.attachments[3], { rotationOffset: offset.toArray() });
+  const poses = resolve(state,source);
+  const child = poses.get('charm-4')!;
+  close(child.position,p);
+  close(child.rotation.map(v => child.rotation[3] < 0 ? -v : v),q);
+  for (const [index,id] of [[2,'link-01'],[4,'top-bail']] as const) {
+    const pose = poses.get(state.instances[index].id)!;
+    close(new Vector3().fromArray(local(index,id).position).applyQuaternion(new Quaternion().fromArray(pose.rotation))
+      .add(new Vector3().fromArray(pose.position)).toArray(),anchor);
+  }
+});
+
+it('WP4-TR-04 normalizes fresh tuples, preserves mutable inputs and produces stable immutable output', () => {
+  const state = structuredClone(add(add(starter)));
+  const source = structuredClone(catalog);
+  Object.assign(state.attachments[3], { rotationOffset: [0,0,0,1.0000005] });
+  Object.assign(source.products[2].anchors[0], { rotation: [0,0,0,.9999995] });
+  const before = structuredClone({ state,source });
+  const poses = resolve(state,source);
+  expect({ state,source }).toEqual(before);
+  expect(Object.isFrozen(poses)).toBe(true);
+  expect(poses).not.toHaveProperty('set');
+  poses.forEach(p => {
+    expect(Object.isFrozen(p.position) && Object.isFrozen(p.rotation)).toBe(true);
+    expect(p.rotation).toEqual([0,0,0,1]);
+  });
+  expect([...resolve({ ...state, instances: [...state.instances].reverse(), attachments: [...state.attachments].reverse() },source)])
+    .toEqual([...poses]);
+});
+
+it.each([
+  { productId: 'unknown' }, { parentInstance: 'missing' }, { childInstance: 'missing' },
+  { parentAnchor: 'missing' }, { childAnchor: 'missing' }, { childInstance: 'instance-base' },
+  { rotationOffset: [0,0,0,0] }, { rotationOffset: [0,0,0,1.01] }, { rotationOffset: [0,NaN,0,1] },
+])('WP4-TR-05 rejects %j', change => {
+  const state = structuredClone(add(starter));
+  Object.assign('productId' in change ? state.instances[4] : state.attachments[3], change);
+  expect(resolveTransforms(state,catalog)).toEqual({ ok:false, diagnostics: expect.any(Array) });
+});
+it('WP4-TR-05 rejects orphan, duplicate, identity mismatch and bad anchor data', () => {
+  const state = add(starter);
+  for (const bad of [{ ...state, attachments: starter.attachments }, { ...state, instances: [...state.instances,state.instances[4]] },
+    { ...state, catalogVersion:'invalid' }]) expect(resolveTransforms(bad,catalog).ok).toBe(false);
+  for (const bad of [{ position: [Infinity,0,0] }, { rotation: [0,0,0,0] }]) {
+    const source = structuredClone(catalog);
+    Object.assign(source.products[2].anchors[0],bad);
+    expect(resolveTransforms(state,source).ok).toBe(false);
+  }
+});

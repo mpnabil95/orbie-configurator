@@ -162,7 +162,7 @@ describe('WP3-SD-06 nested record fields', () => {
       (payload) => {
         (payload.instances as unknown[]).push('instance');
       },
-      '$.instances[3]',
+      '$.instances[4]',
     ],
   ];
 
@@ -193,7 +193,7 @@ describe('WP3-SD-06 nested record fields', () => {
     ];
     const result = expectFailure(parseSavedDesignV3(payload));
     expect(result.reasonCode).toBe('WP3-SCHEMA-INVALID');
-    expect(result.issues.some((issue) => issue.path === '$.attachments[2]')).toBe(true);
+    expect(result.issues.some((issue) => issue.path === '$.attachments[3]')).toBe(true);
   });
 });
 
@@ -334,7 +334,7 @@ describe('WP3-SD-10 quaternion tuple validation in the parser', () => {
     const result = parseSavedDesignV3(payload);
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error('expected parsing to succeed');
-    const decorative = result.design.attachments[2];
+    const decorative = result.design.attachments[3];
     expect(decorative.rotationOffset).toHaveLength(4);
     expect(decorative.rotationOffset[0]).toBe(0.1);
     expect(decorative.rotationOffset[1]).toBe(-2);

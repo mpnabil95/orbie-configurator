@@ -1,12 +1,12 @@
 /**
- * Five atomic pure semantic commands (WP-2).
+ * Atomic pure semantic commands (WP-2).
  * Each command builds a candidate state, validates all invariants, then
  * commits one deeply frozen nextState. Failures never mutate input state.
  */
 import type { CatalogProjection, Product } from './controlledData';
 import { deepFreeze } from './catalogProjection';
 import { evaluateChainOccupancy } from './occupancy';
-import { validateSemanticDesign } from './semanticGraph';
+import { allowedPair, inputAnchor, JUMP_RING, MAX_DEPTH, MAX_INSTANCES, outputAnchor, treeDepths, validateSemanticDesign } from './semanticGraph';
 import {
   cloneDesignState,
   commandFailure,
@@ -14,7 +14,6 @@ import {
   type CommandFailure,
   type CommandResult,
   type SemanticDesignState,
-  type SemanticInstance,
 } from './semanticState';
 
 export type InstanceIdFactory = (existingInstanceIds: readonly string[]) => string;
@@ -39,6 +38,7 @@ export interface SwapBaseRequest {
 }
 
 export interface SwapChainRequest {
+  readonly instanceId?: string;
   readonly targetProductId: string;
   readonly targetColorId?: string;
 }
@@ -92,142 +92,122 @@ function resolveTargetColor(
   return commandFailure('WP2-COLOR-NOT-ALLOWED', `No allowed color is available for ${targetProduct.id}`);
 }
 
-export function addDecorativeCharm(
-  state: SemanticDesignState,
-  catalog: CatalogProjection,
-  request: AddDecorativeCharmRequest,
-): CommandResult<AddDecorativeCharmExtra> {
-  const product = findProduct(catalog, request.productId);
-  if (!product) {
-    return commandFailure('WP2-PRODUCT-NOT-FOUND', `Unknown productId "${request.productId}"`);
-  }
-  if (product.role !== 'charm' || !catalog.decorativePlacementPolicy.decorativeProductIds.includes(product.id)) {
-    return commandFailure('WP2-INVALID-PRODUCT-ROLE', `Product ${product.id} is not a decorative charm`);
-  }
-  if (!product.selectable) {
-    return commandFailure('WP2-PRODUCT-NOT-SELECTABLE', `Product ${product.id} is not customer-selectable`);
-  }
-
-  const colorId = request.colorId !== undefined ? request.colorId : product.defaultColorId;
-  if (!isColorAllowed(product, colorId)) {
-    return commandFailure('WP2-COLOR-NOT-ALLOWED', `colorId "${colorId}" is not allowed for ${product.id}`);
-  }
-
-  const occupancyResult = evaluateChainOccupancy(state, catalog);
-  if (!occupancyResult.ok) return occupancyResult;
-  const selectedAnchorId = occupancyResult.occupancy.availableAnchorIds[0];
-  if (selectedAnchorId === undefined) {
-    return commandFailure(
-      'WP2-NO-AVAILABLE-ANCHOR',
-      `No available decorative anchor on active chain ${occupancyResult.occupancy.chainProductId}`,
-    );
-  }
-
-  const chainProduct = findProduct(catalog, occupancyResult.occupancy.chainProductId);
-  const chainAnchor = chainProduct?.anchors.find((anchor) => anchor.id === selectedAnchorId);
-  const childAnchorId = catalog.decorativePlacementPolicy.decorativeSideAnchorId;
-  const childAnchor = product.anchors.find((anchor) => anchor.id === childAnchorId);
-  if (!chainAnchor) {
-    return commandFailure('WP2-ANCHOR-NOT-FOUND', `Unknown active chain anchor ${selectedAnchorId}`);
-  }
-  if (!childAnchor) {
-    return commandFailure('WP2-ANCHOR-NOT-FOUND', `Charm ${product.id} lacks required anchor ${childAnchorId}`);
-  }
-  const rule = catalog.rules.find(
-    (candidate) =>
-      candidate.allowed === true &&
-      candidate.parentConnectorType === chainAnchor.connectorType &&
-      candidate.childConnectorType === childAnchor.connectorType,
-  );
-  if (!rule) {
-    return commandFailure(
-      'WP2-RULE-NOT-ALLOWED',
-      `No allowed fixture rule permits ${chainAnchor.connectorType} -> ${childAnchor.connectorType}`,
-    );
-  }
-
-  const existingInstanceIds = state.instances.map((instance) => instance.id);
-  const newInstanceId = request.createInstanceId(existingInstanceIds);
-  if (typeof newInstanceId !== 'string' || newInstanceId.trim().length === 0) {
-    return commandFailure('WP2-INVALID-INSTANCE-ID', 'Injected instance id must be a non-empty string');
-  }
-  if (existingInstanceIds.includes(newInstanceId)) {
-    return commandFailure('WP2-DUPLICATE-INSTANCE-ID', `Injected instance id "${newInstanceId}" already exists`);
-  }
-
-  const newInstance: SemanticInstance = {
-    id: newInstanceId,
-    productId: product.id,
-    colorId,
-  };
-  const cloned = cloneDesignState(state);
-  const candidate: SemanticDesignState = {
-    ...cloned,
-    instances: [...cloned.instances, newInstance],
-    attachments: [
-      ...cloned.attachments,
-      {
-        parentInstance: occupancyResult.occupancy.chainInstanceId,
-        parentAnchor: selectedAnchorId,
-        childInstance: newInstanceId,
-        childAnchor: childAnchorId,
-        rotationOffset: [...IDENTITY_ROTATION_OFFSET],
-      },
-    ],
-  };
-
-  const failure = buildCandidateFailure(candidate, catalog);
-  if (failure) return failure;
-
-  return {
-    ok: true,
-    nextState: deepFreeze(candidate),
-    affectedInstanceId: newInstanceId,
-    selectedAnchorId,
-  };
+export interface AttachComponentRequest extends AddDecorativeCharmRequest {
+  readonly parentInstanceId: string;
+  readonly parentAnchorId: string;
+  readonly bridgeWithConnector?: boolean;
 }
 
-export function removeDecorativeCharm(
-  state: SemanticDesignState,
-  catalog: CatalogProjection,
-  request: RemoveDecorativeCharmRequest,
-): CommandResult {
-  const instance = state.instances.find((candidate) => candidate.id === request.instanceId);
-  if (!instance) {
-    return commandFailure('WP2-INSTANCE-NOT-FOUND', `Unknown instance "${request.instanceId}"`);
+export function attachComponent(state: SemanticDesignState, catalog: CatalogProjection, request: AttachComponentRequest):
+  CommandResult<AddDecorativeCharmExtra & { readonly bridgeInstanceId?: string }> {
+  const invalid = buildCandidateFailure(state, catalog);
+  if (invalid) return invalid;
+  const { parentInstanceId, parentAnchorId, productId, createInstanceId } = request;
+  const target = findProduct(catalog, productId);
+  if (!target) return commandFailure('WP2-PRODUCT-NOT-FOUND', productId);
+  if (target.role === 'base') return commandFailure('WP2-INVALID-PRODUCT-ROLE', productId);
+  const parent = state.instances.find(i => i.id === parentInstanceId);
+  if (!parent) return commandFailure('WP2-INSTANCE-NOT-FOUND', parentInstanceId);
+  const source = findProduct(catalog, parent.productId)!;
+  let port = source.anchors.find(a => a.id === parentAnchorId);
+  if (!port) return commandFailure('WP2-ANCHOR-NOT-FOUND', parentAnchorId);
+  if (!outputAnchor(source, port)) return commandFailure('WP2-STRUCTURAL-INTEGRITY', parentAnchorId);
+  if (state.attachments.some(e => e.parentInstance === parentInstanceId && e.parentAnchor === parentAnchorId)) {
+    return commandFailure('WP2-ANCHOR-OCCUPIED', parentAnchorId);
   }
-  const product = findProduct(catalog, instance.productId);
-  if (!product) {
-    return commandFailure('WP2-PRODUCT-NOT-FOUND', `Unknown productId "${instance.productId}"`);
+  const components = [target];
+  if (request.bridgeWithConnector) {
+    const ring = findProduct(catalog, JUMP_RING);
+    if (!ring) return commandFailure('WP2-PRODUCT-NOT-FOUND', JUMP_RING);
+    components.unshift(ring);
   }
-  if (product.role === 'base' || product.role === 'connector' || product.role === 'chain') {
-    return commandFailure(
-      'WP2-STRUCTURAL-REMOVE-FORBIDDEN',
-      `Instance ${request.instanceId} is a structural ${product.role} and cannot be removed`,
-    );
+  if (state.instances.length + components.length > MAX_INSTANCES) return commandFailure('WP2-INSTANCE-LIMIT', 'Maximum 32 instances');
+  if (treeDepths(state).get(parentInstanceId)! + components.length > MAX_DEPTH) {
+    return commandFailure('WP2-DEPTH-LIMIT', 'Maximum depth 12');
   }
-  if (state.attachments.some((attachment) => attachment.parentInstance === request.instanceId)) {
-    return commandFailure(
-      'WP2-DEPENDENT-ATTACHMENTS',
-      `Instance ${request.instanceId} has dependent child attachments; cascade removal is forbidden`,
-    );
+  const colorId = request.colorId === undefined ? target.defaultColorId : request.colorId;
+  if (!isColorAllowed(target, colorId)) return commandFailure('WP2-COLOR-NOT-ALLOWED', colorId);
+  const clone = cloneDesignState(state);
+  const instances = [...clone.instances];
+  const attachments = [...clone.attachments];
+  let parentInstance = parentInstanceId;
+  let bridgeInstanceId: string | undefined;
+  for (const [index, product] of components.entries()) {
+    if (!product.selectable) return commandFailure('WP2-PRODUCT-NOT-SELECTABLE', product.id);
+    const input = inputAnchor(product);
+    if (!port || !input) return commandFailure('WP2-ANCHOR-NOT-FOUND', product.id);
+    if (!allowedPair(catalog, port, input)) return commandFailure('WP2-RULE-NOT-ALLOWED', product.id);
+    const ids = instances.map(i => i.id);
+    const id = createInstanceId(Object.freeze(ids));
+    if (typeof id !== 'string' || !id.trim()) return commandFailure('WP2-INVALID-INSTANCE-ID', 'Blank id');
+    if (ids.includes(id)) return commandFailure('WP2-DUPLICATE-INSTANCE-ID', id);
+    const bridge = index < components.length - 1;
+    instances.push({ id, productId: product.id, colorId: bridge ? product.defaultColorId : colorId });
+    attachments.push({ parentInstance, parentAnchor: port.id, childInstance: id, childAnchor: input.id,
+      rotationOffset: [...IDENTITY_ROTATION_OFFSET] });
+    parentInstance = id;
+    if (bridge) {
+      bridgeInstanceId = id;
+      port = product.anchors.find(a => a.id === 'outer');
+    }
   }
-
-  const cloned = cloneDesignState(state);
-  const candidate: SemanticDesignState = {
-    ...cloned,
-    instances: cloned.instances.filter((candidate) => candidate.id !== request.instanceId),
-    attachments: cloned.attachments.filter((attachment) => attachment.childInstance !== request.instanceId),
-  };
-
+  const candidate = { ...clone, instances, attachments };
   const failure = buildCandidateFailure(candidate, catalog);
   if (failure) return failure;
+  return { ok: true, nextState: deepFreeze(candidate), affectedInstanceId: parentInstance,
+    selectedAnchorId: parentAnchorId, ...(bridgeInstanceId ? { bridgeInstanceId } : {}) };
+}
 
-  return {
-    ok: true,
-    nextState: deepFreeze(candidate),
-    affectedInstanceId: request.instanceId,
-  };
+export function addDecorativeCharm(state: SemanticDesignState, catalog: CatalogProjection,
+  request: AddDecorativeCharmRequest): CommandResult<AddDecorativeCharmExtra> {
+  const product = findProduct(catalog, request.productId);
+  if (!product) return commandFailure('WP2-PRODUCT-NOT-FOUND', request.productId);
+  if (product.role !== 'charm') return commandFailure('WP2-INVALID-PRODUCT-ROLE', product.id);
+  const chain = catalog.decorativePlacementPolicy.targetInstanceId;
+  const bottom = 'instance-connector-bottom';
+  if (state.attachments.some(e => e.parentInstance === chain && e.parentAnchor === 'bottom-end' && e.childInstance === bottom) &&
+      state.instances.some(i => i.id === bottom && i.productId === JUMP_RING) &&
+      !state.attachments.some(e => e.parentInstance === bottom)) {
+    return attachComponent(state, catalog, { ...request, parentInstanceId: bottom, parentAnchorId: 'outer' });
+  }
+  const result = evaluateChainOccupancy(state, catalog);
+  if (!result.ok) return result;
+  const link = result.occupancy.availableAnchorIds[0];
+  if (!link) return commandFailure('WP2-NO-AVAILABLE-ANCHOR', chain);
+  return attachComponent(state, catalog, { ...request, parentInstanceId: chain, parentAnchorId: link, bridgeWithConnector: true });
+}
+
+export function removeComponent(state: SemanticDesignState, catalog: CatalogProjection,
+  request: RemoveDecorativeCharmRequest & { readonly cascadeSubtree?: boolean }):
+  CommandResult<{ readonly removedInstanceIds: readonly string[] }> {
+  const { instanceId } = request;
+  if (instanceId === 'instance-base') return commandFailure('WP2-STRUCTURAL-REMOVE-FORBIDDEN', instanceId);
+  if (!state.instances.some(i => i.id === instanceId)) return commandFailure('WP2-INSTANCE-NOT-FOUND', instanceId);
+  if (request.cascadeSubtree !== true && state.attachments.some(e => e.parentInstance === instanceId)) {
+    return commandFailure('WP2-DEPENDENT-ATTACHMENTS', instanceId);
+  }
+  const invalid = buildCandidateFailure(state, catalog);
+  if (invalid) return invalid;
+  const removed = new Set([instanceId]);
+  for (const id of removed) {
+    for (const edge of state.attachments) if (edge.parentInstance === id) removed.add(edge.childInstance);
+  }
+  const clone = cloneDesignState(state);
+  const candidate = { ...clone, instances: clone.instances.filter(i => !removed.has(i.id)),
+    attachments: clone.attachments.filter(e => !removed.has(e.childInstance)) };
+  const failure = buildCandidateFailure(candidate, catalog);
+  if (failure) return failure;
+  return { ok: true, nextState: deepFreeze(candidate), affectedInstanceId: instanceId, removedInstanceIds: Object.freeze([...removed]) };
+}
+
+export function removeDecorativeCharm(state: SemanticDesignState, catalog: CatalogProjection,
+  { instanceId }: RemoveDecorativeCharmRequest): CommandResult {
+  const instance = state.instances.find(i => i.id === instanceId);
+  if (instance && findProduct(catalog, instance.productId)?.role !== 'charm') {
+    return commandFailure('WP2-STRUCTURAL-REMOVE-FORBIDDEN', instanceId);
+  }
+  const result = removeComponent(state, catalog, { instanceId });
+  return result.ok ? { ok: true, nextState: result.nextState, affectedInstanceId: instanceId } : result;
 }
 
 export function swapBase(
@@ -291,7 +271,7 @@ export function swapChain(
     return commandFailure('WP2-PRODUCT-NOT-SELECTABLE', `Product ${targetProduct.id} is not customer-selectable`);
   }
 
-  const chainInstanceId = catalog.decorativePlacementPolicy.targetInstanceId;
+  const chainInstanceId = request.instanceId ?? catalog.decorativePlacementPolicy.targetInstanceId;
   const chainInstance = state.instances.find((instance) => instance.id === chainInstanceId);
   if (!chainInstance) {
     return commandFailure('WP2-INSTANCE-NOT-FOUND', `Missing structural instance ${chainInstanceId}`);
@@ -301,6 +281,7 @@ export function swapChain(
     return commandFailure('WP2-PRODUCT-NOT-FOUND', `Unknown active chain product "${chainInstance.productId}"`);
   }
 
+  if (currentChainProduct.role !== 'chain') return commandFailure('WP2-INVALID-PRODUCT-ROLE', chainInstanceId);
   const resolvedColor = resolveTargetColor(targetProduct, chainInstance.colorId, request.targetColorId);
   if (!resolvedColor.ok) return resolvedColor;
 
@@ -335,10 +316,11 @@ export function swapChain(
   }
 
   const remap = new Map<number, string>();
-  decorativeEntries.forEach((entry, position) => {
-    const targetAnchor = targetSlotIds[position];
-    if (targetAnchor !== undefined) remap.set(entry.index, targetAnchor);
-  });
+  const occupied = new Set(decorativeEntries.map(entry => entry.attachment.parentAnchor));
+  const free = targetSlotIds.filter(id => !occupied.has(id));
+  for (const entry of decorativeEntries) {
+    if (!targetSlotIds.includes(entry.attachment.parentAnchor)) remap.set(entry.index, free.shift()!);
+  }
 
   const cloned = cloneDesignState(state);
   const candidate: SemanticDesignState = {

@@ -3,9 +3,9 @@
   "decisionId": "ASSET-STAGE-01",
   "approvedDateWib": "2026-12-19",
   "catalogId": "real-assets-v1",
-  "catalogVersion": "1.0.0",
+  "catalogVersion": "1.1.0",
   "starterId": "bag-charm-real-asset-starter",
-  "fixtureVersion": "2.0.0",
+  "fixtureVersion": "2.1.0",
   "designSchemaVersion": 3,
   "status": "REVIEW_ONLY_WP1_STAGING",
   "sourceImmutabilityNote": "Resolves PENDING_COMPUTE_AT_WP1_STAGING without modifying real-assets-v1_manifest.json or real-assets-v1_starter_v3.json bytes.",
@@ -15,17 +15,17 @@
     {
       "stagingPath": "real-assets-v1/real-assets-v1_manifest.json",
       "repoTargetPath": "src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json",
-      "bytes": 29439,
+      "bytes": 30951,
       "revision": "original-source-immutable",
-      "sha256": "57ede343c323c0ab5033101e8d839bff7feff05758ed1f0752615dee1aa42e8f",
+      "sha256": "1f9ec27d4430d6b34db29859ff35e2c0d00e6685cde496c85b6302cd1dd1a209",
       "role": "manifest"
     },
     {
       "stagingPath": "real-assets-v1/real-assets-v1_starter_v3.json",
       "repoTargetPath": "src/data/fixtures/real-assets-v1/real-assets-v1_starter_v3.json",
-      "bytes": 1046,
+      "bytes": 1434,
       "revision": "original-source-immutable",
-      "sha256": "f900a4ee77da9956af13f1e1a4f98871cdc2d203c27da7eb9b7cdb8560006708",
+      "sha256": "72ba244fdaf58abd35c84fe4feea0a0cc3c505e245678ada04d0d8c30c26f6d2",
       "role": "starter-v3"
     },
     {
