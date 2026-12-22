@@ -1,14 +1,14 @@
 /**
- * WP-1 controlled-data contracts (CR-ASSET-02 / ASSET-STAGE-01).
+ * WP-1 controlled-data contracts (CR-ASSET-03 / ASSET-STAGE-01).
  * Pure TypeScript types only: no React, Three.js, browser, crypto,
  * storage, or network imports (ADR-05).
  */
 
 export const CONTROLLED_IDENTITIES = {
   catalogId: 'real-assets-v1',
-  catalogVersion: '1.1.0',
+  catalogVersion: '1.2.0',
   starterId: 'bag-charm-real-asset-starter',
-  fixtureVersion: '2.1.0',
+  fixtureVersion: '2.2.0',
   designSchemaVersion: 3,
 } as const;
 
@@ -44,7 +44,17 @@ export interface Anchor {
   readonly optionalGlbNodeName: string;
 }
 
+export interface ChainLinks {
+  readonly pitch: number;
+  readonly evenLinkYawDegrees: number;
+  readonly links: readonly {
+    readonly id: string;
+    readonly slotAnchorIds: readonly string[];
+  }[];
+}
+
 export interface Product {
+  readonly chainLinks?: ChainLinks;
   readonly id: string;
   readonly nameEn: string;
   readonly nameId: string;

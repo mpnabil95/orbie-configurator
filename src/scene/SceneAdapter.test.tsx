@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import {
-  BoxGeometry, Group, Mesh, MeshStandardMaterial, type Material, PerspectiveCamera, Raycaster, Scene, Vector3,
+  MOUSE, TOUCH, BoxGeometry, Group, Mesh, MeshStandardMaterial, type Material, PerspectiveCamera, Raycaster, Scene, Vector3,
   type WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -10,13 +10,13 @@ import { buildValidatedContext } from '../domain/catalogProjection';
 import { addDecorativeCharm, removeDecorativeCharm, setInstanceColor, swapBase, swapChain } from '../domain/semanticCommands';
 import type { CommandResult, SemanticDesignState } from '../domain/semanticState';
 import { serializeSavedDesignV3Json } from '../domain/savedDesignSerializer';
-import { SceneAdapter, sceneHandle, type SceneAdapterHandle } from './SceneAdapter';
+import { resetCamera, configureControls, SceneAdapter, sceneHandle, type SceneAdapterHandle } from './SceneAdapter';
 import { resolveTransforms } from './resolveTransforms';
 import { assemblyBounds, captureFrame, createAssembly, frameAssembly, pickAnchor, pickInstance } from './sceneView';
 
 const { catalog, starter } = buildValidatedContext(
   JSON.parse(readFileSync('src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json','utf8')),
-  { verifiedFiles: 12, totalBytes: 4040957 },
+  { verifiedFiles: 11, totalBytes: 2834832 },
 );
 
 function setup() {
@@ -79,15 +79,42 @@ it('WP4-SC-05 excludes proxy and helpers, resets orbit/zoom and keeps all seven 
   root.add(helper);
   expect(assemblyBounds(root).getSize(new Vector3()).x).toBeCloseTo(.01);
   const camera = new PerspectiveCamera(35,1.5,.001,100);
-  const controls = new OrbitControls(camera);
+  const canvas = Object.assign(new EventTarget(), {
+    ownerDocument: new EventTarget(), style: {}, clientWidth: 600, clientHeight: 400,
+    getBoundingClientRect: () => ({left:0,top:0,width:600,height:400}),
+    setPointerCapture: vi.fn(), releasePointerCapture: vi.fn(),
+  });
+  const controls = new OrbitControls(camera,canvas as unknown as HTMLElement);
   frameAssembly(root,camera,controls);
   const initial = camera.position.clone();
-  camera.position.set(-1,0,2);
+  const target = controls.target.clone();
+  configureControls(controls, 'pan');
+  expect([controls.enablePan,controls.screenSpacePanning,controls.zoomToCursor]).toEqual([true,true,true]);
+  expect([controls.mouseButtons.LEFT,controls.touches.ONE]).toEqual([MOUSE.PAN,TOUCH.PAN]);
+  const pointer = (type: string, clientX: number) => Object.assign(new Event(type), {
+    button:0, pointerId:1, pointerType:'mouse', clientX, clientY:200,
+  });
+  canvas.dispatchEvent(pointer('pointerdown',300));
+  canvas.ownerDocument.dispatchEvent(pointer('pointermove',360));
+  canvas.ownerDocument.dispatchEvent(pointer('pointerup',360));
+  expect(controls.target.distanceTo(target)).toBeGreaterThan(0);
+  const distance = camera.position.distanceTo(controls.target);
+  canvas.dispatchEvent(Object.assign(new Event('wheel'), {deltaY:-100,deltaMode:0,clientX:400,clientY:100}));
+  expect(camera.position.distanceTo(controls.target)).toBeLessThan(distance);
+  const moved = camera.position.clone();
+  configureControls(controls,'orbit');
+  expect([controls.mouseButtons.LEFT,controls.touches.ONE,controls.mouseButtons.RIGHT])
+    .toEqual([MOUSE.ROTATE,TOUCH.ROTATE,MOUSE.PAN]);
+  expect(camera.position).toEqual(moved);
   controls.update();
   update(starter,'instance-base');
   expect((root.children[0].children[0].children[0] as Mesh<BoxGeometry,MeshStandardMaterial>)
     .material.emissive.getHex()).toBe(0);
-  frameAssembly(root,camera,controls);
+  const invalidate = vi.fn();
+  resetCamera(root,camera,controls,invalidate);
+  expect(invalidate).toHaveBeenCalledOnce();
+  controls.dispose();
+  expect(controls.target.distanceTo(target)).toBeLessThan(1e-9);
   expect(camera.position.distanceTo(initial)).toBeLessThan(1e-9);
   expect(Object.keys(starter)).toHaveLength(7);
   expect(serializeSavedDesignV3Json(starter,catalog)).toEqual(before);

@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { commitDesign, createDesignHistory, historyShortcut, reconcileSelection, redoDesign, undoDesign } from './designHistory';
+import { useEffect, useRef, useState } from 'react';
 import type { ValidatedReferenceContext } from '../domain/controlledData';
 import type { CommandResult } from '../domain/semanticState';
 import { attachComponent, removeComponent, setInstanceColor, swapBase, swapChain } from '../domain/semanticCommands';
@@ -8,12 +9,16 @@ import { SceneAdapter, type SceneAdapterHandle } from '../scene/SceneAdapter';
 
 export default function Wp4Preview({ context }: { context: ValidatedReferenceContext }) {
   const { catalog } = context;
-  const [design, setDesign] = useState(context.starter);
+  const [history, setHistory] = useState(() => createDesignHistory(context.starter));
+  const design = history.present;
+  const [pan, setPan] = useState(false);
+  const [allDots, setAllDots] = useState(false);
   const [selected, select] = useState<string | null>(null);
   const [port, setPort] = useState<{ instanceId: string; anchorId: string } | null>(null);
   const [targetId, target] = useState('connector-01-jump-ring');
   const ports = listAvailableAnchors(design, catalog, targetId);
-  const active = ports.find(p => p.instanceId === port?.instanceId && p.anchorId === port.anchorId);
+  const visible = ports.filter(p => allDots || p.instanceId === (selected ?? 'instance-chain'));
+  const active = visible.find(p => p.instanceId === port?.instanceId && p.anchorId === port.anchorId);
   const pricing = calculateSimulatedPricing(design, catalog);
   const [message, report] = useState('');
   const [png, setPng] = useState<string | null>(null);
@@ -22,10 +27,31 @@ export default function Wp4Preview({ context }: { context: ValidatedReferenceCon
   const instance = design.instances.find(i => i.id === selected);
   const product = instance && catalog.productById[instance.productId];
 
+  function navigate(action: typeof undoDesign) {
+    const next = action(history);
+    if (next === history) return;
+    const selection = reconcileSelection(next.present, selected, port, listAvailableAnchors(next.present,catalog,targetId));
+    setHistory(next);
+    select(selection.selected);
+    setPort(selection.port);
+    report('');
+  }
+
+  useEffect(() => {
+    function keydown(event: KeyboardEvent) {
+      const action = historyShortcut(event, event.target instanceof HTMLElement ? event.target : null);
+      if (!action || event.defaultPrevented || event.isComposing) return;
+      event.preventDefault();
+      navigate(action);
+    }
+    window.addEventListener('keydown',keydown);
+    return () => window.removeEventListener('keydown',keydown);
+  });
+
   function commit(result: CommandResult) {
     if (!result.ok) return report(result.reasonCode);
     setPort(null);
-    setDesign(result.nextState);
+    setHistory(commitDesign(history,result));
     select(result.nextState.instances.some(i => i.id === result.affectedInstanceId) ? result.affectedInstanceId : null);
     report('');
   }
@@ -49,18 +75,28 @@ export default function Wp4Preview({ context }: { context: ValidatedReferenceCon
     <p>Digital reference only · {catalog.coordinateSystem.anchorCalibrationStatus}</p>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
       <strong>{pricing.ok && 'Simulated Rp ' + pricing.totalIdr.toLocaleString('id-ID')}</strong>
-      <select aria-label="Component to attach" value={targetId} onChange={event => target(event.target.value)}>
+      <select aria-label="Component to attach" value={targetId} onChange={event => { setPort(null); target(event.target.value); }}>
         {catalog.selectableCards.filter(p => p.role !== 'base').map(p =>
           <option key={p.id} value={p.id}>{p.nameEn}</option>)}
       </select>
-      <span>{active ? active.instanceId + ' / ' + active.anchorId : 'Select a blue dot'}</span>
+      <label>Dots <select value={allDots ? 'all' : 'selected'} onChange={e => setAllDots(e.target.value === 'all')}>
+        <option value="selected">Selected component dots</option><option value="all">All dots</option>
+      </select></label>
+      <label>Anchor <select value={active ? visible.indexOf(active) : -1} onChange={e => {
+        const choice = visible[Number(e.target.value)];
+        setPort(choice ?? null);
+        if (choice) select(choice.instanceId);
+      }}>
+        <option value={-1}>Select a blue dot</option>
+        {visible.map((p,i) => <option key={i} value={i}>{p.instanceId} / {p.anchorId}</option>)}
+      </select></label>
       <button disabled={!active?.canAttachDirectly} onClick={() => attach(false)}>Attach</button>
       {catalog.productById[targetId].role === 'charm' &&
         <button disabled={!active?.canAutoBridge} onClick={() => attach(true)}>+ Charm with Jump Ring</button>}
     </div>
     <div style={{ height: '60vh', marginBlock: 12, background: '#eeeaf2', borderRadius: 12 }}>
       <SceneAdapter ref={view} catalog={catalog} designState={design}
-        availableAnchors={ports} selectedAnchor={active}
+        cameraInteractionMode={pan ? 'pan' : 'orbit'} availableAnchors={visible} selectedAnchor={active}
         onSelectAnchor={(instanceId, anchorId) => { setPort({ instanceId, anchorId }); select(instanceId); }}
         selectedInstanceId={selected} onSelectInstance={id => { setPort(null); select(id); }} />
     </div>
@@ -82,6 +118,10 @@ export default function Wp4Preview({ context }: { context: ValidatedReferenceCon
             : swapChain(design, catalog, { targetProductId: p.id, instanceId: instance.id }))}>Swap to {p.nameEn}</button>)}
       {instance && instance.id !== 'instance-base' &&
         <button onClick={remove}>{branch ? 'Remove branch…' : 'Remove leaf'}</button>}
+      <button disabled={!history.past.length} onClick={() => navigate(undoDesign)}>Undo</button>
+      <button disabled={!history.future.length} onClick={() => navigate(redoDesign)}>Redo</button>
+      <button style={{ fontWeight: pan ? 400 : 700 }} aria-pressed={!pan} onClick={() => setPan(false)}>Orbit</button>
+      <button style={{ fontWeight: pan ? 700 : 400 }} aria-pressed={pan} onClick={() => setPan(true)}>Pan / Drag View</button>
       <button onClick={() => view.current?.resetView()}>Reset view</button>
       <button onClick={() => report(JSON.stringify(view.current?.getRendererInfo() ?? 'Unavailable'))}>Renderer info</button>
       <button onClick={() => {

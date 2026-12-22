@@ -489,6 +489,14 @@ describe('WP3-SD-13 guard determinism and input safety', () => {
   });
 });
 
+it('rejects the prior modular starter without replacing the last valid reference', () => {
+  const active = starterState();
+  const old = { ...active, fixtureVersion: '2.1.0', catalogVersion: '1.1.0' };
+  const result = expectRestoreFailure(restoreSavedDesignV3(active, old, catalog));
+  expect(result.reasonCode).toBe('WP3-IDENTITY-MISMATCH');
+  expect(result.lastValidState).toBe(active);
+});
+
 it('rejects the former 2.0.0 / 1.0.0 v3 starter by identity before graph validation', () => {
   const active = starterState();
   const old = { ...active, fixtureVersion: '2.0.0', catalogVersion: '1.0.0',

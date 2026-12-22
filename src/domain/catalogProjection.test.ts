@@ -29,8 +29,8 @@ describe('WP1-04 catalog projection (10 runtime / 10 selectable)', () => {
     expect(projection.uniqueColorIds).toContain('oren');
   });
 
-  it('counts 32 anchors and exposes both rules + policy', () => {
-    expect(projection.totalAnchors).toBe(32);
+  it('counts 55 anchors and exposes both rules + policy', () => {
+    expect(projection.totalAnchors).toBe(55);
     expect(projection.rules.map((r) => r.id).sort()).toEqual(['RING_TO_BAIL', 'RING_TO_RING']);
     expect(projection.decorativePlacementPolicy.slotCapacitySource).toBe('active-chain-manifest-anchors');
   });
@@ -38,7 +38,7 @@ describe('WP1-04 catalog projection (10 runtime / 10 selectable)', () => {
 
 describe('WP1-08 runtime immutability', () => {
   it('deep-freezes the validated context at every level', () => {
-    const context = buildValidatedContext(manifest, { verifiedFiles: 12, totalBytes: 4040957 });
+    const context = buildValidatedContext(manifest, { verifiedFiles: 11, totalBytes: 2834832 });
     expect(Object.isFrozen(context)).toBe(true);
     expect(Object.isFrozen(context.catalog)).toBe(true);
     expect(Object.isFrozen(context.catalog.products)).toBe(true);

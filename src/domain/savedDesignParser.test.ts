@@ -222,6 +222,11 @@ describe('WP3-SD-07 malformed payload text and non-object roots', () => {
   });
 });
 
+it.each([['2.0.0','1.0.0'], ['2.1.0','1.1.0']])('rejects obsolete fixture %s and catalog %s', (fixtureVersion,catalogVersion) => {
+  const result = expectFailure(parseSavedDesignV3({ ...rawStarter(), fixtureVersion, catalogVersion }));
+  expect(result.reasonCode).toBe('WP3-IDENTITY-MISMATCH');
+});
+
 describe('WP3-SD-03 identity and version mismatch', () => {
   const identityCases: ReadonlyArray<readonly [string, unknown]> = [
     ['designSchemaVersion', 4],

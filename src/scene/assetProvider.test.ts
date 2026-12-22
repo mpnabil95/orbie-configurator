@@ -24,18 +24,26 @@ function setup(withNodes = false) {
   return { provider: createAssetProvider(catalog,'/test/'), load };
 }
 
-it('WP4-SC-01/02 parses ten real GLBs once, preserves pivots and applies approved calibration', async () => {
+it('WP4-SC-01/02 parses nine real GLBs once, preserves pivots and applies approved calibration', async () => {
   const { provider,load } = setup();
   const pending = provider.preload();
   expect(provider.preload()).toBe(pending);
   const issues = await pending;
-  expect(issues).toHaveLength(32);
+  expect(issues).toHaveLength(55);
   expect(issues.every(i => i.code === 'OPTIONAL_NODE_MISSING')).toBe(true);
-  expect(load.mock.calls.map(args => args[0])).toEqual(catalog.products.map(p => '/test/' + p.glbPath));
+  expect(load.mock.calls.map(args => args[0])).toEqual([...new Set(catalog.products.map(p => '/test/' + p.glbPath))]);
   for (const p of catalog.products) {
     const lease = provider.acquire(p.id,p.defaultColorId);
     const root = lease.object;
-    expect(root.scale.toArray()).toEqual([10,10,10]);
+    if (p.chainLinks) {
+      expect(lease.linksById).not.toHaveProperty('set');
+      expect([...lease.linksById!.keys()]).toEqual(p.chainLinks.links.map(l => l.id));
+      expect(root.scale.toArray()).toEqual([1,1,1]);
+      expect(new Box3().setFromObject(root,true).getSize(new Vector3()).y).toBeCloseTo(p.dimensionsMm.length * .01,8);
+      const meshes = root.children.map(link => link.getObjectByProperty('isMesh',true) as Mesh);
+      expect(new Set(meshes.map(mesh => mesh.material)).size).toBe(1);
+      expect(new Set(meshes.map(mesh => mesh.geometry)).size).toBe(1);
+    } else expect(root.scale.toArray()).toEqual([10,10,10]);
     if (p.glbPath.endsWith('Charm_01.glb')) {
       root.updateMatrixWorld(true);
       const center = new Vector3(-.0034,.018,0).applyMatrix4(root.matrixWorld);
@@ -116,4 +124,19 @@ it('WP4-SC-07 closes on load failure or teardown during preload', async () => {
   const pending = late.preload();
   late.dispose();
   await expect(pending).rejects.toThrow('closed');
+});
+
+it('shares the metal template across lengths until the final lease releases it', async () => {
+  const { provider } = setup();
+  await provider.preload();
+  const leases = catalog.products.slice(4,6).map(product => provider.acquire(product.id,product.defaultColorId));
+  const [short,long] = leases.map(lease => lease.object.getObjectByProperty('isMesh',true) as Mesh);
+  expect(short.geometry).toBe(long.geometry);
+  expect(short.material).not.toBe(long.material);
+  const dispose = vi.spyOn(short.geometry,'dispose');
+  provider.dispose();
+  leases[0].release();
+  expect(dispose).not.toHaveBeenCalled();
+  leases[1].release();
+  expect(dispose).toHaveBeenCalledOnce();
 });

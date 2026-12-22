@@ -2,10 +2,10 @@
   "fixtureIdentity": {
     "artifactId": "REAL-ASSETS-V1",
     "starterId": "bag-charm-real-asset-starter",
-    "fixtureVersion": "2.1.0",
+    "fixtureVersion": "2.2.0",
     "designSchemaVersion": 3,
     "catalogId": "real-assets-v1",
-    "catalogVersion": "1.1.0",
+    "catalogVersion": "1.2.0",
     "catalogDisplayName": "Real Assets Catalog v1",
     "referenceOnlyNotice": true,
     "pricingSimulationOnly": true
@@ -22,12 +22,12 @@
       "w"
     ],
     "anchorStrategy": "manifest-first-with-optional-glb-node-validation",
-    "anchorCalibrationStatus": "INITIAL_ESTIMATE_FROM_MM_DIMENSIONS"
+    "anchorCalibrationStatus": "DIGITAL_MESH_CALIBRATED"
   },
   "assetIntegrity": {
     "hashAlgorithm": "SHA-256",
     "manifestSha256": "PENDING_COMPUTE_AT_WP1_STAGING",
-    "starterPayloadSha256": "72ba244fdaf58abd35c84fe4feea0a0cc3c505e245678ada04d0d8c30c26f6d2",
+    "starterPayloadSha256": "b3dab8e458b9fa48223f308710d42fda8031fb916183e88737b96bbda455b84b",
     "glbFiles": [
       {
         "productId": "base-01-star-ring",
@@ -55,21 +55,19 @@
       },
       {
         "productId": "chain-01-metal-extender-50mm",
-        "glbPath": "assets/glb/Chain_01_50mm.glb",
+        "glbPath": "assets/glb/Chain_01_Link.glb",
         "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
-        "optimizationGateRequired": true,
-        "optimizationNote": "Source GLB ~12.3 MB; compress/decimate to <1 MB before WP-7/WP-8 browser performance gate."
+        "optimizationGateRequired": false
       },
       {
         "productId": "chain-01-metal-extender-70mm",
-        "glbPath": "assets/glb/Chain_01_70mm.glb",
+        "glbPath": "assets/glb/Chain_01_Link.glb",
         "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
-        "optimizationGateRequired": true,
-        "optimizationNote": "Source GLB ~17.2 MB; compress/decimate to <1 MB before WP-7/WP-8 browser performance gate."
+        "optimizationGateRequired": false
       },
       {
         "productId": "chain-02-plastic-oval",
-        "glbPath": "assets/glb/Chain_02.glb",
+        "glbPath": "assets/glb/Chain_02_Link.glb",
         "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
         "optimizationGateRequired": false
       },
@@ -198,14 +196,14 @@
           "connectorType": "ring",
           "position": [
             0,
-            -0.135,
+            -0.086709,
             0
           ],
           "rotation": [
             0,
+            0.3826834323650898,
             0,
-            0,
-            1
+            0.9238795325112867
           ],
           "optionalGlbNodeName": "anchor_lower_eye"
         }
@@ -291,14 +289,14 @@
           "connectorType": "ring",
           "position": [
             0,
-            -0.1,
+            -0.08293,
             0
           ],
           "rotation": [
             0,
+            0.3826834323650898,
             0,
-            0,
-            1
+            0.9238795325112867
           ],
           "optionalGlbNodeName": "anchor_lower_eye"
         }
@@ -409,14 +407,14 @@
           "connectorType": "ring",
           "position": [
             0,
-            -0.182,
+            -0.161764,
             0
           ],
           "rotation": [
             0,
+            0.5372996083468239,
             0,
-            0,
-            1
+            0.8433914458128857
           ],
           "optionalGlbNodeName": "anchor_lower_eye"
         }
@@ -547,7 +545,7 @@
       "nameId": "Rantai Besi / Extender Chain (50 mm)",
       "role": "chain",
       "selectable": true,
-      "glbPath": "assets/glb/Chain_01_50mm.glb",
+      "glbPath": "assets/glb/Chain_01_Link.glb",
       "dimensionsMm": {
         "length": 50,
         "linkLength": 5.5,
@@ -589,14 +587,14 @@
           "connectorType": "ring",
           "position": [
             0,
-            0.25,
+            0.246612145,
             0
           ],
           "rotation": [
             0,
+            -0.17364817766693033,
             0,
-            0,
-            1
+            0.984807753012208
           ],
           "optionalGlbNodeName": "anchor_top_end"
         },
@@ -605,9 +603,9 @@
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            0.175,
-            0
+            0.014,
+            0.222500144503,
+            -0.0
           ],
           "rotation": [
             0,
@@ -615,16 +613,16 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_01"
+          "optionalGlbNodeName": "link-01"
         },
         {
           "id": "link-02",
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            0.1,
-            0
+            -0.011606526016,
+            0.188269353041,
+            0.007828700649
           ],
           "rotation": [
             0,
@@ -632,16 +630,16 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_02"
+          "optionalGlbNodeName": "link-02"
         },
         {
           "id": "link-03",
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            0.025,
-            0
+            0.014,
+            0.154038561579,
+            -0.0
           ],
           "rotation": [
             0,
@@ -649,16 +647,16 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_03"
+          "optionalGlbNodeName": "link-03"
         },
         {
           "id": "link-04",
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            -0.05,
-            0
+            -0.011606526016,
+            0.119807770117,
+            0.007828700649
           ],
           "rotation": [
             0,
@@ -666,16 +664,16 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_04"
+          "optionalGlbNodeName": "link-04"
         },
         {
           "id": "link-05",
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            -0.125,
-            0
+            0.014,
+            0.085576978655,
+            -0.0
           ],
           "rotation": [
             0,
@@ -683,16 +681,16 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_05"
+          "optionalGlbNodeName": "link-05"
         },
         {
           "id": "link-06",
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            -0.2,
-            0
+            -0.011606526016,
+            0.051346187193,
+            0.007828700649
           ],
           "rotation": [
             0,
@@ -700,7 +698,143 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_06"
+          "optionalGlbNodeName": "link-06"
+        },
+        {
+          "id": "link-07",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            0.014,
+            0.017115395731,
+            -0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-07"
+        },
+        {
+          "id": "link-08",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            -0.011606526016,
+            -0.017115395731,
+            0.007828700649
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-08"
+        },
+        {
+          "id": "link-09",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            0.014,
+            -0.051346187193,
+            -0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-09"
+        },
+        {
+          "id": "link-10",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            -0.011606526016,
+            -0.085576978655,
+            0.007828700649
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-10"
+        },
+        {
+          "id": "link-11",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            0.014,
+            -0.119807770117,
+            -0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-11"
+        },
+        {
+          "id": "link-12",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            -0.011606526016,
+            -0.154038561579,
+            0.007828700649
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-12"
+        },
+        {
+          "id": "link-13",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            0.014,
+            -0.188269353041,
+            -0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-13"
+        },
+        {
+          "id": "link-14",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            -0.011606526016,
+            -0.222500144503,
+            0.007828700649
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-14"
         },
         {
           "id": "bottom-end",
@@ -708,18 +842,108 @@
           "connectorType": "ring",
           "position": [
             0,
-            -0.242,
+            -0.246757145,
             0
           ],
           "rotation": [
             0,
+            0.636078220277764,
             0,
-            0,
-            1
+            0.77162458338772
           ],
           "optionalGlbNodeName": "anchor_bottom_end"
         }
-      ]
+      ],
+      "chainLinks": {
+        "pitch": 0.034230791462,
+        "evenLinkYawDegrees": 34,
+        "links": [
+          {
+            "id": "link-01",
+            "slotAnchorIds": [
+              "link-01"
+            ]
+          },
+          {
+            "id": "link-02",
+            "slotAnchorIds": [
+              "link-02"
+            ]
+          },
+          {
+            "id": "link-03",
+            "slotAnchorIds": [
+              "link-03"
+            ]
+          },
+          {
+            "id": "link-04",
+            "slotAnchorIds": [
+              "link-04"
+            ]
+          },
+          {
+            "id": "link-05",
+            "slotAnchorIds": [
+              "link-05"
+            ]
+          },
+          {
+            "id": "link-06",
+            "slotAnchorIds": [
+              "link-06"
+            ]
+          },
+          {
+            "id": "link-07",
+            "slotAnchorIds": [
+              "link-07"
+            ]
+          },
+          {
+            "id": "link-08",
+            "slotAnchorIds": [
+              "link-08"
+            ]
+          },
+          {
+            "id": "link-09",
+            "slotAnchorIds": [
+              "link-09"
+            ]
+          },
+          {
+            "id": "link-10",
+            "slotAnchorIds": [
+              "link-10"
+            ]
+          },
+          {
+            "id": "link-11",
+            "slotAnchorIds": [
+              "link-11"
+            ]
+          },
+          {
+            "id": "link-12",
+            "slotAnchorIds": [
+              "link-12"
+            ]
+          },
+          {
+            "id": "link-13",
+            "slotAnchorIds": [
+              "link-13"
+            ]
+          },
+          {
+            "id": "link-14",
+            "slotAnchorIds": [
+              "link-14"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "chain-01-metal-extender-70mm",
@@ -727,7 +951,7 @@
       "nameId": "Rantai Besi / Extender Chain (70 mm)",
       "role": "chain",
       "selectable": true,
-      "glbPath": "assets/glb/Chain_01_70mm.glb",
+      "glbPath": "assets/glb/Chain_01_Link.glb",
       "dimensionsMm": {
         "length": 70,
         "linkLength": 5.5,
@@ -769,14 +993,14 @@
           "connectorType": "ring",
           "position": [
             0,
-            0.35,
+            0.346612145,
             0
           ],
           "rotation": [
             0,
+            -0.17364817766693033,
             0,
-            0,
-            1
+            0.984807753012208
           ],
           "optionalGlbNodeName": "anchor_top_end"
         },
@@ -785,9 +1009,9 @@
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            0.26,
-            0
+            0.014,
+            0.322500144501,
+            -0.0
           ],
           "rotation": [
             0,
@@ -795,16 +1019,16 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_01"
+          "optionalGlbNodeName": "link-01"
         },
         {
           "id": "link-02",
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            0.18,
-            0
+            -0.011606526016,
+            0.286666795112,
+            0.007828700649
           ],
           "rotation": [
             0,
@@ -812,16 +1036,16 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_02"
+          "optionalGlbNodeName": "link-02"
         },
         {
           "id": "link-03",
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            0.1,
-            0
+            0.014,
+            0.250833445723,
+            -0.0
           ],
           "rotation": [
             0,
@@ -829,16 +1053,16 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_03"
+          "optionalGlbNodeName": "link-03"
         },
         {
           "id": "link-04",
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            0.02,
-            0
+            -0.011606526016,
+            0.215000096334,
+            0.007828700649
           ],
           "rotation": [
             0,
@@ -846,16 +1070,16 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_04"
+          "optionalGlbNodeName": "link-04"
         },
         {
           "id": "link-05",
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            -0.06,
-            0
+            0.014,
+            0.179166746945,
+            -0.0
           ],
           "rotation": [
             0,
@@ -863,16 +1087,16 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_05"
+          "optionalGlbNodeName": "link-05"
         },
         {
           "id": "link-06",
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            -0.14,
-            0
+            -0.011606526016,
+            0.143333397556,
+            0.007828700649
           ],
           "rotation": [
             0,
@@ -880,16 +1104,16 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_06"
+          "optionalGlbNodeName": "link-06"
         },
         {
           "id": "link-07",
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            -0.22,
-            0
+            0.014,
+            0.107500048167,
+            -0.0
           ],
           "rotation": [
             0,
@@ -897,16 +1121,16 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_07"
+          "optionalGlbNodeName": "link-07"
         },
         {
           "id": "link-08",
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            -0.3,
-            0
+            -0.011606526016,
+            0.071666698778,
+            0.007828700649
           ],
           "rotation": [
             0,
@@ -914,7 +1138,194 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_08"
+          "optionalGlbNodeName": "link-08"
+        },
+        {
+          "id": "link-09",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            0.014,
+            0.035833349389,
+            -0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-09"
+        },
+        {
+          "id": "link-10",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            -0.011606526016,
+            0.0,
+            0.007828700649
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-10"
+        },
+        {
+          "id": "link-11",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            0.014,
+            -0.035833349389,
+            -0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-11"
+        },
+        {
+          "id": "link-12",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            -0.011606526016,
+            -0.071666698778,
+            0.007828700649
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-12"
+        },
+        {
+          "id": "link-13",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            0.014,
+            -0.107500048167,
+            -0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-13"
+        },
+        {
+          "id": "link-14",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            -0.011606526016,
+            -0.143333397556,
+            0.007828700649
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-14"
+        },
+        {
+          "id": "link-15",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            0.014,
+            -0.179166746945,
+            -0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-15"
+        },
+        {
+          "id": "link-16",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            -0.011606526016,
+            -0.215000096334,
+            0.007828700649
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-16"
+        },
+        {
+          "id": "link-17",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            0.014,
+            -0.250833445723,
+            -0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-17"
+        },
+        {
+          "id": "link-18",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            -0.011606526016,
+            -0.286666795112,
+            0.007828700649
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-18"
+        },
+        {
+          "id": "link-19",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            0.014,
+            -0.322500144501,
+            -0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-19"
         },
         {
           "id": "bottom-end",
@@ -922,18 +1333,138 @@
           "connectorType": "ring",
           "position": [
             0,
-            -0.342,
+            -0.346757145,
             0
           ],
           "rotation": [
             0,
+            0.3826834323650898,
             0,
-            0,
-            1
+            0.9238795325112867
           ],
           "optionalGlbNodeName": "anchor_bottom_end"
         }
-      ]
+      ],
+      "chainLinks": {
+        "pitch": 0.035833349389,
+        "evenLinkYawDegrees": 34,
+        "links": [
+          {
+            "id": "link-01",
+            "slotAnchorIds": [
+              "link-01"
+            ]
+          },
+          {
+            "id": "link-02",
+            "slotAnchorIds": [
+              "link-02"
+            ]
+          },
+          {
+            "id": "link-03",
+            "slotAnchorIds": [
+              "link-03"
+            ]
+          },
+          {
+            "id": "link-04",
+            "slotAnchorIds": [
+              "link-04"
+            ]
+          },
+          {
+            "id": "link-05",
+            "slotAnchorIds": [
+              "link-05"
+            ]
+          },
+          {
+            "id": "link-06",
+            "slotAnchorIds": [
+              "link-06"
+            ]
+          },
+          {
+            "id": "link-07",
+            "slotAnchorIds": [
+              "link-07"
+            ]
+          },
+          {
+            "id": "link-08",
+            "slotAnchorIds": [
+              "link-08"
+            ]
+          },
+          {
+            "id": "link-09",
+            "slotAnchorIds": [
+              "link-09"
+            ]
+          },
+          {
+            "id": "link-10",
+            "slotAnchorIds": [
+              "link-10"
+            ]
+          },
+          {
+            "id": "link-11",
+            "slotAnchorIds": [
+              "link-11"
+            ]
+          },
+          {
+            "id": "link-12",
+            "slotAnchorIds": [
+              "link-12"
+            ]
+          },
+          {
+            "id": "link-13",
+            "slotAnchorIds": [
+              "link-13"
+            ]
+          },
+          {
+            "id": "link-14",
+            "slotAnchorIds": [
+              "link-14"
+            ]
+          },
+          {
+            "id": "link-15",
+            "slotAnchorIds": [
+              "link-15"
+            ]
+          },
+          {
+            "id": "link-16",
+            "slotAnchorIds": [
+              "link-16"
+            ]
+          },
+          {
+            "id": "link-17",
+            "slotAnchorIds": [
+              "link-17"
+            ]
+          },
+          {
+            "id": "link-18",
+            "slotAnchorIds": [
+              "link-18"
+            ]
+          },
+          {
+            "id": "link-19",
+            "slotAnchorIds": [
+              "link-19"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "chain-02-plastic-oval",
@@ -941,7 +1472,7 @@
       "nameId": "Rantai Oval Plastik (4-Link)",
       "role": "chain",
       "selectable": true,
-      "glbPath": "assets/glb/Chain_02.glb",
+      "glbPath": "assets/glb/Chain_02_Link.glb",
       "dimensionsMm": {
         "length": 25,
         "linkWidth": 7,
@@ -1000,25 +1531,25 @@
           "connectorType": "ring",
           "position": [
             0,
-            0.11,
+            0.113101005,
             0
           ],
           "rotation": [
             0,
+            0.3826834323650898,
             0,
-            0,
-            1
+            0.9238795325112867
           ],
           "optionalGlbNodeName": "anchor_top_end"
         },
         {
-          "id": "link-01",
+          "id": "link-01-left",
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            0.078,
-            0
+            -0.0275,
+            0.078000005334,
+            0.0
           ],
           "rotation": [
             0,
@@ -1026,16 +1557,16 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_01"
+          "optionalGlbNodeName": "link-01-left"
         },
         {
-          "id": "link-02",
+          "id": "link-01-right",
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            0.026,
-            0
+            0.0275,
+            0.078000005334,
+            -0.0
           ],
           "rotation": [
             0,
@@ -1043,16 +1574,16 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_02"
+          "optionalGlbNodeName": "link-01-right"
         },
         {
-          "id": "link-03",
+          "id": "link-02-left",
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            -0.026,
-            0
+            -0.0,
+            0.026000001778,
+            0.0275
           ],
           "rotation": [
             0,
@@ -1060,16 +1591,16 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_03"
+          "optionalGlbNodeName": "link-02-left"
         },
         {
-          "id": "link-04",
+          "id": "link-02-right",
           "anchorRole": "decorative-slot",
           "connectorType": "ring",
           "position": [
-            0,
-            -0.078,
-            0
+            0.0,
+            0.026000001778,
+            -0.0275
           ],
           "rotation": [
             0,
@@ -1077,7 +1608,75 @@
             0,
             1
           ],
-          "optionalGlbNodeName": "anchor_link_04"
+          "optionalGlbNodeName": "link-02-right"
+        },
+        {
+          "id": "link-03-left",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            -0.0275,
+            -0.026000001778,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-03-left"
+        },
+        {
+          "id": "link-03-right",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            0.0275,
+            -0.026000001778,
+            -0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-03-right"
+        },
+        {
+          "id": "link-04-left",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            -0.0,
+            -0.078000005334,
+            0.0275
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-04-left"
+        },
+        {
+          "id": "link-04-right",
+          "anchorRole": "decorative-slot",
+          "connectorType": "ring",
+          "position": [
+            0.0,
+            -0.078000005334,
+            -0.0275
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "link-04-right"
         },
         {
           "id": "bottom-end",
@@ -1085,18 +1684,52 @@
           "connectorType": "ring",
           "position": [
             0,
-            -0.11,
+            -0.113136005,
             0
           ],
           "rotation": [
             0,
+            0.3826834323650898,
             0,
-            0,
-            1
+            0.9238795325112867
           ],
           "optionalGlbNodeName": "anchor_bottom_end"
         }
-      ]
+      ],
+      "chainLinks": {
+        "pitch": 0.052000003556,
+        "evenLinkYawDegrees": 90,
+        "links": [
+          {
+            "id": "link-01",
+            "slotAnchorIds": [
+              "link-01-left",
+              "link-01-right"
+            ]
+          },
+          {
+            "id": "link-02",
+            "slotAnchorIds": [
+              "link-02-left",
+              "link-02-right"
+            ]
+          },
+          {
+            "id": "link-03",
+            "slotAnchorIds": [
+              "link-03-left",
+              "link-03-right"
+            ]
+          },
+          {
+            "id": "link-04",
+            "slotAnchorIds": [
+              "link-04-left",
+              "link-04-right"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "charm-01-double-starburst",
@@ -1234,9 +1867,9 @@
   "initialSavedDesignV3": {
     "designSchemaVersion": 3,
     "starterId": "bag-charm-real-asset-starter",
-    "fixtureVersion": "2.1.0",
+    "fixtureVersion": "2.2.0",
     "catalogId": "real-assets-v1",
-    "catalogVersion": "1.1.0",
+    "catalogVersion": "1.2.0",
     "instances": [
       {
         "id": "instance-base",

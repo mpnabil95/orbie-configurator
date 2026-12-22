@@ -48,8 +48,7 @@ export function evaluateChainOccupancy(state: SemanticDesignState, catalog: Cata
 
   const slotAnchorIds = chainProduct.anchors
     .filter((anchor) => anchor.anchorRole === 'decorative-slot')
-    .map((anchor) => anchor.id)
-    .sort(compareStrings);
+    .map((anchor) => anchor.id);
   const slotAnchorSet = new Set(slotAnchorIds);
   const occupiedSet = new Set<string>();
 
@@ -59,9 +58,8 @@ export function evaluateChainOccupancy(state: SemanticDesignState, catalog: Cata
     }
   }
 
-  const occupiedAnchorIds = [...occupiedSet].sort(compareStrings);
-  const occupiedLookup = new Set(occupiedAnchorIds);
-  const availableAnchorIds = slotAnchorIds.filter((anchorId) => !occupiedLookup.has(anchorId));
+  const occupiedAnchorIds = slotAnchorIds.filter(id => occupiedSet.has(id));
+  const availableAnchorIds = slotAnchorIds.filter((anchorId) => !occupiedSet.has(anchorId));
 
   return {
     ok: true,
@@ -118,5 +116,5 @@ export function listAvailableAnchors(state: SemanticDesignState, catalog: Catalo
       if (canAttachDirectly || canAutoBridge) ports.push({ instanceId, anchorId: anchor.id, canAttachDirectly, canAutoBridge });
     }
   }
-  return deepFreeze(ports.sort((a,b) => compareStrings(a.instanceId,b.instanceId) || compareStrings(a.anchorId,b.anchorId)));
+  return deepFreeze(ports.sort((a,b) => compareStrings(a.instanceId,b.instanceId)));
 }

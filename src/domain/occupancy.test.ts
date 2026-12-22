@@ -56,11 +56,11 @@ const addSequentialCharms = (state: SemanticDesignState, count: number, prefix: 
 };
 
 describe('WP2-DOM-06 dynamic chain occupancy evaluator', () => {
-  it('reads dynamic 6 / 8 / 4 capacities and sorted anchors from the active chain manifest', () => {
+  it('reads dynamic 14 / 19 / 8 capacities and sorted anchors from the active chain manifest', () => {
     const expected: ReadonlyArray<readonly [string, number, string]> = [
-      ['chain-01-metal-extender-50mm', 6, 'link-06'],
-      ['chain-01-metal-extender-70mm', 8, 'link-08'],
-      ['chain-02-plastic-oval', 4, 'link-04'],
+      ['chain-01-metal-extender-50mm', 14, 'link-14'],
+      ['chain-01-metal-extender-70mm', 19, 'link-19'],
+      ['chain-02-plastic-oval', 8, 'link-04-right'],
     ];
     for (const [productId, capacity, lastSlot] of expected) {
       const result = evaluateChainOccupancy(stateWithChain(productId), catalog);
@@ -69,10 +69,10 @@ describe('WP2-DOM-06 dynamic chain occupancy evaluator', () => {
       expect(result.occupancy.chainProductId).toBe(productId);
       expect(result.occupancy.capacity).toBe(capacity);
       expect(result.occupancy.slotAnchorIds).toHaveLength(capacity);
-      expect(result.occupancy.slotAnchorIds[0]).toBe('link-01');
+      expect(result.occupancy.slotAnchorIds[0]).toBe(capacity === 8 ? 'link-01-left' : 'link-01');
       expect(result.occupancy.slotAnchorIds[capacity - 1]).toBe(lastSlot);
       expect(result.occupancy.occupancyCount).toBe(0);
-      expect(selectFirstAvailableAnchor(result.occupancy)).toBe('link-01');
+      expect(selectFirstAvailableAnchor(result.occupancy)).toBe(capacity === 8 ? 'link-01-left' : 'link-01');
     }
   });
 
@@ -139,23 +139,23 @@ describe('WP2-DOM-06 dynamic chain occupancy evaluator', () => {
     expect(selectFirstAvailableAnchor(occupancy.occupancy)).toBe('link-02');
   });
 
-  it('WP2-DOM-06N final-slot oracle: 5/6 occupied selects link-06 and 7/8 occupied selects link-08', () => {
-    const fiftyState = addSequentialCharms(stateWithChain('chain-01-metal-extender-50mm'), 5, 'charm-50');
+  it('WP2-DOM-06N final-slot oracle: 13/14 occupied selects link-14 and 18/19 occupied selects link-19', () => {
+    const fiftyState = addSequentialCharms(stateWithChain('chain-01-metal-extender-50mm'), 13, 'charm-50');
     const fiftyOccupancy = evaluateChainOccupancy(fiftyState, catalog);
     expect(fiftyOccupancy.ok).toBe(true);
     if (fiftyOccupancy.ok) {
-      expect(fiftyOccupancy.occupancy.capacity).toBe(6);
-      expect(fiftyOccupancy.occupancy.occupancyCount).toBe(5);
-      expect(selectFirstAvailableAnchor(fiftyOccupancy.occupancy)).toBe('link-06');
+      expect(fiftyOccupancy.occupancy.capacity).toBe(14);
+      expect(fiftyOccupancy.occupancy.occupancyCount).toBe(13);
+      expect(selectFirstAvailableAnchor(fiftyOccupancy.occupancy)).toBe('link-14');
     }
 
-    const seventyState = addSequentialCharms(stateWithChain('chain-01-metal-extender-70mm'), 7, 'charm-70');
+    const seventyState = addSequentialCharms(stateWithChain('chain-01-metal-extender-70mm'), 18, 'charm-70');
     const seventyOccupancy = evaluateChainOccupancy(seventyState, catalog);
     expect(seventyOccupancy.ok).toBe(true);
     if (seventyOccupancy.ok) {
-      expect(seventyOccupancy.occupancy.capacity).toBe(8);
-      expect(seventyOccupancy.occupancy.occupancyCount).toBe(7);
-      expect(selectFirstAvailableAnchor(seventyOccupancy.occupancy)).toBe('link-08');
+      expect(seventyOccupancy.occupancy.capacity).toBe(19);
+      expect(seventyOccupancy.occupancy.occupancyCount).toBe(18);
+      expect(selectFirstAvailableAnchor(seventyOccupancy.occupancy)).toBe('link-19');
     }
   });
 });

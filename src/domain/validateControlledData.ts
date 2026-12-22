@@ -17,6 +17,19 @@ import {
 
 const ROTATION_IDENTITY: readonly number[] = [0, 0, 0, 1];
 const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
+const approvedPaths: Readonly<Record<string, string>> = {
+  'base-01-star-ring': 'assets/glb/Base_01.glb',
+  'base-02-round-spring-ring': 'assets/glb/Base_02.glb',
+  'base-03-heart-carabiner': 'assets/glb/Base_03.glb',
+  'connector-01-jump-ring': 'assets/glb/Connector_01.glb',
+  'chain-01-metal-extender-50mm': 'assets/glb/Chain_01_Link.glb',
+  'chain-01-metal-extender-70mm': 'assets/glb/Chain_01_Link.glb',
+  'chain-02-plastic-oval': 'assets/glb/Chain_02_Link.glb',
+  'charm-01-double-starburst': 'assets/glb/Charm_01.glb',
+  'charm-02-crescent-moon-star': 'assets/glb/Charm_02.glb',
+  'charm-03-mini-star': 'assets/glb/Charm_03.glb',
+};
+
 const GLB_PATH_RE = /^assets\/glb\/[A-Za-z0-9_]+\.glb$/;
 
 function diag(code: string, stage: Diagnostic['stage'], path: string, message: string): Diagnostic {
@@ -158,6 +171,32 @@ export function validateSavedDesignV3Structure(value: unknown, path: string, err
   }
 }
 
+function validateLinks(product: Record<string, unknown>, path: string, errors: Diagnostic[]) {
+  const spec = product.chainLinks;
+  const invalid = (message: string) => errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', path + '.chainLinks', message));
+  if (!isRecord(spec)) return invalid('Missing chain metadata');
+  exactKeys(spec, ['pitch', 'evenLinkYawDegrees', 'links'], [], path + '.chainLinks', errors, 'WP1-SCHEMA-INVALID');
+  if (typeof spec.pitch !== 'number' || !Number.isFinite(spec.pitch) || spec.pitch <= 0 ||
+      !Number.isFinite(spec.evenLinkYawDegrees)) invalid('Invalid link pitch or yaw');
+  if (!Array.isArray(spec.links) || !spec.links.length || spec.links.length > 99) return invalid('Invalid link list');
+  const expectedCount = product.id === 'chain-02-plastic-oval' ? 4 :
+    product.id === 'chain-01-metal-extender-50mm' ? 14 : 19;
+  if (spec.links.length !== expectedCount) invalid('Unexpected link count');
+  if (!Array.isArray(product.anchors)) return invalid('Missing anchors');
+  const slots = product.anchors.filter(a => isRecord(a) && a.anchorRole === 'decorative-slot').map(a => a.id);
+  const assigned: string[] = [];
+  spec.links.forEach((link, index) => {
+    const id = 'link-' + String(index + 1).padStart(2, '0');
+    if (!isRecord(link) || link.id !== id || !Array.isArray(link.slotAnchorIds)) return invalid('Expected ' + id);
+    exactKeys(link, ['id', 'slotAnchorIds'], [], path + '.chainLinks.links[' + index + ']', errors, 'WP1-SCHEMA-INVALID');
+    const expected = product.id === 'chain-02-plastic-oval' ? [id + '-left', id + '-right'] : [id];
+    if (link.slotAnchorIds.length !== expected.length ||
+        link.slotAnchorIds.some((slot,i) => slot !== expected[i])) return invalid('Invalid slots for ' + id);
+    assigned.push(...link.slotAnchorIds);
+  });
+  if (assigned.length !== slots.length || assigned.some((id,i) => id !== slots[i])) invalid('Link and slot order mismatch');
+}
+
 function validateProduct(product: unknown, index: number, errors: Diagnostic[]): void {
   const path = `products[${index}]`;
   if (!isRecord(product)) {
@@ -167,7 +206,7 @@ function validateProduct(product: unknown, index: number, errors: Diagnostic[]):
   exactKeys(
     product,
     ['id', 'nameEn', 'nameId', 'role', 'selectable', 'glbPath', 'dimensionsMm', 'material', 'unitPriceIdr', 'defaultColorId', 'allowedColors', 'anchors'],
-    ['priceBasisNote'],
+    product.role === 'chain' ? ['priceBasisNote', 'chainLinks'] : ['priceBasisNote'],
     path,
     errors,
     'WP1-SCHEMA-INVALID',
@@ -246,6 +285,8 @@ function validateProduct(product: unknown, index: number, errors: Diagnostic[]):
     errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', `${path}.allowedColors`, `allowedColors must be an array for ${idLabel}`));
   }
 
+  if (product.role === 'chain') validateLinks(product, path, errors);
+
   // anchors
   if (Array.isArray(product.anchors)) {
     if (product.anchors.length === 0) {
@@ -288,7 +329,7 @@ function findAnchor(product: Product, anchorId: string): Anchor | undefined {
 }
 
 /**
- * Validate the full manifest + external starter against CR-ASSET-02.
+ * Validate the full manifest + external starter against CR-ASSET-03.
  * Returns all diagnostics; empty array means valid.
  */
 export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unknown): Diagnostic[] {
@@ -332,7 +373,7 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
   if (isRecord(coord)) {
     exactKeys(coord, ['sourceUnit', 'sceneUnit', 'mmToSceneScale', 'upAxis', 'quaternionOrder', 'anchorStrategy', 'anchorCalibrationStatus'], [], 'coordinateSystem', errors, 'WP1-SCHEMA-INVALID');
     if (coord.sourceUnit !== 'mm' || coord.sceneUnit !== 'scene-units' || coord.mmToSceneScale !== 0.01 || coord.upAxis !== 'Y') {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'coordinateSystem', 'coordinateSystem values do not match CR-ASSET-02 (mm/scene-units/0.01/Y)'));
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'coordinateSystem', 'coordinateSystem values do not match CR-ASSET-03 (mm/scene-units/0.01/Y)'));
     }
     if (!Array.isArray(coord.quaternionOrder) || JSON.stringify(coord.quaternionOrder) !== JSON.stringify(['x', 'y', 'z', 'w'])) {
       errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'coordinateSystem.quaternionOrder', 'quaternionOrder must be ["x","y","z","w"]'));
@@ -340,7 +381,7 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
     if (coord.anchorStrategy !== 'manifest-first-with-optional-glb-node-validation') {
       errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'coordinateSystem.anchorStrategy', 'Unexpected anchorStrategy'));
     }
-    if (coord.anchorCalibrationStatus !== 'INITIAL_ESTIMATE_FROM_MM_DIMENSIONS') {
+    if (coord.anchorCalibrationStatus !== 'DIGITAL_MESH_CALIBRATED') {
       errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'coordinateSystem.anchorCalibrationStatus', 'Unexpected anchorCalibrationStatus'));
     }
   } else {
@@ -355,7 +396,7 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
     errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', 'products must be an array'));
   }
   const products: Product[] = Array.isArray(productsRaw) ? (productsRaw as unknown as Product[]) : [];
-  const productsWellFormed = products.every((p) => isRecord(p) && typeof p.id === 'string');
+  const productsWellFormed = products.every((p) => isRecord(p) && typeof p.id === 'string' && Array.isArray(p.anchors) && p.anchors.every(isRecord));
 
   if (productsWellFormed) {
     const ids = products.map((p) => p.id);
@@ -387,9 +428,10 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
         }
       }
     }
-    const glbPaths = products.map((p) => p.glbPath);
-    if (new Set(glbPaths).size !== glbPaths.length) {
-      errors.push(diag('WP1-CROSSREF-DUPLICATE', 'CROSSREF', 'products', 'Duplicate glbPath in catalog'));
+    for (const product of products) {
+      if (approvedPaths[product.id] !== product.glbPath) {
+        errors.push(diag('WP1-CROSSREF-GLB', 'CROSSREF', product.id, 'Unexpected asset mapping'));
+      }
     }
     const combos = products.reduce((n, p) => n + (Array.isArray(p.allowedColors) ? p.allowedColors.length : 0), 0);
     const uniqueColors = new Set(products.flatMap((p) => (Array.isArray(p.allowedColors) ? p.allowedColors.map((c) => c.colorId) : [])));
@@ -400,15 +442,15 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
       errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 16 unique colorIds, got ${uniqueColors.size}`));
     }
     const totalAnchors = products.reduce((n, p) => n + (Array.isArray(p.anchors) ? p.anchors.length : 0), 0);
-    if (totalAnchors !== 32) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 32 anchor declarations, got ${totalAnchors}`));
+    if (totalAnchors !== 55) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 55 anchor declarations, got ${totalAnchors}`));
     }
     const structural = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'structural')).length;
     const decoSlots = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'decorative-slot')).length;
     const decorative = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'decorative')).length;
-    if (structural !== 11 || decoSlots !== 18 || decorative !== 3) {
+    if (structural !== 11 || decoSlots !== 41 || decorative !== 3) {
       errors.push(
-        diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 11 structural + 18 decorative-slot + 3 decorative anchors, got ${structural}/${decoSlots}/${decorative}`),
+        diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 11 structural + 41 decorative-slot + 3 decorative anchors, got ${structural}/${decoSlots}/${decorative}`),
       );
     }
   }
@@ -423,7 +465,7 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
     if (integrity.manifestSha256 !== PENDING_PLACEHOLDER) {
       errors.push(diag('WP1-INTEGRITY-PLACEHOLDER', 'INTEGRITY', 'assetIntegrity.manifestSha256', 'manifestSha256 must be the pending placeholder (detached inventory is authoritative)'));
     }
-    if (integrity.starterPayloadSha256 !== '72ba244fdaf58abd35c84fe4feea0a0cc3c505e245678ada04d0d8c30c26f6d2') {
+    if (integrity.starterPayloadSha256 !== 'b3dab8e458b9fa48223f308710d42fda8031fb916183e88737b96bbda455b84b') {
       errors.push(diag('WP1-INTEGRITY-MISMATCH', 'INTEGRITY', 'assetIntegrity.starterPayloadSha256', 'starterPayloadSha256 does not equal the detached starter hash'));
     }
     if (Array.isArray(integrity.glbFiles)) {

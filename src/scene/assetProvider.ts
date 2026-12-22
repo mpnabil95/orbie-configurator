@@ -1,4 +1,5 @@
 import { Group, Mesh, MeshStandardMaterial, Quaternion, Texture, Vector3 } from 'three';
+import { assembleChain } from './chainAssembly';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { CatalogProjection, Product } from '../domain/controlledData';
 
@@ -7,7 +8,7 @@ export type AssetDiagnostic = Readonly<{
   anchorId: string;
   code: 'OPTIONAL_NODE_MISSING' | 'OPTIONAL_NODE_MISMATCH';
 }>;
-export type AssetLease = Readonly<{ object: Group; release(): void }>;
+export type AssetLease = Readonly<{ object: Group; linksById?: ReadonlyMap<string, Group>; release(): void }>;
 export interface AssetProvider {
   preload(): Promise<readonly AssetDiagnostic[]>;
   acquire(productId: string, colorId: string): AssetLease;
@@ -79,7 +80,7 @@ export function createAssetProvider(catalog: CatalogProjection, baseUrl: string)
       releaseTemplate(root);
       throw new Error('Asset provider closed');
     }
-    cache.set(product.id, { root, references: 0 });
+    cache.set(product.glbPath, { root, references: 0 });
     let meshes = 0;
     root.traverse(mesh => {
       if (!(mesh instanceof Mesh)) return;
@@ -89,14 +90,20 @@ export function createAssetProvider(catalog: CatalogProjection, baseUrl: string)
       }
     });
     if (!meshes) throw new Error('Empty asset ' + product.id);
-    return checkNodes(product, root);
+    return root;
   }
 
   return {
     dispose,
     preload() {
       if (closed) return Promise.reject(new Error('Asset provider closed'));
-      pending ??= Promise.all(catalog.products.map(load)).then(issues => {
+      if (pending) return pending;
+      const templates = new Map<string, Promise<Group>>();
+      pending = Promise.all(catalog.products.map(async product => {
+        const template = templates.get(product.glbPath) ?? load(product);
+        templates.set(product.glbPath, template);
+        return checkNodes(product, await template);
+      })).then(issues => {
         ready = true;
         return issues.flat();
       }).catch(error => {
@@ -106,11 +113,13 @@ export function createAssetProvider(catalog: CatalogProjection, baseUrl: string)
       return pending;
     },
     acquire(productId, colorId) {
-      const entry = cache.get(productId);
+      const product = catalog.productById[productId];
+      const entry = cache.get(product?.glbPath);
       const color = catalog.productById[productId]?.allowedColors.find(c => c.colorId === colorId);
       if (!ready || closed || !entry || !color) throw new Error('Unavailable asset or color: ' + productId);
       const { hex, metalness, roughness } = color;
-      const object = entry.root.clone(true);
+      const chain = product.chainLinks && assembleChain(entry.root, product.chainLinks);
+      const object = chain?.object ?? entry.root.clone(true);
       const materials = new Map<MeshStandardMaterial, MeshStandardMaterial>();
       function tint(source: MeshStandardMaterial) {
         let material = materials.get(source);
@@ -130,12 +139,12 @@ export function createAssetProvider(catalog: CatalogProjection, baseUrl: string)
       });
       entry.references++;
       let released = false;
-      return { object, release() {
+      return { object, linksById: chain?.linksById, release() {
         if (released) return;
         released = true;
         materials.forEach(material => material.dispose());
         entry.references--;
-        collect(productId);
+        collect(product.glbPath);
       } };
     },
   };

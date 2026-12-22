@@ -184,7 +184,7 @@ describe('WP2-DOM-08 addDecorativeCharm atomic add and O-WP2-01', () => {
       'WP2-PRODUCT-NOT-SELECTABLE',
     );
 
-    const fullState = makeStateWithCharms('chain-01-metal-extender-70mm', slotIds(8));
+    const fullState = makeStateWithCharms('chain-01-metal-extender-70mm', slotIds(19));
     expectFailure(
       addDecorativeCharm(fullState, catalog, { productId: 'charm-03-mini-star', createInstanceId }),
       'WP2-NO-AVAILABLE-ANCHOR',
@@ -218,23 +218,23 @@ describe('WP2-DOM-08 addDecorativeCharm atomic add and O-WP2-01', () => {
     const gapAdd = addOk(gapState, 'instance-gap-next');
     expect(gapAdd.selectedAnchorId).toBe('link-02');
 
-    const fiftyState = makeStateWithCharms('chain-01-metal-extender-50mm', slotIds(5));
+    const fiftyState = makeStateWithCharms('chain-01-metal-extender-50mm', slotIds(13));
     const fiftyAdd = addOk(fiftyState, 'instance-final-50');
-    expect(fiftyAdd.selectedAnchorId).toBe('link-06');
+    expect(fiftyAdd.selectedAnchorId).toBe('link-14');
 
-    const seventyState = makeStateWithCharms('chain-01-metal-extender-70mm', slotIds(7));
+    const seventyState = makeStateWithCharms('chain-01-metal-extender-70mm', slotIds(18));
     const seventyAdd = addOk(seventyState, 'instance-final-70');
-    expect(seventyAdd.selectedAnchorId).toBe('link-08');
+    expect(seventyAdd.selectedAnchorId).toBe('link-19');
   });
 
-  it('rejects atomically when full across 4 / 6 / 8 capacities without invoking factory', () => {
+  it('rejects atomically when full across 8 / 14 / 19 capacities without invoking factory', () => {
     const cases: ReadonlyArray<readonly [string, number]> = [
-      ['chain-02-plastic-oval', 4],
-      ['chain-01-metal-extender-50mm', 6],
-      ['chain-01-metal-extender-70mm', 8],
+      ['chain-02-plastic-oval', 8],
+      ['chain-01-metal-extender-50mm', 14],
+      ['chain-01-metal-extender-70mm', 19],
     ];
     for (const [chainProductId, capacity] of cases) {
-      const fullState = makeStateWithCharms(chainProductId, slotIds(capacity));
+      const fullState = makeStateWithCharms(chainProductId, catalog.productById[chainProductId].chainLinks!.links.flatMap(l => l.slotAnchorIds));
       const before = JSON.stringify(fullState);
       let factoryCalls = 0;
       const result = addDecorativeCharm(fullState, catalog, {
@@ -454,12 +454,12 @@ describe('WP2-DOM-11 swapChain fit and ascending re-map', () => {
     expect(JSON.stringify(state)).toBe(before);
   });
 
-  it('fits the exact capacity boundary 6 charms -> 50mm and 4 charms -> plastic', () => {
-    const sixOnFifty = makeStateWithCharms('chain-01-metal-extender-50mm', slotIds(6));
-    const fiftySwap = swapChain(sixOnFifty, catalog, { targetProductId: 'chain-01-metal-extender-50mm' });
+  it('fits the 14 charms on metal and moves 4 plastic slots to metal', () => {
+    const fullFifty = makeStateWithCharms('chain-01-metal-extender-50mm', slotIds(14));
+    const fiftySwap = swapChain(fullFifty, catalog, { targetProductId: 'chain-01-metal-extender-50mm' });
     expect(fiftySwap.ok).toBe(true);
 
-    const fourOnPlastic = makeStateWithCharms('chain-02-plastic-oval', slotIds(4));
+    const fourOnPlastic = makeStateWithCharms('chain-02-plastic-oval', ['link-01-left','link-01-right','link-02-left','link-02-right']);
     const plasticSwap = swapChain(fourOnPlastic, catalog, { targetProductId: 'chain-01-metal-extender-50mm' });
     expect(plasticSwap.ok).toBe(true);
     if (!plasticSwap.ok) return;
@@ -473,8 +473,8 @@ describe('WP2-DOM-11 swapChain fit and ascending re-map', () => {
 });
 
 describe('WP2-DOM-12 swapChain overflow reject with zero partial re-map', () => {
-  it('rejects 5 charms -> plastic capacity 4 atomically', () => {
-    const state = makeStateWithCharms('chain-01-metal-extender-70mm', slotIds(5));
+  it('rejects 9 charms -> plastic capacity 8 atomically', () => {
+    const state = makeStateWithCharms('chain-01-metal-extender-70mm', slotIds(9));
     const before = JSON.stringify(state);
     const result = swapChain(state, catalog, { targetProductId: 'chain-02-plastic-oval' });
     expectFailure(result, 'WP2-CHAIN-CAPACITY-EXCEEDED');
@@ -483,11 +483,11 @@ describe('WP2-DOM-12 swapChain overflow reject with zero partial re-map', () => 
       state.attachments
         .filter((attachment) => attachment.parentInstance === 'instance-chain' && attachment.parentAnchor !== 'top-end')
         .map((attachment) => attachment.parentAnchor),
-    ).toEqual(['link-01', 'link-02', 'link-03', 'link-04', 'link-05']);
+    ).toEqual(slotIds(9));
   });
 
-  it('rejects 7 charms -> 50mm capacity 6 atomically across repeated attempts', () => {
-    const state = makeStateWithCharms('chain-01-metal-extender-70mm', slotIds(7));
+  it('rejects 15 charms -> 50mm capacity 14 atomically across repeated attempts', () => {
+    const state = makeStateWithCharms('chain-01-metal-extender-70mm', slotIds(15));
     const before = JSON.stringify(state);
     const result = swapChain(state, catalog, {
       targetProductId: 'chain-01-metal-extender-50mm',
@@ -566,7 +566,7 @@ describe('WP2-DOM-13 setInstanceColor including selectable connector', () => {
   });
 });
 
-describe('CR-ASSET-02 modular assembly', () => {
+describe('CR-ASSET-03 modular assembly', () => {
   const ring = 'connector-01-jump-ring';
   const chain = 'chain-01-metal-extender-70mm';
   const charm = 'charm-03-mini-star';
@@ -635,9 +635,10 @@ describe('CR-ASSET-02 modular assembly', () => {
     const request = { instanceId: 'part-4', targetProductId: 'chain-02-plastic-oval' };
     const swapped = next(swapChain(state, catalog, request));
     expect(swapped.attachments.slice(-6).map(e => e.parentAnchor))
-      .toEqual(['outer','bottom-end','link-03','link-02','link-01','link-04']);
+      .toEqual(['outer','bottom-end','link-02-right','link-01-left','link-02-left','link-01-right']);
     expect(swapped.instances[2]).toEqual(state.instances[2]);
-    const full = next(attach(state,'part-4','link-07'));
+    for (const port of ['link-01','link-03','link-05','link-07']) state = next(attach(state,'part-4',port));
+    const full = next(attach(state,'part-4','link-09'));
     expectFailure(swapChain(full,catalog,request), 'WP2-CHAIN-CAPACITY-EXCEEDED');
   });
 

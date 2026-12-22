@@ -2,8 +2,8 @@ import {
   Component, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState,
   type ReactNode, type Ref, type RefObject,
 } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
-import { Group, PerspectiveCamera, PMREMGenerator } from 'three';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Group, MOUSE, TOUCH, Vector3, PerspectiveCamera, PMREMGenerator } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { CatalogProjection } from '../domain/controlledData';
@@ -15,6 +15,7 @@ import { anchorPosition, presentationPoses } from './presentationPoses';
 import { pickAnchor, captureFrame, createAssembly, frameAssembly, pickInstance } from './sceneView';
 
 export interface SceneAdapterProps {
+  readonly cameraInteractionMode?: 'orbit' | 'pan';
   readonly availableAnchors?: readonly AvailableAnchor[];
   readonly selectedAnchor?: Pick<AvailableAnchor, 'instanceId' | 'anchorId'> | null;
   readonly onSelectAnchor?: (instanceId: string, anchorId: string) => void;
@@ -37,18 +38,43 @@ type ViewProps = SceneAdapterProps & {
   handle: RefObject<SceneAdapterHandle | null>;
 };
 
-function View({ catalog, availableAnchors, selectedAnchor, onSelectAnchor, provider, poses, designState, selectedInstanceId, onSelectInstance, handle }: ViewProps) {
+export function configureControls(controls: OrbitControls, mode: 'orbit' | 'pan') {
+  controls.enablePan = true;
+  controls.screenSpacePanning = true;
+  controls.zoomToCursor = true;
+  controls.mouseButtons.LEFT = mode === 'pan' ? MOUSE.PAN : MOUSE.ROTATE;
+  controls.touches.ONE = mode === 'pan' ? TOUCH.PAN : TOUCH.ROTATE;
+}
+
+export function resetCamera(group: Group, camera: PerspectiveCamera, controls: OrbitControls, invalidate: () => void) {
+  frameAssembly(group, camera, controls);
+  invalidate();
+}
+
+function View({ cameraInteractionMode = 'orbit', catalog, availableAnchors, selectedAnchor, onSelectAnchor, provider, poses, designState, selectedInstanceId, onSelectInstance, handle }: ViewProps) {
   const { gl, scene, camera, invalidate } = useThree();
   const root = useRef<Group>(null);
   const assembly = useRef<ReturnType<typeof createAssembly> | null>(null);
   const framed = useRef(false);
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const dots = useRef<Group>(null);
+  const depth = useMemo(() => new Vector3(), []);
+  useFrame(({ size }) => {
+    if (!(camera instanceof PerspectiveCamera)) return;
+    camera.updateMatrixWorld();
+    const scale = 2 * Math.tan(camera.fov * Math.PI / 360) / size.height;
+    dots.current?.children.forEach(dot => {
+      const distance = -depth.copy(dot.position).applyMatrix4(camera.matrixWorldInverse).z;
+      dot.scale.setScalar(Math.max(0,distance) * scale);
+    });
+  });
   useLayoutEffect(() => {
     if (!(camera instanceof PerspectiveCamera)) throw new Error('Perspective camera required');
     const group = root.current!;
     const controls = new OrbitControls(camera, gl.domElement);
     controls.enableDamping = false;
     controls.autoRotate = false;
-    controls.enablePan = false;
+    controlsRef.current = controls;
     const redraw = () => invalidate();
     controls.addEventListener('change', redraw);
     const room = new RoomEnvironment();
@@ -62,8 +88,7 @@ function View({ catalog, availableAnchors, selectedAnchor, onSelectAnchor, provi
     framed.current = false;
     handle.current = {
       resetView() {
-        frameAssembly(group, camera, controls);
-        invalidate();
+        resetCamera(group, camera, controls, invalidate);
       },
       capturePreview() {
         try { return captureFrame(gl, scene, camera); }
@@ -81,11 +106,17 @@ function View({ catalog, availableAnchors, selectedAnchor, onSelectAnchor, provi
       assembly.current = null;
       model.dispose();
       controls.removeEventListener('change', redraw);
+      controlsRef.current = null;
       controls.dispose();
       scene.environment = null;
       environment.dispose();
     };
   }, [provider, handle, gl, camera, scene, invalidate]);
+
+  useLayoutEffect(() => {
+    configureControls(controlsRef.current!, cameraInteractionMode);
+    invalidate();
+  }, [cameraInteractionMode, provider, handle, gl, camera, scene, invalidate]);
 
   useLayoutEffect(() => {
     assembly.current!.update(designState, poses, selectedInstanceId);
@@ -103,7 +134,7 @@ function View({ catalog, availableAnchors, selectedAnchor, onSelectAnchor, provi
     const id = pickInstance(event.intersections);
     if (id) onSelectInstance(id);
   }} />
-    {availableAnchors?.map(({ instanceId, anchorId }) => {
+    <group ref={dots}>{availableAnchors?.map(({ instanceId, anchorId }) => {
       const instance = designState.instances.find(i => i.id === instanceId);
       const anchor = instance && catalog.productById[instance.productId].anchors.find(a => a.id === anchorId);
       const frame = poses.get(instanceId);
@@ -117,10 +148,10 @@ function View({ catalog, availableAnchors, selectedAnchor, onSelectAnchor, provi
           event.stopPropagation();
           onSelectAnchor?.(instanceId, anchorId);
         }}>
-        <sphereGeometry args={[active ? .013 : .009, 16, 12]} />
+        <sphereGeometry args={[active ? 6 : 4, 16, 12]} />
         <meshBasicMaterial color={active ? '#ff7900' : '#008bdb'} depthTest={false} depthWrite={false} toneMapped={false} />
       </mesh>;
-    })}
+    })}</group>
   </>;
 }
 

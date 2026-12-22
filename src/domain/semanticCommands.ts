@@ -48,12 +48,6 @@ export interface SetInstanceColorRequest {
   readonly targetColorId: string;
 }
 
-function compareStrings(a: string, b: string): number {
-  if (a < b) return -1;
-  if (a > b) return 1;
-  return 0;
-}
-
 function findProduct(catalog: CatalogProjection, productId: string): Product | undefined {
   return catalog.products.find((product) => product.id === productId);
 }
@@ -285,28 +279,21 @@ export function swapChain(
   const resolvedColor = resolveTargetColor(targetProduct, chainInstance.colorId, request.targetColorId);
   if (!resolvedColor.ok) return resolvedColor;
 
-  const currentSlotIds = new Set(
-    currentChainProduct.anchors
-      .filter((anchor) => anchor.anchorRole === 'decorative-slot')
-      .map((anchor) => anchor.id),
-  );
+  const currentSlotIds = currentChainProduct.anchors
+    .filter(anchor => anchor.anchorRole === 'decorative-slot')
+    .map(anchor => anchor.id);
   const decorativeEntries = state.attachments
     .map((attachment, index) => ({ attachment, index }))
     .filter(
       ({ attachment }) =>
-        attachment.parentInstance === chainInstanceId && currentSlotIds.has(attachment.parentAnchor),
+        attachment.parentInstance === chainInstanceId && currentSlotIds.includes(attachment.parentAnchor),
     )
-    .sort((left, right) => {
-      const anchorOrder = compareStrings(left.attachment.parentAnchor, right.attachment.parentAnchor);
-      return anchorOrder !== 0
-        ? anchorOrder
-        : compareStrings(left.attachment.childInstance, right.attachment.childInstance);
-    });
+    .sort((left, right) => currentSlotIds.indexOf(left.attachment.parentAnchor) -
+      currentSlotIds.indexOf(right.attachment.parentAnchor));
 
   const targetSlotIds = targetProduct.anchors
     .filter((anchor) => anchor.anchorRole === 'decorative-slot')
-    .map((anchor) => anchor.id)
-    .sort(compareStrings);
+    .map((anchor) => anchor.id);
 
   if (decorativeEntries.length > targetSlotIds.length) {
     return commandFailure(

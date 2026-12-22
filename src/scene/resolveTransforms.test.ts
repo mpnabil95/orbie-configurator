@@ -8,14 +8,15 @@ import type { CommandResult, SemanticDesignState } from '../domain/semanticState
 import { resolveTransforms } from './resolveTransforms';
 
 const manifest: Manifest = JSON.parse(readFileSync('src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json','utf8'));
-const { starter, catalog } = buildValidatedContext(manifest, { verifiedFiles: 12, totalBytes: 4040957 });
+const { starter, catalog } = buildValidatedContext(manifest, { verifiedFiles: 11, totalBytes: 2834832 });
 const products = (role: string) => catalog.products.filter(p => p.role === role);
 function next(result: CommandResult) {
   if (!result.ok) throw Error(result.message);
   return result.nextState;
 }
 function add(state: SemanticDesignState, index = 0) {
-  return next(attachComponent(state, catalog, { parentInstanceId: "instance-chain", parentAnchorId: "link-" + String(state.instances.length - 3).padStart(2,"0"), productId: products('charm')[index].id,
+  return next(attachComponent(state, catalog, { parentInstanceId: "instance-chain", parentAnchorId: catalog.productById[state.instances[2].productId].anchors
+      .filter(a => a.anchorRole === 'decorative-slot')[state.instances.length - 4].id, productId: products('charm')[index].id,
     createInstanceId: ids => 'charm-' + ids.length }));
 }
 function resolve(state: SemanticDesignState, source = catalog) {
@@ -39,29 +40,32 @@ it('WP4-TR-01 starter 4/3/0', () => {
   expect(starter.attachments).toHaveLength(3);
   const poses = resolve(starter);
   expect([...poses.keys()]).toEqual(['instance-base','instance-connector-top','instance-chain','instance-connector-bottom']);
-  close([...poses.values()].map(p => p.position[1]), [0,-.210,-.588,-.958]);
+  close([...poses.values()].map(p => p.position[1]), [0,-.189764,-.564376145,-.93913329]);
 });
 
 describe('WP4-TR-02 fixture world Y', () => {
-  it.each([
-    [0,0,-.163,-.441,.175], [0,1,-.163,-.541,.26], [0,2,-.163,-.301,.078],
-    [1,0,-.128,-.406,.175], [1,1,-.128,-.506,.26], [1,2,-.128,-.266,.078],
-    [2,0,-.210,-.488,.175], [2,1,-.210,-.588,.26], [2,2,-.210,-.348,.078],
-  ])('base %i chain %i', (base,chain,ring,y,link) => {
+  it.each([0,1,2])('base %i across all chains', base => {
     const b = next(swapBase(starter,catalog,{ targetProductId: products('base')[base].id }));
-    const state = next(swapChain(b,catalog,{ targetProductId: products('chain')[chain].id }));
-    [.18,.094,.038].forEach((bail,i) => {
-      const poses = resolve(add(state,i));
-      expect(poses.size).toBe(5);
+    const ring = [-.114709,-.110930,-.189764][base];
+    for (const [i,chain] of products('chain').entries()) {
+      const state = next(swapChain(b,catalog,{ targetProductId: chain.id }));
+      const poses = resolve(state);
+      const y = ring - .028 - [.246612145,.346612145,.113101005][i];
       close(poses.get('instance-connector-top')!.position,[0,ring,0]);
       close(poses.get('instance-chain')!.position,[0,y,0]);
-      close(poses.get('charm-4')!.position,[i === 1 ? -.010505372 : 0, y+link-bail,0]);
-    });
+      close(poses.get('instance-connector-bottom')!.position,[0,y - [.246757145,.346757145,.113136005][i] - .028,0]);
+      const angle = (base === 2 ? 65 : 45) + (i === 2 ? -45 : 20);
+      close(poses.get('instance-chain')!.rotation,axis('Y',angle).toArray());
+    }
   });
-  it.each([[0,6,-.688],[1,8,-.888],[2,4,-.426]])('last slot chain %i', (chain,count,y) => {
+  it.each([[0,14],[1,19],[2,8]])('last slot chain %i', (chain,count) => {
     let state = next(swapChain(starter,catalog,{ targetProductId: products('chain')[chain].id }));
     for (let i=0; i<count; i++) state = add(state,2);
-    close(resolve(state).get('charm-' + (count+3))!.position,[0,y-.038,0]);
+    const poses = resolve(state);
+    const slot = products('chain')[chain].anchors.at(-2)!;
+    const point = new Vector3().fromArray(slot.position).applyQuaternion(axis('Y',chain === 2 ? 20 : 85));
+    point.y += poses.get('instance-chain')!.position[1] - .038;
+    close(poses.get('charm-' + (count+3))!.position,point.toArray());
   });
 });
 
@@ -80,6 +84,9 @@ it.each([
   const state = structuredClone(add(starter));
   const local = (index: number, id: string) =>
     source.productById[state.instances[index].productId].anchors.find(v => v.id === id)!;
+  // Isolate the original synthetic joint frame from the calibrated fixture.
+  Object.assign(local(0,'lower-eye'), { position: [0,-.182,0], rotation: [0,0,0,1] });
+  Object.assign(local(2,'top-end'), { rotation: [0,0,0,1] });
   Object.assign(local(1,'outer'), { position: [.32,-.20,.27], rotation: parent.toArray() });
   Object.assign(local(2,'top-end'), { position: [0,0,0] });
   Object.assign(local(2,'link-01'), { position: [.14,.09,-.06], rotation: a.toArray() });
@@ -108,7 +115,7 @@ it('WP4-TR-04 normalizes fresh tuples, preserves mutable inputs and produces sta
   expect(poses).not.toHaveProperty('set');
   poses.forEach(p => {
     expect(Object.isFrozen(p.position) && Object.isFrozen(p.rotation)).toBe(true);
-    expect(p.rotation).toEqual([0,0,0,1]);
+    expect(Math.hypot(...p.rotation)).toBeCloseTo(1,12);
   });
   expect([...resolve({ ...state, instances: [...state.instances].reverse(), attachments: [...state.attachments].reverse() },source)])
     .toEqual([...poses]);

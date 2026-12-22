@@ -10,8 +10,8 @@ const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
 // Q2 hardening: the detached inventory itself is hash-pinned so same-commit
 // tampering of assets + inventory fails closed.
-const INVENTORY_PIN = '215165fc9cf4554e7b419209adf53f98601be49fbb2fe218629fe0cc74240110';
-const INVENTORY_BYTES = 4194;
+const INVENTORY_PIN = '62be2598c43364a1ff42e91cdcc7bf2e94a7a2371ce1bc7664bf0fa9029451ed';
+const INVENTORY_BYTES = 3750;
 const FO01_PIN = '5e67be37077735517a7d3f25f7492bbd2d4fa1ef596c1b91bc03d757eaa0315a';
 
 const read = (rel) => readFileSync(resolve(root, rel));
@@ -23,10 +23,16 @@ test('WP1-01 detached inventory file is pinned (size + SHA-256)', () => {
   assert.equal(sha256(buf), INVENTORY_PIN, 'detached inventory SHA-256 pin');
 });
 
-test('WP1-01 all 12 staged files match detached sizes and SHA-256', () => {
+test('WP1-01 all 11 staged files match detached sizes and SHA-256', () => {
   const inventory = JSON.parse(read('src/data/fixtures/real-assets-v1/detached-checksums-wp1.json').toString('utf8'));
   assert.equal(inventory.decisionId, 'ASSET-STAGE-01');
-  assert.equal(inventory.files.length, 12);
+  assert.equal(inventory.files.length, 11);
+  const manifest = JSON.parse(read('src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json'));
+  const paths = new Set(manifest.products.map(p => 'public/' + p.glbPath));
+  assert.equal(manifest.products.length, 10);
+  assert.equal(paths.size, 9);
+  assert.deepEqual(paths, new Set(inventory.files.filter(f => f.role === 'glb').map(f => f.repoTargetPath)));
+  assert.deepEqual(paths, new Set(readdirSync(resolve(root,'public/assets/glb')).map(name => 'public/assets/glb/' + name)));
   let glbTotal = 0;
   for (const entry of inventory.files) {
     const path = resolve(root, entry.repoTargetPath);
@@ -36,7 +42,7 @@ test('WP1-01 all 12 staged files match detached sizes and SHA-256', () => {
     assert.equal(sha256(buf), entry.sha256, `SHA-256 mismatch: ${entry.repoTargetPath}`);
     if (entry.role === 'glb') glbTotal += buf.length;
   }
-  assert.equal(glbTotal, 4008572, 'Total GLB bytes');
+  assert.equal(glbTotal, 2788252, 'Total GLB bytes');
   assert.equal(glbTotal, inventory.totalGlbBytes, 'Inventory GLB total agrees');
 });
 
@@ -49,7 +55,7 @@ test('WP1-08 FO-01 ZIP preserved untouched as historical provenance', () => {
 test('WP1-08 historical heavy Chain_01 backups are NOT staged into the repo', () => {
   const glbDir = resolve(root, 'public/assets/glb');
   const sizes = readdirSync(glbDir).map((f) => statSync(join(glbDir, f)).size);
-  assert.equal(sizes.length, 10, 'exactly 10 GLBs staged');
+  assert.equal(sizes.length, 9, 'exactly 9 GLBs staged');
   for (const size of sizes) assert.ok(size < 1_000_000, `GLB must be <1MB, got ${size}`);
 });
 
@@ -60,7 +66,7 @@ test('WP1-08 src/domain stays pure: zero forbidden imports (ADR-05)', () => {
   ];
   const domainDir = resolve(root, 'src/domain');
   const files = readdirSync(domainDir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'));
-  assert.ok(files.length >= 3, 'expected domain modules present');
+  assert.equal(files.length, 13);
   for (const file of files) {
     const source = readFileSync(join(domainDir, file), 'utf8');
     for (const token of forbidden) {

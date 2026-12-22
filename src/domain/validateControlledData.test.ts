@@ -144,3 +144,30 @@ describe('WP1-05 cross-reference integrity', () => {
     expect(deriveStarterSimulatedPriceIdr(s, m.products)).toBe(2990);
   });
 });
+
+describe('CR-ASSET-03 link declarations', () => {
+  it.each(['missing','non-chain','empty','zero','infinite','yaw','duplicate','sequence',
+    'duplicate slot','unknown slot','missing slot','extra field','swapped path'])('rejects %s', kind => {
+    const data = manifest();
+    const products = data.products as Manifest['products'];
+    const chain = products[6];
+    const spec = chain.chainLinks!;
+    const first = spec.links[0];
+    switch (kind) {
+      case 'missing': Reflect.deleteProperty(chain,'chainLinks'); break;
+      case 'non-chain': Object.assign(products[0],{chainLinks:spec}); break;
+      case 'empty': Object.assign(spec,{links:[]}); break;
+      case 'zero': Object.assign(spec,{pitch:0}); break;
+      case 'infinite': Object.assign(spec,{pitch:Infinity}); break;
+      case 'yaw': Object.assign(spec,{evenLinkYawDegrees:NaN}); break;
+      case 'duplicate': Object.assign(first,{id:'link-02'}); break;
+      case 'sequence': Object.assign(first,{id:'link-1'}); break;
+      case 'duplicate slot': Object.assign(first,{slotAnchorIds:['link-01-left','link-01-left']}); break;
+      case 'unknown slot': Object.assign(first,{slotAnchorIds:['link-01-left','unknown']}); break;
+      case 'missing slot': Object.assign(first,{slotAnchorIds:['link-01-left']}); break;
+      case 'extra field': Object.assign(first,{extra:true}); break;
+      case 'swapped path': Object.assign(chain,{glbPath:products[4].glbPath}); break;
+    }
+    expect(validateManifestAndStarter(data,starter()).length).toBeGreaterThan(0);
+  });
+});

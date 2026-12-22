@@ -227,7 +227,7 @@ describe('WP2-DOM-05 graph validator occupancy, structural skeleton and orphans'
       const chainProduct = catalog.products.find((product) => product.id === chainProductId) as Product;
       chain.productId = chainProductId;
       chain.colorId = chainProduct.defaultColorId;
-      addValidCharm(state, `instance-charm-${chainProductId}`, 'link-01');
+      addValidCharm(state, `instance-charm-${chainProductId}`, chainProduct.chainLinks!.links[0].slotAnchorIds[0]);
       expect(validateSemanticDesign(state, catalog)).toEqual({ ok: true });
     }
   });

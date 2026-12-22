@@ -35,7 +35,7 @@ describe('WP1-01/WP1-07 loader integrity + fail-closed gate', () => {
       expect(result.context.catalog.products).toHaveLength(10);
       expect(result.context.catalog.selectableCards).toHaveLength(10);
       expect(result.context.starterSimulatedPriceIdr).toBe(2990);
-      expect(result.context.integrity.verifiedFiles).toBe(12);
+      expect(result.context.integrity.verifiedFiles).toBe(11);
       expect(Object.isFrozen(result.context)).toBe(true);
     }
   });
@@ -106,4 +106,18 @@ describe('WP1-01/WP1-07 loader integrity + fail-closed gate', () => {
       expect(result.diagnostics.map((d) => d.code)).toContain('WP1-IDENTITY-MISMATCH');
     }
   });
+});
+
+it.each(['absent','altered','mismapped'])('blocks %s single-link assets', async kind => {
+  const path = 'public/assets/glb/Chain_01_Link.glb';
+  const bytes = new Uint8Array(readFileSync(path));
+  bytes[100] ^= 1;
+  const inventory = JSON.parse(readFileSync(INVENTORY_PATH,'utf8'));
+  inventory.files.find((entry: {repoTargetPath:string}) => entry.repoTargetPath === path).repoTargetPath =
+    'public/assets/glb/Chain_01_50mm.glb';
+  const overrides: Record<string, Uint8Array | Error> = kind === 'mismapped'
+    ? { [INVENTORY_PATH]: new TextEncoder().encode(JSON.stringify(inventory)) }
+    : { [path]: kind === 'absent' ? new Error('404') : bytes };
+  const result = await loadControlledData(realByteProvider(overrides),nodeHashProvider);
+  expect(result.status).toBe('BLOCKED');
 });
