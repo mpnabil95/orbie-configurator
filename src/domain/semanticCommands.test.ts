@@ -1,3 +1,4 @@
+import { chainAssemblyFixture } from '../test/chainAssemblyFixture';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { attachComponent, removeComponent } from './semanticCommands';
@@ -45,9 +46,7 @@ const manifest = JSON.parse(manifestJson) as Manifest;
 const catalog = buildCatalogProjection(manifest);
 
 const starterState = (): MutableState =>
-  JSON.parse(
-    readFileSync(resolve(process.cwd(), 'src/data/fixtures/real-assets-v1/real-assets-v1_starter_v3.json'), 'utf8'),
-  ) as MutableState;
+  chainAssemblyFixture() as MutableState;
 
 const makeStateWithOccupiedSlots = (chainProductId: string, anchorIds: readonly string[]): MutableState => {
   const state = starterState();
@@ -901,4 +900,23 @@ it('checks the selected K visual when offering or validating a 6 mm plastic brid
   });
   if (!auto.ok) throw Error(auto.message);
   expect(auto.nextState.instances.find(i => i.id === auto.bridgeInstanceId)?.productId).toBe('connector-01-jump-ring-10mm');
+});
+
+it('uses a bridge when the chainless placement helper reaches an occupied resin ring', () => {
+  const gold = manifest.initialSavedDesignV3;
+  const top = 'instance-connector-top';
+  const state = { ...gold, instances: gold.instances.slice(0,2), attachments: gold.attachments.slice(0,1) };
+  const direct = attachComponent(state, catalog, {
+    parentInstanceId: top, parentAnchorId: 'outer-2', productId: 'charm-lichera-letter-k',
+    colorId: 'lichera-violet-allure', createInstanceId: () => 'direct-resin',
+  });
+  if (!direct.ok) throw Error(direct.message);
+  const result = addDecorativeCharm(direct.nextState, catalog, {
+    productId: 'charm-lichera-letter-o', colorId: 'lichera-dreamy-cloud',
+    createInstanceId: ids => 'added-' + ids.length,
+  });
+  expect(result).toMatchObject({ ok: true, nextState: { attachments: expect.arrayContaining([
+    expect.objectContaining({ parentInstance: top, parentAnchor: 'outer', childAnchor: 'inner' }),
+    expect.objectContaining({ parentInstance: 'added-3', childAnchor: 'top-bail' }),
+  ]) } });
 });

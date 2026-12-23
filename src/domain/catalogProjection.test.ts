@@ -29,8 +29,8 @@ describe('WP1-04 catalog projection (18 runtime / 18 selectable)', () => {
     expect(projection.uniqueColorIds).toContain('lichera-mystic-veil');
   });
 
-  it('counts 73 anchors and exposes both rules + policy', () => {
-    expect(projection.totalAnchors).toBe(73);
+  it('counts 74 anchors and exposes both rules + policy', () => {
+    expect(projection.totalAnchors).toBe(74);
     expect(projection.rules.map((r) => r.id).sort()).toEqual(['RING_TO_BAIL', 'RING_TO_RING']);
     expect(projection.decorativePlacementPolicy.slotCapacitySource).toBe('active-chain-manifest-anchors');
   });

@@ -27,6 +27,8 @@ it('captures afresh, uses PNG, and enforces the encoded size cap', async () => {
   toDataURL.mockReturnValueOnce(prefix + 'A'.repeat(262_144));
   expect(await captureThumbnail({ capturePreview })).toBeNull();
   expect(capturePreview).toHaveBeenCalledTimes(2);
+  expect(capturePreview).toHaveBeenNthCalledWith(1, { useDefaultView: true });
+  expect(capturePreview).toHaveBeenNthCalledWith(2, { useDefaultView: true });
   expect(await captureThumbnail(null)).toBeNull();
   capturePreview.mockImplementationOnce(() => { throw new Error('capture failed'); });
   expect(await captureThumbnail({ capturePreview })).toBeNull();

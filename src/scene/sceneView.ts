@@ -119,6 +119,13 @@ type Entry = {
   proxy?: ReturnType<typeof connectorProxy>;
 };
 
+export function eyePinFinish(state: SemanticDesignState, id: string, productId: string) {
+  if (!productId.startsWith('charm-lichera-')) return undefined;
+  const parentId = state.attachments.find(edge => edge.childInstance === id)?.parentInstance;
+  const parent = state.instances.find(instance => instance.id === parentId);
+  return parent && isJumpRing(parent.productId) ? parent.colorId : undefined;
+}
+
 export function createAssembly(root: Group, provider: AssetProvider) {
   const entries = new Map<string, Entry>();
   function remove(id: string) {
@@ -140,10 +147,7 @@ export function createAssembly(root: Group, provider: AssetProvider) {
       for (const { id, productId, colorId } of state.instances) {
         const pose = poses.get(id);
         if (!pose) throw new Error('Missing pose for ' + id);
-        const parentId = state.attachments.find(edge => edge.childInstance === id)?.parentInstance;
-        const parent = state.instances.find(i => i.id === parentId);
-        const pinFinish = productId.startsWith('charm-lichera-') && parent && isJumpRing(parent.productId)
-          ? parent.colorId : undefined;
+        const pinFinish = eyePinFinish(state, id, productId);
         let entry = entries.get(id);
         if (!entry || entry.productId !== productId || entry.colorId !== colorId || entry.pinFinish !== pinFinish) {
           const lease = provider.acquire(productId, colorId, pinFinish);

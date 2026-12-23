@@ -1,3 +1,4 @@
+import { localizeProductName } from '../../format/display';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { slotTarget, type SaveOptions } from '../../../application/studioPersistenceController';
 import { validName, type SlotTarget } from '../../../persistence/designRepository';
@@ -13,7 +14,7 @@ export default function PersistenceDialogs({ studio, options, onComplete }: {
   readonly onComplete: (result: Promise<boolean>) => Promise<void>;
 }) {
   const { session, controller } = studio;
-  const { copy: { persistence: copy } } = useLocale();
+  const { locale, copy: { persistence: copy, studio: { inspector } } } = useLocale();
   const { dialog, busy } = session;
   const modal = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
@@ -58,9 +59,11 @@ export default function PersistenceDialogs({ studio, options, onComplete }: {
   });
   const current = choices.find(({ target }) =>
     target.slotId === selection?.slotId && target.expectedRevision === selection.expectedRevision);
+  const component = dialog?.kind === 'delete-component' ? studio.derived.selectedProduct : null;
   const title = dialog?.kind === 'guard'
     ? dialog.destination.kind === 'open' ? copy.guardOpen : copy.guardReset
-    : dialog?.kind === 'delete' ? copy.deleteTitle : copy.overwriteTitle;
+    : dialog?.kind === 'delete-component' ? inspector.deleteComponent
+      : dialog?.kind === 'delete' ? copy.deleteTitle : copy.overwriteTitle;
 
   function dismiss() {
     setSelection(null);
@@ -82,6 +85,10 @@ export default function PersistenceDialogs({ studio, options, onComplete }: {
           </label>)}
         </fieldset>}
         {dialog.kind === 'delete' && <p className="mb-4">{replaceTemplate(copy.deleteBody, { slot: dialog.target.slotId })}</p>}
+        {dialog.kind === 'delete-component' && <p className="mb-4">{replaceTemplate(
+          dialog.descendantCount === 1 ? inspector.deleteSingleDescendant : inspector.deleteDescendants,
+          { name: component ? localizeProductName(component, locale) : dialog.instanceId, count: dialog.descendantCount },
+        )}</p>}
         {dialog.kind === 'guard' && !validName(session.displayName) && <p role="alert">{copy.nameError}</p>}
         <div className="flex flex-wrap gap-2">
           <button ref={cancel} type="button" className={button} onClick={dismiss}>{copy.cancel}</button>
@@ -92,6 +99,8 @@ export default function PersistenceDialogs({ studio, options, onComplete }: {
           </>}
           {dialog.kind === 'delete' && <button type="button" className={button}
             onClick={() => void controller.confirmDelete()}>{copy.confirmDelete}</button>}
+          {dialog.kind === 'delete-component' && <button type="button" className={button}
+            onClick={() => controller.confirmComponentDelete()}>{inspector.deleteComponent}</button>}
           {dialog.kind === 'overwrite' && <button type="button" className={button} disabled={!current}
             onClick={() => {
               if (!current) return;

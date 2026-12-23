@@ -1,9 +1,11 @@
+import { chainAssemblyFixture } from '../test/chainAssemblyFixture';
 import { describe, expect, it } from 'vitest';
 import { LARGE_RING, SMALL_RING } from '../domain/semanticGraph';
 import { wp5Context as context } from '../test/wp5Reference';
 import { createStudioState, reduceStudioState, selectStudioDerivedView, type StudioAction, type StudioState } from './studioController';
 
-const { catalog, starter } = context;
+const { catalog } = context;
+const starter = chainAssemblyFixture();
 const chain = 'instance-chain';
 const bottom = 'instance-connector-bottom';
 const root = 'instance-base';
@@ -16,7 +18,7 @@ const shortChain = 'chain-01-metal-extender-4link';
 const longChain = 'chain-01-metal-extender-70mm';
 const plastic = 'chain-02-plastic-oval';
 
-const start = () => createStudioState(context);
+const start = () => ({ ...createStudioState(context, starter), selectedInstanceId: chain });
 const derived = (state: StudioState) => selectStudioDerivedView(state, catalog);
 const run = (state: StudioState, ...actions: StudioAction[]) =>
   actions.reduce((previous, action) => reduceStudioState(previous, catalog, action), state);
@@ -28,13 +30,13 @@ const select = (state: StudioState, instanceId: string) => run(state, { type: 'S
 const attach = (state: StudioState, bridge = false) => run(state, { type: 'ATTACH', bridge });
 
 describe('Studio controller with the Option B fixture', () => {
-  it('starts from the exact controlled starter with 0/19 occupancy and Rp 3.030', () => {
-    const state = start();
-    expect(state.history.present).toBe(starter);
+  it('starts from the exact controlled starter with no chains and Rp 8.180', () => {
+    const state = createStudioState(context);
+    expect(state.history.present).toBe(context.starter);
     expect(state.activeTab).toBe('base');
     expect(derived(state)).toMatchObject({
-      chainOccupancies: [{ chainInstanceId: chain, occupancyCount: 0, capacity: 19 }],
-      pricing: { ok: true, totalIdr: 3030 },
+      chainOccupancies: [],
+      pricing: { ok: true, totalIdr: 8180 },
     });
   });
 
@@ -73,7 +75,7 @@ describe('Studio controller with the Option B fixture', () => {
     expect(placed.selectedInstanceId).toBe('instance-part-1');
     expect(placed.history.present.attachments.at(-1)).toMatchObject({ parentInstance: bottom, childInstance: 'instance-part-1', rotationOffset: [0, 0, 0, 1] });
     expect(derived(placed).canRemove).toBe(true);
-    expect(derived(select(placed, bottom)).canRemove).toBe(false);
+    expect(derived(select(placed, bottom)).canRemove).toBe(true);
     expect(run(select(placed, bottom), { type: 'REMOVE_LEAF' }).history).toBe(placed.history);
     const removed = run(placed, { type: 'REMOVE_LEAF' });
     expect(removed.history.present).toEqual(starter);
@@ -175,4 +177,46 @@ describe('Studio controller with the Option B fixture', () => {
     expect(dismissed.notice).toBeNull();
     expect(dismissed.history).toBe(state.history);
   });
+});
+
+it.each([
+  ['instance-split-ring', 'left-eye'],
+  ['instance-figure-8', 'outer'],
+  ['instance-connector-top', 'outer-2'],
+  ['instance-connector-charm', 'outer'],
+])('adds a first chain on %s and swaps the selected chain', (instanceId, anchorId) => {
+  let state = createStudioState(context);
+  const detached = state.history.present.attachments.find(edge => edge.parentInstance === instanceId && edge.parentAnchor === anchorId);
+  if (detached) state = run(state, { type: 'REMOVE_COMPONENT', instanceId: detached.childInstance, cascadeSubtree: false });
+  const attached = attach(selectPort(pick(state, 'chain', shortChain), instanceId, anchorId));
+  const id = attached.selectedInstanceId;
+  expect(derived(attached).chainOccupancies).toEqual([expect.objectContaining({
+    chainInstanceId: id, capacity: 4, occupancyCount: 0,
+  })]);
+  const swapped = run(pick(attached, 'chain', plastic), { type: 'SWAP_CHAIN' });
+  expect(derived(swapped).chainOccupancies).toEqual([expect.objectContaining({
+    chainInstanceId: id, capacity: 8, occupancyCount: 0,
+  })]);
+});
+
+it.each(['outer','outer-2'])('keeps the sibling port available through a bridge when %s holds resin', firstPort => {
+  const top = 'instance-connector-top';
+  let state = createStudioState(context);
+  state = run(state,
+    { type: 'REMOVE_COMPONENT', instanceId: 'instance-split-ring', cascadeSubtree: true },
+    { type: 'REMOVE_COMPONENT', instanceId: 'instance-figure-8', cascadeSubtree: false });
+  state = attach(selectPort(pick(state, 'charm', k),top,firstPort));
+  const other = firstPort === 'outer' ? 'outer-2' : 'outer';
+  const hardware = selectPort(pick(state, 'connector', splitRing),top,other);
+  expect(derived(hardware).directAvailable).toBe(true);
+  const resin = selectPort(pick(state, 'charm', 'charm-lichera-letter-f'),top,other);
+  expect(derived(resin)).toMatchObject({ directAvailable: false, resinSiblingBridge: true, bridgeAvailable: { auto: true } });
+  const rejected = attach(resin);
+  expect(rejected.history).toBe(resin.history);
+  expect(rejected.notice?.category).toBe('resin-sibling-bridge');
+  const bridged = attach(resin,true);
+  expect(bridged.history.present.instances).toHaveLength(5);
+  expect(bridged.history.present.attachments).toContainEqual(expect.objectContaining({
+    parentInstance: top, parentAnchor: other, childAnchor: 'inner',
+  }));
 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type * as Three from 'three';
 import type { ValidatedReferenceContext } from '../../../domain/controlledData';
-import { attachComponent } from '../../../domain/semanticCommands';
+import { eyePinFinish } from '../../../scene/sceneView';
 import { createAssetProvider, type AssetLease, type AssetProvider } from '../../../scene/assetProvider';
 import { presentationPoses } from '../../../scene/presentationPoses';
 import { resolveTransforms } from '../../../scene/resolveTransforms';
@@ -126,16 +126,9 @@ export default function GlbStageRenderer({
         scene.add(root);
 
         const { catalog, starter } = context;
-        const sample = attachComponent(starter, catalog, {
-          parentInstanceId: 'instance-connector-bottom',
-          parentAnchorId: 'outer',
-          productId: 'charm-02-crescent-moon-star',
-          createInstanceId: () => 'hero-sample-charm',
-        });
-        if (!sample.ok) throw new Error(sample.reasonCode);
-        const resolved = resolveTransforms(sample.nextState, catalog);
+        const resolved = resolveTransforms(starter, catalog);
         if (!resolved.ok) throw new Error(resolved.diagnostics[0].code);
-        const poses = presentationPoses(sample.nextState, catalog, resolved.byInstanceId);
+        const poses = presentationPoses(starter, catalog, resolved.byInstanceId);
 
         provider = createAssetProvider(catalog, import.meta.env.BASE_URL);
         await provider.preload();
@@ -143,13 +136,14 @@ export default function GlbStageRenderer({
 
         const pivots = new Set<StagePartId>();
         for (const part of STAGE_PARTS) {
+          if (!starter.instances.some(instance => catalog.productById[instance.productId].role === part.id)) continue;
           const group = new THREE.Group();
           partGroups[part.id] = group;
           root.add(group);
           explodeState[part.id] = 0;
           group.userData.exploded = part.exploded;
         }
-        for (const { id, productId, colorId } of sample.nextState.instances) {
+        for (const { id, productId, colorId } of starter.instances) {
           const pose = poses.get(id);
           if (!pose) throw new Error('Missing hero pose for ' + id);
           const role = catalog.productById[productId].role;
@@ -159,7 +153,7 @@ export default function GlbStageRenderer({
             group.userData.assembled = pose.position;
             pivots.add(role);
           }
-          const lease = provider.acquire(productId, colorId);
+          const lease = provider.acquire(productId, colorId, eyePinFinish(starter, id, productId));
           leases.push(lease);
           const instance = new THREE.Group();
           instance.position.fromArray(pose.position).sub(group.position);

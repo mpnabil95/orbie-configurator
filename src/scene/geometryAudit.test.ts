@@ -4,12 +4,13 @@ import { CircleGeometry, Mesh, Matrix4, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { buildCatalogProjection } from '../domain/catalogProjection';
 import { serializeSavedDesignV3Json } from '../domain/savedDesignSerializer';
-import { requiresBridge, requiresLargeBridge } from '../domain/semanticGraph';
+import { isLicheraResin, requiresBridge, requiresLargeBridge, validateSemanticDesign } from '../domain/semanticGraph';
 import { attachComponent, swapBase, swapChain } from '../domain/semanticCommands';
 import type { CommandResult, SemanticDesignState } from '../domain/semanticState';
 import { createAssetProvider } from './assetProvider';
 import { resolveTransforms, type WorldTransform } from './resolveTransforms';
 import { presentationPoses } from './presentationPoses';
+import { chainAssemblyFixture } from '../test/chainAssemblyFixture';
 import { surface, crosses } from './triangleAudit.testSupport';
 
 // Node has no image decoder. Read the embedded PNG header for loader tests.
@@ -49,7 +50,8 @@ it('audits upright charms, side branches, ring interlock and the complete catalo
   const small = 'connector-01-jump-ring-6mm';
   const hub = 'connector-03-split-ring';
   const rings = [large,small];
-  const starter: SemanticDesignState = manifest.initialSavedDesignV3;
+  const gold: SemanticDesignState = manifest.initialSavedDesignV3;
+  const starter = chainAssemblyFixture();
   const variants = catalog.products.filter(p => p.role === 'charm').flatMap(p =>
     p.allowedColors.map(c => ({ productId:p.id, colorId:c.colorId })));
   const leases = catalog.products.flatMap(p => Object.keys(p.variantPaths ?? { [p.defaultColorId]: '' })
@@ -60,8 +62,9 @@ it('audits upright charms, side branches, ring interlock and the complete catalo
     for (const [id,link] of lease.linksById ?? []) linkSurfaces.set(key+'/'+id,surface(link));
   }
   const disks = new Map<string,ReturnType<typeof surface>>();
-  function aperture(key: string) {
-    if (!disks.has(key)) {
+  function aperture(key: string, port?: string) {
+    const diskKey = key + (port === 'outer' && key === 'connector-02-figure-8' ? '/lower' : '');
+    if (!disks.has(diskKey)) {
       const [x,y,r] = ({
         [large]: [0,0,.0408], [small]: [0,0,.0218], [hub]: [0,0,.129],
         'connector-02-figure-8': [0,.052,.017],
@@ -75,12 +78,12 @@ it('audits upright charms, side branches, ring interlock and the complete catalo
         mesh.position.y = -(chain.links.length-1)*chain.pitch/2;
         if (chain.links.length % 2 === 0) mesh.rotation.y = chain.evenLinkYawDegrees*Math.PI/180;
       } else {
-        mesh.position.set(x,y,0);
+        mesh.position.set(x,diskKey.endsWith('/lower') ? -y : y,0);
       }
-      disks.set(key,surface(mesh));
+      disks.set(diskKey,surface(mesh));
       mesh.geometry.dispose();
     }
-    return disks.get(key)!;
+    return disks.get(diskKey)!;
   }
   const failures = new Map<string,number>();
   function check(ok: boolean,label: string) {
@@ -102,7 +105,8 @@ it('audits upright charms, side branches, ring interlock and the complete catalo
       if (catalog.productById[b.key].role === 'charm') {
         const verticalAlignment = up.clone().transformDirection(b.frame).dot(up);
         check(verticalAlignment >= .96, 'upright '+label+' '+b.key);
-        if (label.startsWith('chain-') || label.startsWith('hub charm')) {
+        if (label.startsWith('chain-') || label.startsWith('hub charm') ||
+            label.startsWith('dual ') || label.startsWith('bridge resin ')) {
           check(verticalAlignment >= Math.cos(12*Math.PI/180)-1e-9, 'charm tilt '+label+' '+b.key);
         }
         check(front.clone().transformDirection(b.frame).dot(front) >= .80, 'front '+label+' '+b.key);
@@ -115,19 +119,22 @@ it('audits upright charms, side branches, ring interlock and the complete catalo
       const inverse = b.frame.clone().invert();
       for (const a of pieces.slice(0,index)) {
         const relative = inverse.clone().multiply(a.frame);
-        const name = label+' '+a.key+' / '+b.key;
+        const name = label+' '+a.key+'('+a.id+') / '+b.key+'('+b.id+')';
         check(!crosses(b.mesh,a.mesh,relative),'cross '+name);
         const edge = state.attachments.find(e => e.childInstance === b.id && e.parentInstance === a.id);
         if (!edge) continue;
         if (b.key.startsWith('chain-')) {
           const first = catalog.productById[b.key].chainLinks!.links[0].id;
-          check(crosses(aperture(a.key),linkSurfaces.get(b.key+'/'+first)!,relative.invert()),'gap '+name);
+          check(crosses(aperture(a.key,edge.parentAnchor),linkSurfaces.get(b.key+'/'+first)!,relative.invert()),'gap '+name);
         } else {
           const links = catalog.productById[a.key].chainLinks?.links;
           const link = edge.parentAnchor === 'bottom-end' ? links?.at(-1)
             : links?.find(l => l.slotAnchorIds.includes(edge.parentAnchor));
           const parent = link ? linkSurfaces.get(a.key+'/'+link.id)! : a.mesh;
           check(crosses(aperture(b.key),parent,relative),'gap '+name);
+          if (a.key === large && state.attachments.filter(link => link.parentInstance === a.id).length === 2) {
+            check(crosses(aperture(a.key),b.mesh,relative.clone().invert()),'gap reciprocal '+name);
+          }
         }
       }
     }
@@ -139,9 +146,71 @@ it('audits upright charms, side branches, ring interlock and the complete catalo
       bridgeWithConnector:!!bridgeProductId,bridgeProductId,createInstanceId: ids => 'p'+ids.length}));
   }
   try {
+    audit(gold, 'gold starter');
+    const mirror = { ...gold, attachments: gold.attachments.map(edge => edge.parentInstance === 'instance-connector-top'
+      ? { ...edge, parentAnchor: edge.parentAnchor === 'outer' ? 'outer-2' : 'outer' } : edge) };
+    audit(mirror, 'gold mirrored');
+    expect([...display(gold)]).toEqual([...display({...gold, attachments:[...gold.attachments].reverse()})]);
     const root = {...starter,instances:starter.instances.slice(0,1),attachments:[]};
     const lobster = next(swapBase(root,catalog,{targetProductId:'base-04-lobster-clasp'}));
     const first = append(lobster,large,'lower-eye');
+    const children = [...catalog.products.filter(product => product.role === 'chain' || product.role === 'connector')
+      .map(({ id: productId, defaultColorId: colorId }) => ({ productId, colorId })), ...variants];
+    let rejectedDirectResinPairs = 0;
+    for (const left of children) for (const right of children) {
+      const primary = append(first,left.productId,'outer','p1',left.colorId);
+      if (isLicheraResin(left.productId) && isLicheraResin(right.productId)) {
+        const request = { ...right, parentInstanceId: 'p1', parentAnchorId: 'outer-2',
+          createInstanceId: (ids: readonly string[]) => 'p' + ids.length };
+        expect(attachComponent(primary,catalog,request)).toMatchObject({ ok: false, reasonCode: 'WP2-RULE-NOT-ALLOWED' });
+        const invalid = { ...primary,
+          instances: [...primary.instances, { id: 'second-resin', ...right }],
+          attachments: [...primary.attachments, { parentInstance: 'p1', parentAnchor: 'outer-2',
+            childInstance: 'second-resin', childAnchor: 'top-bail', rotationOffset: [0,0,0,1] }],
+        };
+        expect(validateSemanticDesign(invalid,catalog)).toMatchObject({ ok: false,
+          errors: [{ code: 'WP2-RULE-NOT-ALLOWED' }, { code: 'WP2-RULE-NOT-ALLOWED' }] });
+        rejectedDirectResinPairs++;
+        const auto = next(attachComponent(primary,catalog,{ ...request, bridgeWithConnector: true }));
+        expect(auto.instances.at(-2)?.productId).toBe(small);
+        audit(auto, `bridge resin auto ${left.colorId} + ${right.colorId}`, 2);
+        const secondary = append(first,left.productId,'outer-2','p1',left.colorId);
+        for (const size of rings) for (const port of ['outer','outer-2']) {
+          const occupied = port === 'outer' ? secondary : primary;
+          audit(append(occupied,right.productId,port,'p1',right.colorId,size),
+            `bridge resin ${size} ${port} ${left.colorId} + ${right.colorId}`, 2);
+        }
+        continue;
+      }
+      const dual = append(primary,right.productId,'outer-2','p1',right.colorId);
+      audit(dual, `dual ${left.productId}:${left.colorId} + ${right.productId}:${right.colorId}`, 2);
+    }
+    expect(rejectedDirectResinPairs).toBe(16);
+    const singleLeft = append(first,hub,'outer','p1');
+    const singleRight = append(first,hub,'outer-2','p1');
+    expect([...audit(singleLeft,'single primary')]).toEqual([...audit(singleRight,'single secondary')]);
+    const withoutFigure = { ...gold,
+      instances: gold.instances.filter(instance => instance.id !== 'instance-figure-8'),
+      attachments: gold.attachments.filter(edge => edge.childInstance !== 'instance-figure-8') };
+    const recentred = audit(withoutFigure,'recentered');
+    const switched = { ...withoutFigure, attachments: withoutFigure.attachments.map(edge =>
+      edge.parentInstance === 'instance-connector-top' ? { ...edge, parentAnchor: 'outer-2' } : edge) };
+    expect([...recentred]).toEqual([...audit(switched,'recentered secondary')]);
+    for (const leftPort of ['left-eye','right-eye']) {
+      const host = append(gold,large,leftPort,'instance-split-ring');
+      const hostId = host.instances.at(-1)!.id;
+      const left = append(host,small,'outer',hostId);
+      audit(append(left,small,'outer-2',hostId),'side dual '+leftPort);
+    }
+    const short = 'chain-01-metal-extender-4link';
+    const branchedChains = append(append(gold,short,'right-eye','instance-split-ring'),short,'outer','instance-figure-8');
+    audit(branchedChains,'gold chains');
+    const chainProducts = catalog.products.filter(product => product.chainLinks);
+    for (const splitChain of chainProducts) for (const figureChain of chainProducts) {
+      const splitSwap = next(swapChain(branchedChains,catalog,{ instanceId: 'p6', targetProductId: splitChain.id }));
+      const both = next(swapChain(splitSwap,catalog,{ instanceId: 'p7', targetProductId: figureChain.id }));
+      audit(both, `gold chains ${splitChain.id} + ${figureChain.id}`);
+    }
     const figure = append(first,'connector-02-figure-8');
     const split = append(figure,hub);
     for (const v of variants.filter(v => v.productId.startsWith('charm-lichera'))) {
@@ -273,9 +342,9 @@ it('audits upright charms, side branches, ring interlock and the complete catalo
       const key = check + ' ' + family;
       counts[key] = (counts[key] ?? 0) + count;
     }
-    const examples = [...failures].slice(0,12).map(([joint,count])=>joint+' ('+count+')').join('\n');
+    const examples = [...failures].slice(0,100).map(([joint,count])=>joint+' ('+count+')').join('\n');
     expect(failures.size,JSON.stringify(counts)+'\n'+examples).toBe(0);
-    console.info('Mesh audit', { assemblies, rejected, hubBridges, largeSides, smallSides, directDenied, smallDenied,
+    console.info('Mesh audit', { rejectedDirectResinPairs, assemblies, rejected, hubBridges, largeSides, smallSides, directDenied, smallDenied,
       crossings: 0, orientationFailures: 0, apertureMisses: 0, branchCrossings: 0 });
   } finally {
     leases.forEach(({lease}) => lease.release());

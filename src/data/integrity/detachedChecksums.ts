@@ -30,6 +30,11 @@ export interface DetachedChecksums {
   readonly files: readonly DetachedFileEntry[];
 }
 
+const jsonPins = {
+  manifest: '2e752889d4cf84817d8768bf1673907dc7f491c9d276ac2f33fcd5eebcf009fe',
+  'starter-v3': '6b4d026f56a717b2bb40d4c69c374c5691467aa5f33fd02dba2f3f2c1a65acbe',
+} as const;
+
 const SHA256_HEX_RE = /^[0-9a-f]{64}$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -58,9 +63,9 @@ export function validateDetachedChecksums(raw: unknown): Diagnostic[] {
     ['schema', 'orbie-detached-checksums-wp1-v1'],
     ['decisionId', 'ASSET-STAGE-01'],
     ['catalogId', 'real-assets-v1'],
-    ['catalogVersion', '1.3.0'],
+    ['catalogVersion', '1.4.0'],
     ['starterId', 'bag-charm-real-asset-starter'],
-    ['fixtureVersion', '2.3.0'],
+    ['fixtureVersion', '2.4.0'],
     ['designSchemaVersion', 3],
     ['status', 'REVIEW_ONLY_WP1_STAGING'],
     ['totalStagedFiles', 19],
@@ -97,6 +102,9 @@ export function validateDetachedChecksums(raw: unknown): Diagnostic[] {
     }
     if (typeof entry.bytes !== 'number' || !Number.isInteger(entry.bytes) || entry.bytes <= 0) {
       errors.push(diag(`${p}.bytes`, `bytes must be a positive integer at ${p}`));
+    }
+    if ((entry.role === 'manifest' || entry.role === 'starter-v3') && entry.sha256 !== jsonPins[entry.role]) {
+      errors.push({ code: 'WP1-INTEGRITY-MISMATCH', stage: 'INTEGRITY', path: p, message: 'Controlled JSON pin mismatch' });
     }
     const prefix = 'src/data/fixtures/real-assets-v1/';
     const target = entry.repoTargetPath;

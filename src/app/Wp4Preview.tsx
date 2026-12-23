@@ -1,11 +1,13 @@
 import { commitDesign, createDesignHistory, historyShortcut, reconcileSelection, redoDesign, undoDesign } from './designHistory';
-import { canBeBase, LARGE_RING, SMALL_RING } from '../domain/semanticGraph';
+import { canBeBase, LARGE_RING, requiresResinSiblingBridge, SMALL_RING } from '../domain/semanticGraph';
 import { useEffect, useRef, useState } from 'react';
 import type { ValidatedReferenceContext } from '../domain/controlledData';
 import type { CommandResult } from '../domain/semanticState';
 import { attachComponent, removeComponent, setInstanceColor, swapBase, swapChain } from '../domain/semanticCommands';
 import { listAvailableAnchors } from '../domain/occupancy';
 import { calculateSimulatedPricing } from '../domain/simulatedPricing';
+import id from '../ui/i18n/id';
+import en from '../ui/i18n/en';
 import { previewBackgrounds, SceneAdapter, type SceneAdapterHandle } from '../scene/SceneAdapter';
 
 export default function Wp4Preview({ context }: { context: ValidatedReferenceContext }) {
@@ -15,7 +17,7 @@ export default function Wp4Preview({ context }: { context: ValidatedReferenceCon
   const [background, setBackground] = useState<keyof typeof previewBackgrounds>('Dark');
   const [pan, setPan] = useState(false);
   const [allDots, setAllDots] = useState(false);
-  const [selected, select] = useState<string | null>(null);
+  const [selected, select] = useState<string | null>('instance-base');
   const [port, setPort] = useState<{ instanceId: string; anchorId: string } | null>(null);
   const [targetId, target] = useState<string>(LARGE_RING);
   const [bridge, setBridge] = useState('');
@@ -32,8 +34,11 @@ export default function Wp4Preview({ context }: { context: ValidatedReferenceCon
   const selectedBridge = allowsBridge(bridge) ? bridge : '';
   const visible = ports.filter(p =>
     (p.canAttachDirectly || canBridge) &&
-    (allDots || p.instanceId === (selected ?? 'instance-chain')));
+    (allDots || p.instanceId === (selected ?? 'instance-base')));
   const active = visible.find(p => p.instanceId === port?.instanceId && p.anchorId === port.anchorId);
+  const host = design.instances.find(instance => instance.id === active?.instanceId);
+  const resinSiblingBridge = active && host &&
+    requiresResinSiblingBridge(design,host.id,host.productId,active.anchorId,targetId);
   const pricing = calculateSimulatedPricing(design, catalog);
   const [message, report] = useState('');
   const [png, setPng] = useState<string | null>(null);
@@ -116,6 +121,7 @@ export default function Wp4Preview({ context }: { context: ValidatedReferenceCon
       <button disabled={!active?.canAttachDirectly} onClick={() => attach(false)}>Attach</button>
       {canBridge &&
         <button disabled={!active?.canAutoBridge} onClick={() => attach(true)}>Attach with Jump Ring</button>}
+      {resinSiblingBridge && <p role="status" lang={english ? 'en' : 'id'}>{(english ? en : id).studio.preview.resinSiblingBridge}</p>}
     </div>
     <div style={{ height: '60vh', marginBlock: 12, background: previewBackgrounds[background], borderRadius: 12 }}>
       <SceneAdapter ref={view} catalog={catalog} designState={design} background={background}
@@ -159,8 +165,10 @@ export default function Wp4Preview({ context }: { context: ValidatedReferenceCon
     {product?.variantPaths && <p lang={english ? 'en' : 'id'}>
       {english ? 'If you place an order, you can request a different resin color in the order notes.'
         : 'Jika Anda memesan, tuliskan permintaan warna resin lain di catatan pesanan.'}
-      <button onClick={() => setEnglish(!english)}>{english ? 'Bahasa Indonesia' : 'English'}</button>
     </p>}
+    {(product?.variantPaths || resinSiblingBridge) && <button type="button" onClick={() => setEnglish(!english)}>
+      {english ? 'Bahasa Indonesia' : 'English'}
+    </button>}
     <p role="status">{message}</p>
     {png && <img alt="Captured viewport" src={png} style={{ maxWidth: 300 }} />}
   </main>;

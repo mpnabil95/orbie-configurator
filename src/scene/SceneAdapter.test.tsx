@@ -1,3 +1,4 @@
+import { chainAssemblyFixture } from '../test/chainAssemblyFixture';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
@@ -10,11 +11,13 @@ import { buildValidatedContext } from '../domain/catalogProjection';
 import { addDecorativeCharm, removeDecorativeCharm, setInstanceColor, swapBase, swapChain } from '../domain/semanticCommands';
 import type { CommandResult, SemanticDesignState } from '../domain/semanticState';
 import { serializeSavedDesignV3Json } from '../domain/savedDesignSerializer';
-import { applyPreviewBackground, previewBackgrounds, resetCamera, configureControls, SceneAdapter, sceneHandle, type SceneAdapterHandle } from './SceneAdapter';
+import { applyPreviewBackground, previewBackgrounds, resetCamera, configureControls, captureScenePreview, SceneAdapter, sceneHandle, type SceneAdapterHandle } from './SceneAdapter';
 import { resolveTransforms } from './resolveTransforms';
 import { assemblyBounds, captureFrame, createAssembly, frameAssembly, pickAnchor, pickInstance } from './sceneView';
 
-const { catalog, starter } = buildValidatedContext(
+const starter = chainAssemblyFixture();
+
+const { catalog } = buildValidatedContext(
   JSON.parse(readFileSync('src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json','utf8')),
   { verifiedFiles: 19, totalBytes: 3814171 },
 );
@@ -77,7 +80,7 @@ it('WP4-SC-05 excludes proxy and helpers, resets orbit/zoom and keeps all seven 
   const helper = new Mesh(new BoxGeometry(100,100,100));
   helper.userData.isHighlight = true;
   root.add(helper);
-  expect(assemblyBounds(root).getSize(new Vector3()).x).toBeCloseTo(.01);
+  expect(assemblyBounds(root).getSize(new Vector3()).x).toBeCloseTo(.022352464567630355, 8);
   const camera = new PerspectiveCamera(35,1.5,.001,100);
   const canvas = Object.assign(new EventTarget(), {
     ownerDocument: new EventTarget(), style: {}, clientWidth: 600, clientHeight: 400,
@@ -227,7 +230,7 @@ it('picks snap-dots separately and restores helper visibility after capture, fai
   const hits = new Raycaster(new Vector3(0,0,6),new Vector3(0,0,-1)).intersectObject(dot);
   expect(pickAnchor(hits)).toEqual({ instanceId: 'instance-chain', anchorId: 'link-01' });
   expect(pickInstance(hits)).toBeUndefined();
-  expect(assemblyBounds(root).getSize(new Vector3()).x).toBeCloseTo(.01);
+  expect(assemblyBounds(root).getSize(new Vector3()).x).toBeCloseTo(.022352464567630355, 8);
   const scene = new Scene();
   scene.add(root);
   const visibility: boolean[][] = [];
@@ -252,4 +255,50 @@ it('picks snap-dots separately and restores helper visibility after capture, fai
   model.dispose();
   dot.geometry.dispose();
   (dot.material as Material).dispose();
+});
+
+it('captures the Reset View from a detached camera and preserves the live view on success and failure', () => {
+  const scene = new Scene();
+  const group = new Group();
+  scene.add(group);
+  group.add(new Mesh(new BoxGeometry(1, 2, 1)));
+  const camera = new PerspectiveCamera(35, 1.6, .001, 100);
+  camera.position.set(-2, 3, 4);
+  const controls = new OrbitControls(camera);
+  controls.target.set(.1, .2, .3);
+  controls.enableDamping = true;
+  controls.update();
+  camera.updateMatrixWorld();
+  const oldPosition = camera.position.clone();
+  const oldQuaternion = camera.quaternion.clone();
+  const oldMatrix = camera.matrixWorld.clone();
+  const oldProjection = camera.projectionMatrix.clone();
+  const oldTarget = controls.target.clone();
+  const expectedCamera = camera.clone();
+  const expectedControls = new OrbitControls(expectedCamera);
+  frameAssembly(group, expectedCamera, expectedControls);
+  const invalidate = vi.fn();
+  const render = vi.fn();
+  const read = vi.fn(() => 'data:image/png;base64,test');
+  const renderer = {
+    render, getContext: () => ({ isContextLost: () => false }),
+    domElement: { width: 800, height: 500, toDataURL: read },
+  } as unknown as WebGLRenderer;
+  expect(captureScenePreview(renderer, scene, group, camera, controls, invalidate, { useDefaultView: true }))
+    .toBe('data:image/png;base64,test');
+  const captureCamera = render.mock.calls[0][1] as PerspectiveCamera;
+  expect(captureCamera).not.toBe(camera);
+  expect(captureCamera.position.distanceTo(expectedCamera.position)).toBeLessThan(1e-9);
+  expect(captureCamera.quaternion.angleTo(expectedCamera.quaternion)).toBeLessThan(1e-7);
+  read.mockImplementationOnce(() => { throw Error('thumbnail failed'); });
+  expect(captureScenePreview(renderer, scene, group, camera, controls, invalidate, { useDefaultView: true })).toBeNull();
+  expect(camera.position).toEqual(oldPosition);
+  expect(camera.quaternion.toArray()).toEqual(oldQuaternion.toArray());
+  expect(camera.matrixWorld).toEqual(oldMatrix);
+  expect(camera.projectionMatrix).toEqual(oldProjection);
+  expect(controls.target).toEqual(oldTarget);
+  expect(controls.enableDamping).toBe(true);
+  expect(invalidate).toHaveBeenCalledTimes(2);
+  captureScenePreview(renderer, scene, group, camera, controls, invalidate);
+  expect(render).toHaveBeenLastCalledWith(scene, camera);
 });

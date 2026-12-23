@@ -3,7 +3,7 @@
  * Slot capacity and order come only from the active chain product anchors.
  */
 import { deepFreeze } from './catalogProjection';
-import { allowedPair, inputAnchor, outputAnchor, treeDepths, validateSemanticDesign, requiresBridge, requiresLargeBridge, SMALL_RING, permitsChild, bridgeFor, MAX_DEPTH, MAX_INSTANCES } from './semanticGraph';
+import { allowedPair, inputAnchor, outputAnchor, treeDepths, validateSemanticDesign, requiresBridge, requiresLargeBridge, requiresResinSiblingBridge, SMALL_RING, permitsChild, bridgeFor, MAX_DEPTH, MAX_INSTANCES } from './semanticGraph';
 import type { CatalogProjection, Product } from './controlledData';
 import {
   commandFailure,
@@ -35,16 +35,22 @@ function findProduct(catalog: CatalogProjection, productId: string): Product | u
   return catalog.products.find((product) => product.id === productId);
 }
 
+export function firstChainId(state: SemanticDesignState, catalog: CatalogProjection): string | undefined {
+  return state.instances.find(instance => catalog.productById[instance.productId]?.role === 'chain')?.id;
+}
+
 export function evaluateChainOccupancy(state: SemanticDesignState, catalog: CatalogProjection,
-  chainInstanceId = catalog.decorativePlacementPolicy.targetInstanceId): OccupancyResult {
+  chainInstanceId = firstChainId(state, catalog)): OccupancyResult {
   const chainInstance = state.instances.find((instance) => instance.id === chainInstanceId);
-  if (!chainInstance) {
+  if (!chainInstance || chainInstanceId === undefined) {
     return commandFailure('WP2-INSTANCE-NOT-FOUND', `Missing active chain instance ${chainInstanceId}`);
   }
   const chainProduct = findProduct(catalog, chainInstance.productId);
   if (!chainProduct) {
     return commandFailure('WP2-PRODUCT-NOT-FOUND', `Unknown active chain product ${chainInstance.productId}`);
   }
+
+  if (chainProduct.role !== 'chain') return commandFailure('WP2-INVALID-PRODUCT-ROLE', chainInstanceId);
 
   const slotAnchorIds = chainProduct.anchors
     .filter((anchor) => anchor.anchorRole === 'decorative-slot')
@@ -109,7 +115,8 @@ export function listAvailableAnchors(state: SemanticDesignState, catalog: Catalo
         const undersized = product.id === SMALL_RING && grandparent && incoming &&
           requiresLargeBridge(grandparent.productId,incoming.parentAnchor,target.id,filterColorId ?? target.defaultColorId);
         return input && !undersized && permitsChild(product,target.id) &&
-          !requiresBridge(product,anchor,target) && allowedPair(catalog, anchor, input);
+          !requiresBridge(product,anchor,target) &&
+          !requiresResinSiblingBridge(state,instanceId,product.id,anchor.id,target.id) && allowedPair(catalog, anchor, input);
       });
       const canAutoBridge = slots >= 2 && targets.some(target => {
         const largeRequired = requiresLargeBridge(product.id,anchor.id,target.id,filterColorId ?? target.defaultColorId);

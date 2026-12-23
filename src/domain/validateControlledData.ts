@@ -449,7 +449,8 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
           product.role !== product.id.split('-')[0]) {
         errors.push(diag('WP1-SCHEMA-INVALID','SCHEMA',product.id,'Invalid role or hub ports'));
       }
-      const ports = split ? ['inner','lower-eye','left-eye','right-eye'] : ['inner','outer'];
+      const ports = split ? ['inner','lower-eye','left-eye','right-eye'] :
+        product.id === 'connector-01-jump-ring-10mm' ? ['inner','outer','outer-2'] : ['inner','outer'];
       if (product.role === 'base' || product.role === 'connector') {
         const ids = product.role === 'base' ? ['lower-eye'] : ports;
         if (!deepEqual(product.anchors.map(a => a.id),ids) ||
@@ -491,15 +492,15 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
       errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 17 unique colorIds, got ${uniqueColors.size}`));
     }
     const totalAnchors = products.reduce((n, p) => n + (Array.isArray(p.anchors) ? p.anchors.length : 0), 0);
-    if (totalAnchors !== 73) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 73 anchor declarations, got ${totalAnchors}`));
+    if (totalAnchors !== 74) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 74 anchor declarations, got ${totalAnchors}`));
     }
     const structural = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'structural')).length;
     const decoSlots = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'decorative-slot')).length;
     const decorative = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'decorative')).length;
-    if (structural !== 22 || decoSlots !== 45 || decorative !== 6) {
+    if (structural !== 23 || decoSlots !== 45 || decorative !== 6) {
       errors.push(
-        diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 22 structural + 45 decorative-slot + 6 decorative anchors, got ${structural}/${decoSlots}/${decorative}`),
+        diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 23 structural + 45 decorative-slot + 6 decorative anchors, got ${structural}/${decoSlots}/${decorative}`),
       );
     }
   }
@@ -514,7 +515,7 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
     if (integrity.manifestSha256 !== PENDING_PLACEHOLDER) {
       errors.push(diag('WP1-INTEGRITY-PLACEHOLDER', 'INTEGRITY', 'assetIntegrity.manifestSha256', 'manifestSha256 must be the pending placeholder (detached inventory is authoritative)'));
     }
-    if (integrity.starterPayloadSha256 !== '0c20fec4a05e80364d71be0859e8000c1d1b25c9f566bd8f5f2b07e9b60d5b42') {
+    if (integrity.starterPayloadSha256 !== '6b4d026f56a717b2bb40d4c69c374c5691467aa5f33fd02dba2f3f2c1a65acbe') {
       errors.push(diag('WP1-INTEGRITY-MISMATCH', 'INTEGRITY', 'assetIntegrity.starterPayloadSha256', 'starterPayloadSha256 does not equal the detached starter hash'));
     }
     if (Array.isArray(integrity.glbFiles)) {
@@ -584,15 +585,13 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
   if (isRecord(policy)) {
     exactKeys(
       policy,
-      ['targetInstanceId', 'slotCapacitySource', 'decorativeProductIds', 'decorativeSideAnchorId', 'connectorRuleId', 'selectionPolicy', 'maxActiveDecorativeAttachmentsPerAnchor', 'defaultAttachmentRotationOffset', 'physicalCapacityClaim'],
+      ['slotCapacitySource', 'decorativeProductIds', 'decorativeSideAnchorId', 'connectorRuleId', 'selectionPolicy', 'maxActiveDecorativeAttachmentsPerAnchor', 'defaultAttachmentRotationOffset', 'physicalCapacityClaim'],
       [],
       'digitalDecorativePlacementPolicy',
       errors,
       'WP1-SCHEMA-INVALID',
     );
-    if (policy.targetInstanceId !== 'instance-chain') {
-      errors.push(diag('WP1-CROSSREF-POLICY', 'CROSSREF', 'digitalDecorativePlacementPolicy.targetInstanceId', 'targetInstanceId must be instance-chain'));
-    }
+
     if (policy.slotCapacitySource !== 'active-chain-manifest-anchors') {
       errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'digitalDecorativePlacementPolicy.slotCapacitySource', 'slotCapacitySource must be active-chain-manifest-anchors'));
     }
@@ -633,8 +632,8 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
   const counts = manifestRaw.expectedInitialCounts;
   if (isRecord(counts)) {
     exactKeys(counts, ['structuralInstances', 'structuralAttachments', 'decorativeInstances', 'totalCatalogProducts'], [], 'expectedInitialCounts', errors, 'WP1-SCHEMA-INVALID');
-    if (counts.structuralInstances !== 4 || counts.structuralAttachments !== 3 || counts.decorativeInstances !== 0 || counts.totalCatalogProducts !== 18) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'expectedInitialCounts', 'expectedInitialCounts must be 4/3/0/18'));
+    if (counts.structuralInstances !== 5 || counts.structuralAttachments !== 4 || counts.decorativeInstances !== 1 || counts.totalCatalogProducts !== 18) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'expectedInitialCounts', 'expectedInitialCounts must be 5/4/1/18'));
     }
   } else {
     errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'expectedInitialCounts', 'expectedInitialCounts must be an object'));
@@ -663,15 +662,17 @@ function validateStarterComposition(
   const byId = new Map(products.map((p) => [p.id, p]));
   const instancesById = new Map<string, SavedDesignV3['instances'][number]>();
 
-  // 4/3/0 composition with exact structural IDs/roles
-  if (starter.instances.length !== 4) {
-    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'starter.instances', `Expected exactly 4 structural instances, got ${starter.instances.length}`));
+  // Exact controlled starter IDs, roles, and finishes.
+  if (starter.instances.length !== 6) {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'starter.instances', `Expected exactly 6 instances, got ${starter.instances.length}`));
   }
   const expectedInstances = [
-    ['instance-base', 'base', 'base-03-heart-carabiner', 'hitam'],
-    ['instance-connector-top', 'connector', 'connector-01-jump-ring-10mm', 'silver'],
-    ['instance-chain', 'chain', 'chain-01-metal-extender-70mm', 'silver'],
-    ['instance-connector-bottom', 'connector', 'connector-01-jump-ring-6mm', 'silver'],
+    ['instance-base', 'base', 'base-04-lobster-clasp', 'gold'],
+    ['instance-connector-top', 'connector', 'connector-01-jump-ring-10mm', 'gold'],
+    ['instance-split-ring', 'connector', 'connector-03-split-ring', 'gold'],
+    ['instance-figure-8', 'connector', 'connector-02-figure-8', 'gold'],
+    ['instance-connector-charm', 'connector', 'connector-01-jump-ring-6mm', 'gold'],
+    ['instance-charm-starter', 'charm', 'charm-lichera-letter-f', 'lichera-dark-galaxy'],
   ] as const;
   for (const [index, [instanceId, role, productId, colorId]] of expectedInstances.entries()) {
     const inst = starter.instances.find((i) => i.id === instanceId);
@@ -698,22 +699,24 @@ function validateStarterComposition(
   for (const inst of starter.instances) {
     if (instancesById.has(inst.id) === false && expectedInstances.some(([id]) => id === inst.id) === false) {
       // decorative or unknown instance in the controlled starter
-      errors.push(diag('WP1-CROSSREF-STARTER', 'CROSSREF', 'starter.instances', `Unexpected instance "${inst.id}" (starter must contain 0 decorative instances)`));
+      errors.push(diag('WP1-CROSSREF-STARTER', 'CROSSREF', 'starter.instances', `Unexpected instance "${inst.id}"`));
     }
   }
   if (new Set(starter.instances.map((i) => i.id)).size !== starter.instances.length) {
     errors.push(diag('WP1-CROSSREF-DUPLICATE', 'CROSSREF', 'starter.instances', 'Duplicate instance id in starter'));
   }
 
-  if (starter.attachments.length !== 3) {
-    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'starter.attachments', `Expected exactly 3 structural attachments, got ${starter.attachments.length}`));
+  if (starter.attachments.length !== 5) {
+    errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'starter.attachments', `Expected exactly 5 attachments, got ${starter.attachments.length}`));
   }
   const expectedLinks: ReadonlyArray<
     readonly [string, string, string, string]
   > = [
     ['instance-base', 'lower-eye', 'instance-connector-top', 'inner'],
-    ['instance-connector-top', 'outer', 'instance-chain', 'top-end'],
-    ['instance-chain', 'bottom-end', 'instance-connector-bottom', 'inner'],
+    ['instance-connector-top', 'outer', 'instance-split-ring', 'inner'],
+    ['instance-connector-top', 'outer-2', 'instance-figure-8', 'inner'],
+    ['instance-split-ring', 'lower-eye', 'instance-connector-charm', 'inner'],
+    ['instance-connector-charm', 'outer', 'instance-charm-starter', 'top-bail'],
   ];
   for (const [parentInstance, parentAnchor, childInstance, childAnchor] of expectedLinks) {
     const att = starter.attachments.find(
@@ -740,10 +743,11 @@ function validateStarterComposition(
       errors.push(diag('WP1-CROSSREF-ANCHOR', 'CROSSREF', 'starter.attachments', `Unknown anchor ${childInstance}/${childAnchor}`));
       continue;
     }
-    const rule = ruleById.get('RING_TO_RING');
+    const ruleId = childAnchorObj.connectorType === 'bail' ? 'RING_TO_BAIL' : 'RING_TO_RING';
+    const rule = ruleById.get(ruleId);
     if (!rule || rule.parentConnectorType !== parentAnchorObj.connectorType || rule.childConnectorType !== childAnchorObj.connectorType) {
       errors.push(
-        diag('WP1-CROSSREF-RULE', 'CROSSREF', 'starter.attachments', `No RING_TO_RING rule permits ${parentAnchorObj.connectorType} -> ${childAnchorObj.connectorType}`),
+        diag('WP1-CROSSREF-RULE', 'CROSSREF', 'starter.attachments', `No ${ruleId} rule permits ${parentAnchorObj.connectorType} -> ${childAnchorObj.connectorType}`),
       );
     }
   }

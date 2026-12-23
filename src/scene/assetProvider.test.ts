@@ -1,3 +1,4 @@
+import { chainAssemblyFixture } from '../test/chainAssemblyFixture';
 import { readFileSync } from 'node:fs';
 import { beforeAll, afterAll, expect, it, vi } from 'vitest';
 import { Box3, Group, Mesh, type BufferGeometry, type MeshStandardMaterial, SRGBColorSpace, type Material, Object3D, Vector3 } from 'three';
@@ -44,7 +45,7 @@ it('WP4-SC-01/02 parses 17 real GLBs once, preserves pivots and applies approved
   const pending = provider.preload();
   expect(provider.preload()).toBe(pending);
   const issues = await pending;
-  expect(issues).toHaveLength(74);
+  expect(issues).toHaveLength(75);
   expect(issues.every(i => i.code === 'OPTIONAL_NODE_MISSING')).toBe(true);
   expect(load.mock.calls.map(args => args[0])).toEqual([...new Set(catalog.products.flatMap(p => Object.values(p.variantPaths ?? [p.glbPath])).map(path => '/test/' + path))]);
   for (const p of catalog.products) {
@@ -89,6 +90,7 @@ it('WP4-SC-02 compares available optional nodes in normalized space', async () =
   const issues = await provider.preload();
   expect(issues.filter(i => i.productId === catalog.products[3].id)).toEqual([
     { productId: catalog.products[3].id, anchorId:'outer', code:'OPTIONAL_NODE_MISMATCH' },
+    { productId: catalog.products[3].id, anchorId:'outer-2', code:'OPTIONAL_NODE_MISMATCH' },
   ]);
   provider.dispose();
 });
@@ -188,7 +190,7 @@ it('refreshes pin finish on parent edits and restore, outlining only shells and 
   await provider.preload();
   const root = new Group();
   const assembly = createAssembly(root,provider);
-  const initial = JSON.parse(readFileSync('src/data/fixtures/real-assets-v1/real-assets-v1_starter_v3.json','utf8'));
+  const initial = chainAssemblyFixture();
   function show(state: SemanticDesignState) {
     const frames = resolveTransforms(state,catalog);
     if (!frames.ok) throw Error('Invalid assembly');

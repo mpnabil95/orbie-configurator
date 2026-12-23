@@ -1,3 +1,4 @@
+import { chainAssemblyFixture } from '../test/chainAssemblyFixture';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -73,7 +74,7 @@ const manifest = readJson('src/data/fixtures/real-assets-v1/real-assets-v1_manif
 const catalog = buildCatalogProjection(manifest);
 
 const starterState = (): MutableState =>
-  readJson('src/data/fixtures/real-assets-v1/real-assets-v1_starter_v3.json') as MutableState;
+  chainAssemblyFixture() as MutableState;
 
 const asDesign = (state: MutableState): SemanticDesignState => state as unknown as SemanticDesignState;
 
@@ -426,4 +427,16 @@ describe('WP3-SD-14 exact field allowlist', () => {
       'instance-base/lower-eye',
     ]);
   });
+});
+
+it('round-trips the controlled Gold starter and preserves both 10 mm output IDs', () => {
+  const starter = manifest.initialSavedDesignV3;
+  const result = serializeSavedDesignV3(starter, catalog);
+  expect(result.ok).toBe(true);
+  if (!result.ok) throw Error(result.message);
+  expect(result.design).toEqual(starter);
+  expect(result.design.instances).toHaveLength(6);
+  expect(result.design.attachments).toHaveLength(5);
+  expect(result.design.attachments.filter(edge => edge.parentInstance === 'instance-connector-top')
+    .map(edge => edge.parentAnchor)).toEqual(['outer','outer-2']);
 });

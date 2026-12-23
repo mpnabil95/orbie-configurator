@@ -26,13 +26,13 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(html).toContain('ORBIÉ');
     expect(html).toContain('Interactive 3D Studio');
     expect(html).toContain('MVP-D06');
-    expect(html).toContain('Base Carabiner Hati');
-    expect(html).toContain('Rp 3.030');
+    expect(html).toContain('Lobster Clasp');
+    expect(html).toContain('Rp 8.180');
     expect(html).toContain('Rincian harga');
-    expect(html).toContain('SIMULASI HARGA IDR • KATALOG V1.3');
-    expect(html.match(/data-starter-row=/g)).toHaveLength(4);
-    expect(html.match(/data-starter-ring-included=/g)).toHaveLength(2);
-    expect(html).toContain('0/19 slot digital');
+    expect(html).toContain('SIMULASI HARGA IDR • KATALOG V1.4');
+    expect(html.match(/data-starter-row=/g)).toHaveLength(6);
+    expect(html.match(/data-starter-ring-included=/g)).toHaveLength(4);
+    expect(html).toContain('0/0 slot digital');
     expect(html).toContain('image/cta-charm-left.webp');
     expect(html).toContain('image/cta-charm-right.webp');
     expect(html).toContain('TOTAL SIMULASI STARTER');
@@ -51,16 +51,14 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(showcaseHtml).toContain('Termasuk dalam starter');
     expect(showcaseHtml).not.toContain('data-non-selectable="true"');
     expect(showcaseHtml).toContain('01–04 / 18');
-    expect(showcaseHtml).toContain('18 Komponen Nyata • Katalog v1.3');
-    expect(showcaseHtml).toContain('/image/components/base-03-heart-carabiner.svg');
+    expect(showcaseHtml).toContain('18 Komponen Nyata • Katalog v1.4');
+    expect(showcaseHtml).toContain('/image/components/base-04-lobster-clasp.svg');
     expect(showcaseHtml).toContain('/image/components/connector-01-jump-ring-10mm.svg');
     expect(showcaseHtml).toContain('Jump Ring');
     expect(showcaseHtml).toContain('Lihat Konektor');
-    expect(showcaseHtml).toContain('Rantai Besi');
-    expect(showcaseHtml).toContain('whitespace-nowrap">70 mm');
+    expect(showcaseHtml).toContain('Split Ring');
     expect(showcaseHtml).not.toContain('Ring Sambung / Jump Ring');
     expect(showcaseHtml).not.toContain('Rantai Besi (70 mm)');
-    expect(showcaseHtml).toContain('19 slot digital');
     expect(showcaseHtml).toContain('data-active="true"');
   });
 
@@ -206,7 +204,7 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
         expect(html).toContain(`data-color-id="${token.colorId}"`);
       }
     }
-    expect(html.match(/data-starter-badge="true"/g)).toHaveLength(4);
+    expect(html.match(/data-starter-badge="true"/g)).toHaveLength(6);
     expect(html).toContain('Hanya Demo Referensi');
     expect(html).toContain('Racik di Studio 3D →');
   });
@@ -217,11 +215,11 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(html).toContain('data-selectable-card="connector-03-split-ring"');
   });
 
-  it('renders /studio with four tabs, four pickable starter instances, and the WP-6 boundary', () => {
+  it('renders /studio with four tabs, six pickable starter instances, and the WP-6 boundary', () => {
     const html = renderRoute('/studio');
-    expect(html).toContain('real-assets-v1@1.3.0');
-    expect(html).toContain('Rp 3.030');
-    expect(html).toContain('data-slot-summary="0/19"');
+    expect(html).toContain('real-assets-v1@1.4.0');
+    expect(html).toContain('Rp 8.180');
+    expect(html).toContain('data-slot-summary="0/0"');
     expect(html).toContain('MVP-D06');
     expect(html).toContain('data-structural-protection="MVP-D07"');
     expect(html).toContain('data-scene-viewport=""');
@@ -321,7 +319,7 @@ describe('Bootstrap gate fail-closed behavior before READY', () => {
     expect(html).toContain('Initialization blocked');
     expect(html).toContain('No design was loaded');
     expect(html).not.toContain('Controlled data READY');
-    expect(html).not.toContain('real-assets-v1@1.3.0');
+    expect(html).not.toContain('real-assets-v1@1.4.0');
     expect(html).not.toContain('data-zero-write-save');
     expect(html).not.toContain('data-selectable-card');
   });
@@ -332,4 +330,9 @@ describe('Bootstrap gate fail-closed behavior before READY', () => {
     expect(html).not.toContain('READY');
     expect(html).not.toContain('data-zero-write-save');
   });
+});
+
+it('localizes the 10 mm resin sibling bridge guidance', () => {
+  expect(getCopy('id').studio.preview.resinSiblingBridge).toContain('Gunakan ring penghubung');
+  expect(getCopy('en').studio.preview.resinSiblingBridge).toContain('Use a jump-ring bridge');
 });

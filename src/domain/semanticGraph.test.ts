@@ -1,3 +1,4 @@
+import { chainAssemblyFixture } from '../test/chainAssemblyFixture';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -31,9 +32,7 @@ const manifest = JSON.parse(
 const catalog = buildCatalogProjection(manifest);
 
 const starterState = (): MutableState =>
-  JSON.parse(
-    readFileSync(resolve(process.cwd(), 'src/data/fixtures/real-assets-v1/real-assets-v1_starter_v3.json'), 'utf8'),
-  ) as MutableState;
+  chainAssemblyFixture() as MutableState;
 
 const errorCodes = (state: unknown): string[] => {
   const result = validateSemanticDesign(state, catalog);

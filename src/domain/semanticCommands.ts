@@ -5,8 +5,8 @@
  */
 import type { CatalogProjection, Product } from './controlledData';
 import { deepFreeze } from './catalogProjection';
-import { evaluateChainOccupancy } from './occupancy';
-import { allowedPair, inputAnchor, bridgeFor, isJumpRing, canBeBase, requiresBridge, requiresLargeBridge, MAX_DEPTH, MAX_INSTANCES, outputAnchor, treeDepths, validateSemanticDesign } from './semanticGraph';
+import { evaluateChainOccupancy, firstChainId, listAvailableAnchors } from './occupancy';
+import { allowedPair, inputAnchor, bridgeFor, isJumpRing, canBeBase, requiresBridge, requiresLargeBridge, requiresResinSiblingBridge, MAX_DEPTH, MAX_INSTANCES, outputAnchor, treeDepths, validateSemanticDesign } from './semanticGraph';
 import {
   cloneDesignState,
   commandFailure,
@@ -110,6 +110,9 @@ export function attachComponent(state: SemanticDesignState, catalog: CatalogProj
   if (state.attachments.some(e => e.parentInstance === parentInstanceId && e.parentAnchor === parentAnchorId)) {
     return commandFailure('WP2-ANCHOR-OCCUPIED', parentAnchorId);
   }
+  if (!request.bridgeWithConnector && requiresResinSiblingBridge(state,parentInstanceId,source.id,port.id,target.id)) {
+    return commandFailure('WP2-RULE-NOT-ALLOWED','Only one direct LICHÉRA resin charm per 10 mm jump ring');
+  }
   if (!request.bridgeWithConnector && requiresBridge(source,port,target)) {
     return commandFailure('WP2-RULE-NOT-ALLOWED','This attachment point requires a jump-ring bridge for this charm');
   }
@@ -164,23 +167,41 @@ export function addDecorativeCharm(state: SemanticDesignState, catalog: CatalogP
   const product = findProduct(catalog, request.productId);
   if (!product) return commandFailure('WP2-PRODUCT-NOT-FOUND', request.productId);
   if (product.role !== 'charm') return commandFailure('WP2-INVALID-PRODUCT-ROLE', product.id);
-  const chain = catalog.decorativePlacementPolicy.targetInstanceId;
-  const bottom = 'instance-connector-bottom';
-  if (state.attachments.some(e => e.parentInstance === chain && e.parentAnchor === 'bottom-end' && e.childInstance === bottom) &&
-      state.instances.some(i => i.id === bottom && isJumpRing(i.productId)) &&
-      !state.attachments.some(e => e.parentInstance === bottom)) {
-    return attachComponent(state, catalog, { ...request, parentInstanceId: bottom, parentAnchorId: 'outer' });
+  const invalid = buildCandidateFailure(state, catalog);
+  if (invalid) return invalid;
+  if (!product.selectable) return commandFailure('WP2-PRODUCT-NOT-SELECTABLE', product.id);
+  if (request.colorId && !isColorAllowed(product, request.colorId)) return commandFailure('WP2-COLOR-NOT-ALLOWED', request.colorId);
+  const chain = firstChainId(state, catalog);
+  const ports = listAvailableAnchors(state, catalog, product.id, undefined, request.colorId);
+  if (chain) {
+    const bottom = state.attachments.find(edge => edge.parentInstance === chain && edge.parentAnchor === 'bottom-end')?.childInstance;
+    const ring = state.instances.find(instance => instance.id === bottom);
+    const port = ring && isJumpRing(ring.productId) && ports.find(option =>
+      option.instanceId === bottom && option.canAttachDirectly);
+    if (port) return attachComponent(state, catalog, { ...request, parentInstanceId: port.instanceId, parentAnchorId: port.anchorId });
+    const result = evaluateChainOccupancy(state, catalog, chain);
+    if (!result.ok) return result;
+    const link = result.occupancy.availableAnchorIds[0];
+    if (!link) return commandFailure('WP2-NO-AVAILABLE-ANCHOR', chain);
+    return attachComponent(state, catalog, { ...request, parentInstanceId: chain, parentAnchorId: link, bridgeWithConnector: true });
   }
-  const result = evaluateChainOccupancy(state, catalog);
-  if (!result.ok) return result;
-  const link = result.occupancy.availableAnchorIds[0];
-  if (!link) return commandFailure('WP2-NO-AVAILABLE-ANCHOR', chain);
-  return attachComponent(state, catalog, { ...request, parentInstanceId: chain, parentAnchorId: link, bridgeWithConnector: true });
+  const port = ports.find(option => option.canAttachDirectly) ?? ports.find(option => option.canAutoBridge);
+  if (!port) return commandFailure('WP2-NO-AVAILABLE-ANCHOR', 'No eligible charm port');
+  return attachComponent(state, catalog, { ...request, parentInstanceId: port.instanceId,
+    parentAnchorId: port.anchorId, bridgeWithConnector: !port.canAttachDirectly });
+}
+
+export function subtreeInstanceIds(state: SemanticDesignState, instanceId: string): readonly string[] {
+  const ids = new Set([instanceId]);
+  for (const id of ids) {
+    for (const edge of state.attachments) if (edge.parentInstance === id) ids.add(edge.childInstance);
+  }
+  return Object.freeze([...ids]);
 }
 
 export function removeComponent(state: SemanticDesignState, catalog: CatalogProjection,
   request: RemoveDecorativeCharmRequest & { readonly cascadeSubtree?: boolean }):
-  CommandResult<{ readonly removedInstanceIds: readonly string[] }> {
+  CommandResult<{ readonly removedInstanceIds: readonly string[]; readonly descendantCount: number }> {
   const { instanceId } = request;
   if (instanceId === 'instance-base') return commandFailure('WP2-STRUCTURAL-REMOVE-FORBIDDEN', instanceId);
   if (!state.instances.some(i => i.id === instanceId)) return commandFailure('WP2-INSTANCE-NOT-FOUND', instanceId);
@@ -189,16 +210,14 @@ export function removeComponent(state: SemanticDesignState, catalog: CatalogProj
   }
   const invalid = buildCandidateFailure(state, catalog);
   if (invalid) return invalid;
-  const removed = new Set([instanceId]);
-  for (const id of removed) {
-    for (const edge of state.attachments) if (edge.parentInstance === id) removed.add(edge.childInstance);
-  }
+  const removedInstanceIds = subtreeInstanceIds(state, instanceId);
+  const removed = new Set(removedInstanceIds);
   const clone = cloneDesignState(state);
   const candidate = { ...clone, instances: clone.instances.filter(i => !removed.has(i.id)),
     attachments: clone.attachments.filter(e => !removed.has(e.childInstance)) };
   const failure = buildCandidateFailure(candidate, catalog);
   if (failure) return failure;
-  return { ok: true, nextState: deepFreeze(candidate), affectedInstanceId: instanceId, removedInstanceIds: Object.freeze([...removed]) };
+  return { ok: true, nextState: deepFreeze(candidate), affectedInstanceId: instanceId, removedInstanceIds, descendantCount: removedInstanceIds.length - 1 };
 }
 
 export function removeDecorativeCharm(state: SemanticDesignState, catalog: CatalogProjection,
@@ -272,9 +291,9 @@ export function swapChain(
     return commandFailure('WP2-PRODUCT-NOT-SELECTABLE', `Product ${targetProduct.id} is not customer-selectable`);
   }
 
-  const chainInstanceId = request.instanceId ?? catalog.decorativePlacementPolicy.targetInstanceId;
+  const chainInstanceId = request.instanceId ?? firstChainId(state, catalog);
   const chainInstance = state.instances.find((instance) => instance.id === chainInstanceId);
-  if (!chainInstance) {
+  if (!chainInstance || chainInstanceId === undefined) {
     return commandFailure('WP2-INSTANCE-NOT-FOUND', `Missing structural instance ${chainInstanceId}`);
   }
   const currentChainProduct = findProduct(catalog, chainInstance.productId);

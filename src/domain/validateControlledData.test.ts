@@ -35,8 +35,8 @@ describe('WP1-02 controlled identities', () => {
   });
 });
 
-describe('WP1-03 starter composition (4/3/0)', () => {
-  it('rejects a 5th decorative starter instance', () => {
+describe('WP1-03 starter composition (5/4/1)', () => {
+  it('rejects a unexpected extra starter instance', () => {
     const s = starter();
     (s.instances as unknown[]).push({ id: 'instance-deco', productId: 'charm-01-double-starburst', colorId: 'silver' });
     const errors = validateManifestAndStarter(manifest(), s);
@@ -53,7 +53,7 @@ describe('WP1-03 starter composition (4/3/0)', () => {
 
   it('rejects a disallowed starter color', () => {
     const s = starter();
-    ((s.instances as Record<string, unknown>[])[0] as Record<string, unknown>).colorId = 'silver';
+    ((s.instances as Record<string, unknown>[])[0] as Record<string, unknown>).colorId = 'invalid-color';
     const errors = validateManifestAndStarter(manifest(), s);
     expect(codes(errors)).toContain('WP1-CROSSREF-COLOR');
   });
@@ -91,7 +91,7 @@ describe('WP1-04 catalog projection structure (18 runtime / 18 selectable)', () 
 describe('WP1-06 exact v3 starter schema + reconciliation', () => {
   it('rejects an extra top-level key', () => {
     const s = starter();
-    s.unitPriceIdr = 3030;
+    s.unitPriceIdr = 8180;
     expect(codes(validateManifestAndStarter(manifest(), s))).toContain('WP1-SCHEMA-INVALID');
   });
 
@@ -106,7 +106,7 @@ describe('WP1-06 exact v3 starter schema + reconciliation', () => {
 
   it('rejects starter diverging from embedded initialSavedDesignV3', () => {
     const s = starter();
-    ((s.instances as Record<string, unknown>[])[2] as Record<string, unknown>).colorId = 'gold';
+    ((s.instances as Record<string, unknown>[])[2] as Record<string, unknown>).colorId = 'silver';
     const errors = validateManifestAndStarter(manifest(), s);
     expect(codes(errors)).toContain('WP1-CROSSREF-STARTER');
   });
@@ -138,10 +138,10 @@ describe('WP1-05 cross-reference integrity', () => {
     expect(codes(validateManifestAndStarter(m, starter()))).toContain('WP1-INTEGRITY-PLACEHOLDER');
   });
 
-  it('derives starter price 3030 from validated products', () => {
+  it('derives starter price 8180 from validated products', () => {
     const m = manifest() as unknown as Manifest;
     const s = starter() as unknown as SavedDesignV3;
-    expect(deriveStarterSimulatedPriceIdr(s, m.products)).toBe(3030);
+    expect(deriveStarterSimulatedPriceIdr(s, m.products)).toBe(8180);
   });
 });
 

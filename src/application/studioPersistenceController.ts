@@ -1,3 +1,4 @@
+import { subtreeInstanceIds } from '../domain/semanticCommands';
 import { equalDesign } from '../app/designHistory';
 import type { ValidatedReferenceContext } from '../domain/controlledData';
 import { restoreSavedDesignV3 } from '../domain/savedDesignRestore';
@@ -18,7 +19,8 @@ type Destination = { kind: 'reset' } | { kind: 'open'; target: SlotTarget };
 type Dialog =
   | { kind: 'guard'; destination: Destination }
   | { kind: 'overwrite'; destination?: Destination }
-  | { kind: 'delete'; target: SlotTarget };
+  | { kind: 'delete'; target: SlotTarget }
+  | { kind: 'delete-component'; instanceId: string; descendantCount: number };
 type Notice = RepoError | 'corrupt' | 'incompatible' | 'saved' | 'deleted';
 export interface SaveOptions {
   readonly defaultNames: SaveDraft['defaultNames'];
@@ -188,6 +190,28 @@ export function createStudioPersistenceController(context: ValidatedReferenceCon
     },
     dispatch(action: StudioAction) {
       if (!state.busy && !state.dialog) publish({ studio: reduceStudioState(state.studio, catalog, action) });
+    },
+    requestComponentDelete() {
+      const { studio } = state;
+      const instanceId = studio.selectedInstanceId;
+      if (state.busy || state.dialog || !instanceId || instanceId === 'instance-base' ||
+          !studio.history.present.instances.some(instance => instance.id === instanceId)) return false;
+      const descendantCount = subtreeInstanceIds(studio.history.present, instanceId).length - 1;
+      if (descendantCount) publish({ dialog: { kind: 'delete-component', instanceId, descendantCount } });
+      else publish({ studio: reduceStudioState(studio, catalog,
+        { type: 'REMOVE_COMPONENT', instanceId, cascadeSubtree: false }) });
+      return true;
+    },
+    confirmComponentDelete() {
+      const { studio, dialog } = state;
+      if (state.busy || dialog?.kind !== 'delete-component') return;
+      if (studio.selectedInstanceId !== dialog.instanceId ||
+          subtreeInstanceIds(studio.history.present, dialog.instanceId).length - 1 !== dialog.descendantCount) {
+        publish({ dialog: null });
+        return;
+      }
+      publish({ dialog: null, studio: reduceStudioState(studio, catalog,
+        { type: 'REMOVE_COMPONENT', instanceId: dialog.instanceId, cascadeSubtree: true }) });
     },
     editName(displayName: string) {
       if (!state.busy && !state.dialog) publish({ displayName });

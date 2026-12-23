@@ -38,6 +38,14 @@ export default function Studio({ context, studio, scene, options }: {
     function keydown(event: KeyboardEvent) {
       if (controller.getSnapshot().dialog || controller.getSnapshot().busy) return;
       if (event.defaultPrevented || event.isComposing) return;
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+            document.fullscreenElement || document.querySelector('[data-preview-fullscreen], dialog[open]') ||
+            event.composedPath().some(target => target instanceof HTMLElement &&
+              (target.isContentEditable || target.matches('input, textarea, select')))) return;
+        if (controller.requestComponentDelete()) event.preventDefault();
+        return;
+      }
       const action = historyShortcut(event, event.target instanceof HTMLElement ? event.target : null);
       if (!action) return;
       event.preventDefault();
@@ -104,7 +112,7 @@ export default function Studio({ context, studio, scene, options }: {
                     {derived.canSwapChain && <button type="button" className={compactButton}
                       onClick={() => dispatch({ type: 'SWAP_CHAIN' })}>{labels.swapChain}</button>}
                   </div>
-                  {derived.requiresBridge && <p id="bridge-required" className="text-xs">{labels.required}</p>}
+                  {derived.requiresBridge && <p id="bridge-required" className="text-xs">{derived.resinSiblingBridge ? copy.studio.preview.resinSiblingBridge : labels.required}</p>}
                   {!derived.ports.length && <p role="status" className="text-xs">{labels.noPorts}</p>}
                 </>}
               </> : <p>{labels.none}</p>}
@@ -118,7 +126,7 @@ export default function Studio({ context, studio, scene, options }: {
           <div className="grid gap-4 md:col-span-2 md:grid-cols-2 xl:col-span-1 xl:flex xl:min-h-0 xl:flex-col xl:overflow-y-auto">
             <InspectorPanel
               selectedInstance={derived.selectedInstance} catalog={catalog} fixtureCompatibility={derived.fixtureCompatibility}
-              canRemove={derived.canRemove} onRemove={() => dispatch({ type: 'REMOVE_LEAF' })}
+              canRemove={derived.canRemove && !session.busy && !session.dialog} onRemove={() => controller.requestComponentDelete()}
               onColorChange={colorId => dispatch({ type: 'SET_INSTANCE_COLOR', colorId })}
               onCheckCompatibility={() => dispatch({ type: 'CHECK_SELECTED_COMPATIBILITY' })}
               onUnsupportedScope={() => dispatch({ type: 'SHOW_UNSUPPORTED_SCOPE', capability: 'freeform-editing' })}

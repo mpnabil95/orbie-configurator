@@ -3,7 +3,7 @@ import {
   type ReactNode, type Ref, type RefObject,
 } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Color, Group, MOUSE, TOUCH, Vector3, PerspectiveCamera, PMREMGenerator, type Scene } from 'three';
+import { Color, Group, MOUSE, TOUCH, Vector3, PerspectiveCamera, PMREMGenerator, type Scene, type WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { CatalogProjection } from '../domain/controlledData';
@@ -32,7 +32,8 @@ export interface SceneAdapterProps {
   readonly onSelectInstance: (instanceId: string) => void;
 }
 export interface CameraViewController { resetView(): void }
-export interface PreviewCaptureHandle { capturePreview(): string | null }
+export interface PreviewCaptureOptions { readonly useDefaultView?: boolean }
+export interface PreviewCaptureHandle { capturePreview(options?: PreviewCaptureOptions): string | null }
 export interface SceneAdapterHandle extends CameraViewController, PreviewCaptureHandle {
   getRendererInfo(): Readonly<{
     geometries: number; textures: number; programs: number; drawCalls: number; triangles: number;
@@ -64,6 +65,19 @@ export function configureControls(controls: OrbitControls, mode: 'orbit' | 'pan'
 export function resetCamera(group: Group, camera: PerspectiveCamera, controls: OrbitControls, invalidate: () => void) {
   frameAssembly(group, camera, controls);
   invalidate();
+}
+
+export function captureScenePreview(gl: WebGLRenderer, scene: Scene, group: Group, camera: PerspectiveCamera,
+  controls: OrbitControls, invalidate: () => void, options?: PreviewCaptureOptions): string | null {
+  try {
+    if (!options?.useDefaultView) return captureFrame(gl, scene, camera);
+    // Frame a detached camera so the live gesture, damping and matrices stay intact.
+    const previewCamera = camera.clone();
+    const previewControls = new OrbitControls(previewCamera);
+    previewControls.target.copy(controls.target);
+    frameAssembly(group, previewCamera, previewControls);
+    return captureFrame(gl, scene, previewCamera);
+  } finally { invalidate(); }
 }
 
 function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, availableAnchors, selectedAnchor, onSelectAnchor, provider, poses, designState, selectedInstanceId, onSelectInstance, handle }: ViewProps) {
@@ -107,9 +121,8 @@ function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, a
       resetView() {
         resetCamera(group, camera, controls, invalidate);
       },
-      capturePreview() {
-        try { return captureFrame(gl, scene, camera); }
-        finally { invalidate(); }
+      capturePreview(options) {
+        return captureScenePreview(gl, scene, group, camera, controls, invalidate, options);
       },
       getRendererInfo() {
         if (gl.getContext().isContextLost()) return null;
@@ -187,7 +200,7 @@ class SceneBoundary extends Component<{ children: ReactNode }> {
 export function sceneHandle(currentView: () => SceneAdapterHandle | null): SceneAdapterHandle {
   return {
     resetView: () => currentView()?.resetView(),
-    capturePreview: () => currentView()?.capturePreview() ?? null,
+    capturePreview: options => currentView()?.capturePreview(options) ?? null,
     getRendererInfo: () => currentView()?.getRendererInfo() ?? null,
   };
 }

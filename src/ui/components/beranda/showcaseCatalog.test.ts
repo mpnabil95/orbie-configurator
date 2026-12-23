@@ -13,11 +13,11 @@ describe('showcaseCatalog', () => {
 
     expect(products).toHaveLength(18);
     expect(products.slice(0, 5).map((product) => product.id)).toEqual([
-      'base-03-heart-carabiner',
+      'base-04-lobster-clasp',
       'connector-01-jump-ring-10mm',
-      'chain-01-metal-extender-70mm',
+      'connector-03-split-ring',
+      'connector-02-figure-8',
       'connector-01-jump-ring-6mm',
-      'charm-02-crescent-moon-star',
     ]);
     expect(products.map((product) => product.id)).toContain(
       'chain-01-metal-extender-50mm',
@@ -54,6 +54,6 @@ describe('showcaseCatalog', () => {
   });
 
   it('formats the short catalog version from the controlled version', () => {
-    expect(shortCatalogVersion(context.catalog.identities.catalogVersion)).toBe('1.3');
+    expect(shortCatalogVersion(context.catalog.identities.catalogVersion)).toBe('1.4');
   });
 });

@@ -1,3 +1,4 @@
+import { chainAssemblyFixture } from '../test/chainAssemblyFixture';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { Quaternion, Vector3 } from 'three';
@@ -8,7 +9,9 @@ import type { CommandResult, SemanticDesignState } from '../domain/semanticState
 import { resolveTransforms } from './resolveTransforms';
 import { anchorPosition, presentationPoses } from './presentationPoses';
 
-const { starter, catalog } = buildValidatedContext(
+const starter = chainAssemblyFixture();
+
+const { catalog } = buildValidatedContext(
   JSON.parse(readFileSync('src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json','utf8')),
   { verifiedFiles: 19, totalBytes: 3814171 });
 function next(result: CommandResult) {

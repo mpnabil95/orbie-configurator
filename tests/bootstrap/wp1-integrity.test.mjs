@@ -10,8 +10,12 @@ const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
 // Q2 hardening: the detached inventory itself is hash-pinned so same-commit
 // tampering of assets + inventory fails closed.
-const INVENTORY_PIN = '1def28ec072d6a520bc667c1b35e1f69355d03a98e0af26561d4ee5631089b95';
-const INVENTORY_BYTES = 6111;
+const INVENTORY_PIN = 'f85b26a21c7111dc88a1dda7927beca8e27da45ed6899709a2d354d0bb13aaaf';
+const JSON_PINS = {
+  manifest: '2e752889d4cf84817d8768bf1673907dc7f491c9d276ac2f33fcd5eebcf009fe',
+  'starter-v3': '6b4d026f56a717b2bb40d4c69c374c5691467aa5f33fd02dba2f3f2c1a65acbe',
+};
+const INVENTORY_BYTES = 6119;
 const FO01_PIN = '5e67be37077735517a7d3f25f7492bbd2d4fa1ef596c1b91bc03d757eaa0315a';
 
 const read = (rel) => readFileSync(resolve(root, rel));
@@ -19,6 +23,7 @@ const read = (rel) => readFileSync(resolve(root, rel));
 test('WP1-01 detached inventory file is pinned (size + SHA-256)', () => {
   const rel = 'src/data/fixtures/real-assets-v1/detached-checksums-wp1.json';
   const buf = read(rel);
+  assert.equal(statSync(resolve(root, rel)).mode & 0o777, 0o444);
   assert.equal(buf.length, INVENTORY_BYTES, 'detached inventory byte size');
   assert.equal(sha256(buf), INVENTORY_PIN, 'detached inventory SHA-256 pin');
 });
@@ -42,6 +47,7 @@ test('WP1-01 all 19 staged files match detached sizes and SHA-256', () => {
     assert.equal(buf.length, entry.bytes, `Byte size mismatch: ${entry.repoTargetPath}`);
     assert.equal(sha256(buf), entry.sha256, `SHA-256 mismatch: ${entry.repoTargetPath}`);
     if (entry.role === 'glb') glbTotal += buf.length;
+    else assert.equal(entry.sha256, JSON_PINS[entry.role]);
   }
   assert.equal(glbTotal, 3750948, 'Total GLB bytes');
   assert.equal(glbTotal, inventory.totalGlbBytes, 'Inventory GLB total agrees');

@@ -1,3 +1,4 @@
+import { chainAssemblyFixture } from '../test/chainAssemblyFixture';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Quaternion, Vector3 } from 'three';
@@ -7,8 +8,10 @@ import { attachComponent, swapBase, swapChain } from '../domain/semanticCommands
 import type { CommandResult, SemanticDesignState } from '../domain/semanticState';
 import { resolveTransforms } from './resolveTransforms';
 
+const starter = chainAssemblyFixture();
+
 const manifest: Manifest = JSON.parse(readFileSync('src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json','utf8'));
-const { starter, catalog } = buildValidatedContext(manifest, { verifiedFiles: 19, totalBytes: 3814171 });
+const { catalog } = buildValidatedContext(manifest, { verifiedFiles: 19, totalBytes: 3814171 });
 const products = (role: string) => catalog.products.filter(p => p.role === role);
 function next(result: CommandResult) {
   if (!result.ok) throw Error(result.message);
@@ -46,7 +49,7 @@ it('WP4-TR-01 starter 4/3/0', () => {
   expect(starter.attachments).toHaveLength(3);
   const poses = resolve(starter);
   expect([...poses.keys()]).toEqual(['instance-base','instance-connector-top','instance-chain','instance-connector-bottom']);
-  close([...poses.values()].map(p => p.position[1]), [0,-.202764,-.590376145,-.95913329]);
+  close([...poses.values()].map(p => p.position[1]), [0,-.202764,-.584883186555,-.953640331555]);
 });
 
 describe('WP4-TR-02 fixture world Y', () => {
@@ -56,10 +59,11 @@ describe('WP4-TR-02 fixture world Y', () => {
     for (const [i,chain] of products('chain').entries()) {
       const state = next(swapChain(b,catalog,{ targetProductId: chain.id }));
       const poses = resolve(state);
-      const y = ring - .041 - [.246612145,.346612145,.113101005,.0778620245825][i];
+      const y = ring - .035507041555 - [.246612145,.346612145,.113101005,.0778620245825][i];
       close(poses.get('instance-connector-top')!.position,[0,ring,0]);
-      close(poses.get('instance-chain')!.position,[0,y,0]);
-      close(poses.get('instance-connector-bottom')!.position,[0,y - [.246757145,.346757145,.113136005,.0780070245825][i] - .022,0]);
+      const offset = new Vector3(-.0205,0,0).applyQuaternion(axis('Y',base === 2 ? 65 : 45));
+      close(poses.get('instance-chain')!.position,[offset.x,y,offset.z]);
+      close(poses.get('instance-connector-bottom')!.position,[offset.x,y - [.246757145,.346757145,.113136005,.0780070245825][i] - .022,offset.z]);
       const angle = (base === 2 ? 65 : 45) + (i === 2 ? -45 : 20);
       close(poses.get('instance-chain')!.rotation,axis('Y',angle).toArray());
     }
@@ -75,7 +79,7 @@ describe('WP4-TR-02 fixture world Y', () => {
     }));
     const poses = resolve(state);
     const output = new Vector3().fromArray(slot.position).applyQuaternion(axis('Y',chain === 2 ? 20 : 85));
-    output.y += poses.get('instance-chain')!.position[1];
+    output.add(new Vector3().fromArray(poses.get('instance-chain')!.position));
     const ring = poses.get('last-slot-ring')!;
     const inner = catalog.productById[productId].anchors.find(anchor => anchor.id === 'inner')!;
     close(new Vector3().fromArray(inner.position).applyQuaternion(new Quaternion().fromArray(ring.rotation))

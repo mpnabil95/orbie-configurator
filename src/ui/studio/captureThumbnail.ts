@@ -8,7 +8,7 @@ export function thumbnailSize(width: number, height: number): [number, number] {
 
 export async function captureThumbnail(preview: PreviewCaptureHandle | null): Promise<string | null> {
   try {
-    const png = preview?.capturePreview();
+    const png = preview?.capturePreview({ useDefaultView: true });
     if (!png?.startsWith('data:image/png;base64,')) return null;
     const image = new Image();
     image.src = png;

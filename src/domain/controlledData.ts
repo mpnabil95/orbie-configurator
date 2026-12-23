@@ -6,9 +6,9 @@
 
 export const CONTROLLED_IDENTITIES = {
   catalogId: 'real-assets-v1',
-  catalogVersion: '1.3.0',
+  catalogVersion: '1.4.0',
   starterId: 'bag-charm-real-asset-starter',
-  fixtureVersion: '2.3.0',
+  fixtureVersion: '2.4.0',
   designSchemaVersion: 3,
 } as const;
 
@@ -118,7 +118,6 @@ export interface CompatibilityRule {
 }
 
 export interface DecorativePlacementPolicy {
-  readonly targetInstanceId: string;
   readonly slotCapacitySource: string;
   readonly decorativeProductIds: readonly string[];
   readonly decorativeSideAnchorId: string;

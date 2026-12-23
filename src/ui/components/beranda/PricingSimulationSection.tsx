@@ -131,9 +131,13 @@ export default function PricingSimulationSection({
   const version = shortCatalogVersion(catalog.identities.catalogVersion);
   const pillText = replaceTemplate(pricing.pill, { version });
 
-  const occupancy = evaluateChainOccupancy(starter, catalog);
-  const capacity = occupancy.ok ? occupancy.occupancy.capacity : 0;
-  const occupied = occupancy.ok ? occupancy.occupancy.occupancyCount : 0;
+  const occupancies = starter.instances.flatMap(instance => {
+    if (catalog.productById[instance.productId].role !== 'chain') return [];
+    const result = evaluateChainOccupancy(starter, catalog, instance.id);
+    return result.ok ? [result.occupancy] : [];
+  });
+  const capacity = occupancies.reduce((total, chain) => total + chain.capacity, 0);
+  const occupied = occupancies.reduce((total, chain) => total + chain.occupancyCount, 0);
   const componentCount = starter.instances.length;
   const metaText = replaceTemplate(pricing.starterMeta, {
     components: componentCount,

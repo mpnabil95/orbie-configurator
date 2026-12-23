@@ -15,12 +15,12 @@ describe('WP1-07 App bootstrap render states (renderToStaticMarkup, refinement 3
     const context = buildValidatedContext(manifest, { verifiedFiles: 19, totalBytes: 3814171 });
     const html = renderToStaticMarkup(<BootstrapView state={{ kind: 'READY', context }} />);
     expect(html).toContain('Controlled data READY');
-    expect(html).toContain('real-assets-v1@1.3.0');
+    expect(html).toContain('real-assets-v1@1.4.0');
     expect(html).toContain('18 runtime products');
     expect(html).toContain('18 selectable');
-    expect(html).toContain('bag-charm-real-asset-starter@2.3.0');
+    expect(html).toContain('bag-charm-real-asset-starter@2.4.0');
     expect(html).toContain('19 files verified (3814171 bytes)');
-    expect(html).toContain('simulated starter Rp 3030');
+    expect(html).toContain('simulated starter Rp 8180');
   });
 
   it('renders a safe BLOCKED view with the stable diagnostic and no design data', () => {

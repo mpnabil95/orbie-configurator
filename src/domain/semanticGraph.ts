@@ -34,6 +34,19 @@ const resinVisuals: Readonly<Record<string, readonly string[]>> = {
   'charm-lichera-letter-f': ['lichera-dark-galaxy'],
 };
 
+export function isLicheraResin(productId: string): boolean {
+  return Object.hasOwn(resinVisuals, productId);
+}
+
+export function requiresResinSiblingBridge(state: SemanticDesignState, parentInstanceId: string,
+  parentProductId: string, portId: string, childProductId: string): boolean {
+  if (parentProductId !== LARGE_RING || !isLicheraResin(childProductId)) return false;
+  const siblingPort = portId === 'outer' ? 'outer-2' : portId === 'outer-2' ? 'outer' : undefined;
+  const sibling = state.attachments.find(edge => edge.parentInstance === parentInstanceId && edge.parentAnchor === siblingPort);
+  const productId = sibling && state.instances.find(instance => instance.id === sibling.childInstance)?.productId;
+  return productId !== undefined && isLicheraResin(productId);
+}
+
 // On metal links with a following link, the resin bodies need the longer
 // reach. Plastic clearance depends on the side and the selected resin visual.
 export function requiresLargeBridge(parentId: string, anchorId: string, childId: string, colorId: string) {
@@ -74,7 +87,7 @@ export function outputAnchor(product: Product, anchor: Anchor) {
   switch (product.role) {
     case 'base': return anchor.id === 'lower-eye';
     case 'connector': return canBeBase(product)
-      ? ['lower-eye','left-eye','right-eye'].includes(anchor.id) : anchor.id === 'outer';
+      ? ['lower-eye','left-eye','right-eye'].includes(anchor.id) : anchor.id === 'outer' || (product.id === LARGE_RING && anchor.id === 'outer-2');
     case 'chain': return anchor.id === 'bottom-end' || anchor.anchorRole === 'decorative-slot';
     case 'charm': return false;
   }
@@ -175,6 +188,9 @@ export function validateSemanticDesign(state: unknown, catalog: CatalogProjectio
     const grandparent = bridgeEdge && products.get(bridgeEdge.parentInstance);
     const undersized = parent.id === SMALL_RING && grandparent && bridgeEdge &&
       requiresLargeBridge(grandparent.id,bridgeEdge.parentAnchor,child.id,colors.get(childInstance)!);
+    if (requiresResinSiblingBridge(design, parentInstance, parent.id, parentAnchor, child.id)) {
+      add('WP2-RULE-NOT-ALLOWED', path, 'Only one direct LICHÉRA resin charm per 10 mm jump ring');
+    }
     if (undersized || !permitsChild(parent,child.id) || requiresBridge(parent,from,child) ||
         !allowedPair(catalog, from, to)) {
       add('WP2-RULE-NOT-ALLOWED', path, 'Incompatible ports');

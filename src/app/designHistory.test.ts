@@ -1,3 +1,4 @@
+import { chainAssemblyFixture } from '../test/chainAssemblyFixture';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { buildCatalogProjection } from '../domain/catalogProjection';
@@ -7,7 +8,7 @@ import { commitDesign, createDesignHistory, historyShortcut, reconcileSelection,
 
 const manifest: Manifest = JSON.parse(readFileSync('src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json','utf8'));
 const catalog = buildCatalogProjection(manifest);
-const start = manifest.initialSavedDesignV3;
+const start = chainAssemblyFixture();
 const initial = createDesignHistory(start);
 const port = { instanceId: 'instance-chain', anchorId: 'link-19' };
 const attached = commitDesign(initial,attachComponent(start,catalog,{

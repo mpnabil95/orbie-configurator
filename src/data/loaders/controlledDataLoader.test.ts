@@ -34,7 +34,7 @@ describe('WP1-01/WP1-07 loader integrity + fail-closed gate', () => {
     if (result.status === 'READY') {
       expect(result.context.catalog.products).toHaveLength(18);
       expect(result.context.catalog.selectableCards).toHaveLength(18);
-      expect(result.context.starterSimulatedPriceIdr).toBe(3030);
+      expect(result.context.starterSimulatedPriceIdr).toBe(8180);
       expect(result.context.integrity.verifiedFiles).toBe(19);
       expect(Object.isFrozen(result.context)).toBe(true);
     }
@@ -81,9 +81,9 @@ describe('WP1-01/WP1-07 loader integrity + fail-closed gate', () => {
     if (result.status === 'BLOCKED') expect(result.diagnostics[0]?.code).toBe('WP1-INTEGRITY-SUBTLE-UNAVAILABLE');
   });
 
-  it('BLOCKED on semantically invalid starter even when hashes pass', async () => {
+  it('BLOCKED on tampered starter even when inventory agrees with its bytes', async () => {
     // Forge an inventory whose starter hash matches tampered bytes: loader must
-    // still fail at domain validation, never silently fall back.
+    // still fail the controlled JSON pin before using the payload.
     const starterObj = JSON.parse(readFileSync(resolve(ROOT, STARTER_PATH), 'utf8')) as Record<string, unknown>;
     starterObj.designSchemaVersion = 2;
     const tamperedStarter = new TextEncoder().encode(JSON.stringify(starterObj));
@@ -103,7 +103,7 @@ describe('WP1-01/WP1-07 loader integrity + fail-closed gate', () => {
     );
     expect(result.status).toBe('BLOCKED');
     if (result.status === 'BLOCKED') {
-      expect(result.diagnostics.map((d) => d.code)).toContain('WP1-IDENTITY-MISMATCH');
+      expect(result.diagnostics.map((d) => d.code)).toContain('WP1-INTEGRITY-MISMATCH');
     }
   });
 });

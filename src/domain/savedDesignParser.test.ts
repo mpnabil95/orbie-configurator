@@ -162,7 +162,7 @@ describe('WP3-SD-06 nested record fields', () => {
       (payload) => {
         (payload.instances as unknown[]).push('instance');
       },
-      '$.instances[4]',
+      '$.instances[6]',
     ],
   ];
 
@@ -193,7 +193,7 @@ describe('WP3-SD-06 nested record fields', () => {
     ];
     const result = expectFailure(parseSavedDesignV3(payload));
     expect(result.reasonCode).toBe('WP3-SCHEMA-INVALID');
-    expect(result.issues.some((issue) => issue.path === '$.attachments[3]')).toBe(true);
+    expect(result.issues.some((issue) => issue.path === '$.attachments[5]')).toBe(true);
   });
 });
 
@@ -222,7 +222,7 @@ describe('WP3-SD-07 malformed payload text and non-object roots', () => {
   });
 });
 
-it.each([['2.0.0','1.0.0'], ['2.1.0','1.1.0'], ['2.2.0','1.2.0'], ['2.3.0','1.2.0'], ['2.2.0','1.3.0']])('rejects obsolete fixture %s and catalog %s', (fixtureVersion,catalogVersion) => {
+it.each([['2.0.0','1.0.0'], ['2.1.0','1.1.0'], ['2.2.0','1.2.0'], ['2.3.0','1.2.0'], ['2.2.0','1.3.0'], ['2.3.0','1.3.0'], ['2.4.0','1.3.0'], ['2.3.0','1.4.0']])('rejects obsolete fixture %s and catalog %s', (fixtureVersion,catalogVersion) => {
   const result = expectFailure(parseSavedDesignV3({ ...rawStarter(), fixtureVersion, catalogVersion }));
   expect(result.reasonCode).toBe('WP3-IDENTITY-MISMATCH');
 });
@@ -339,7 +339,7 @@ describe('WP3-SD-10 quaternion tuple validation in the parser', () => {
     const result = parseSavedDesignV3(payload);
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error('expected parsing to succeed');
-    const decorative = result.design.attachments[3];
+    const decorative = result.design.attachments[5];
     expect(decorative.rotationOffset).toHaveLength(4);
     expect(decorative.rotationOffset[0]).toBe(0.1);
     expect(decorative.rotationOffset[1]).toBe(-2);

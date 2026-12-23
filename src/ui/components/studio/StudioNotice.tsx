@@ -20,7 +20,7 @@ export default function StudioNotice({
   readonly copy: SiteCopy['studio']['notice'];
   readonly onDismiss: () => void;
 }) {
-  const { locale, copy: { persistence } } = useLocale();
+  const { locale, copy: { persistence, studio } } = useLocale();
   if (!notice && !persistenceNotice) {
     return (
       <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
@@ -41,6 +41,9 @@ export default function StudioNotice({
   } else switch (notice.category) {
     case 'bridge-reset':
       body = workspaceCopy[locale].bridgeReset;
+      break;
+    case 'resin-sibling-bridge':
+      body = studio.preview.resinSiblingBridge;
       break;
     case 'command-failure':
       body = replaceTemplate(copy.commandFailure, { message: notice.message });

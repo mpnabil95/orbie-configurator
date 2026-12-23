@@ -191,3 +191,43 @@ it('serializes saves and preserves the active graph, name and history when delet
   expect(state()).toMatchObject({ linkedSlotId: null, linkedRevisionToken: null, displayName: 'Design Slot 1' });
   expect(state().studio.history).toBe(original);
 });
+
+it('deletes leaves immediately and confirms an entire branch as one undoable step', () => {
+  const { controller, state } = setup();
+  const initial = state().studio.history.present;
+  expect(controller.requestComponentDelete()).toBe(false);
+  controller.dispatch({ type: 'SELECT_INSTANCE', instanceId: 'instance-charm-starter' });
+  expect(controller.requestComponentDelete()).toBe(true);
+  expect(state().dialog).toBeNull();
+  expect(state().studio.selectedInstanceId).toBe('instance-connector-charm');
+  controller.dispatch({ type: 'UNDO' });
+  expect(state().studio.history.present).toBe(initial);
+
+  controller.dispatch({ type: 'SELECT_INSTANCE', instanceId: 'instance-split-ring' });
+  expect(controller.requestComponentDelete()).toBe(true);
+  expect(state().dialog).toEqual({ kind: 'delete-component', instanceId: 'instance-split-ring', descendantCount: 2 });
+  controller.cancel();
+  expect(state().studio.history.present).toBe(initial);
+  controller.requestComponentDelete();
+  controller.confirmComponentDelete();
+  expect(state().dialog).toBeNull();
+  expect(state().studio.history.present.instances.map(instance => instance.id)).toEqual([
+    'instance-base', 'instance-connector-top', 'instance-figure-8',
+  ]);
+  expect(state().studio.selectedInstanceId).toBe('instance-connector-top');
+  expect(state().studio.history.past).toEqual([initial]);
+  const removed = state().studio.history.present;
+  controller.dispatch({ type: 'UNDO' });
+  expect(state().studio.history.present).toBe(initial);
+  controller.dispatch({ type: 'REDO' });
+  expect(state().studio.history.present).toBe(removed);
+});
+
+it('lists the accepted WP-6 payload identity as incompatible', async () => {
+  const { controller, rows, state } = setup();
+  await controller.save('new', options);
+  const row = rows.get(1)!;
+  rows.set(1, { ...row, payload: { ...wp5Context.starter, fixtureVersion: '2.3.0', catalogVersion: '1.3.0' } });
+  await controller.refresh();
+  expect(state().slots?.[0]).toMatchObject({ kind: 'incompatible', slotId: 1 });
+});

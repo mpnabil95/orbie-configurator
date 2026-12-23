@@ -23,7 +23,7 @@ export interface InspectorPanelProps {
 /**
  * Inspector for the selected semantic instance.
  * All roles — including the structural connector — expose their allowed colors.
- * Structural roles display the MVP-D07 protection note and cannot be removed.
+ * The root displays the MVP-D07 protection note.
  */
 export default function InspectorPanel({
   selectedInstance,
@@ -123,11 +123,11 @@ export default function InspectorPanel({
 
           {product.variantPaths && <p className="mt-3 text-xs">{workspaceCopy[locale].resin}</p>}
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <button type="button" disabled={!canRemove} onClick={onRemove} className={secondaryAction}>
-              {workspaceCopy[locale].removeLeaf}
+            <button type="button" disabled={!canRemove} data-persistence-trigger aria-describedby={selectedInstance.id === 'instance-base' ? 'studio-root-protection' : undefined} onClick={onRemove} className={secondaryAction}>
+              {inspectorCopy.deleteComponent}
             </button>
-            {!canRemove && <p data-structural-protection="MVP-D07" className="text-xs">
-              {workspaceCopy[locale].protected}
+            {selectedInstance.id === 'instance-base' && <p id="studio-root-protection" data-structural-protection="MVP-D07" className="text-xs">
+              {inspectorCopy.protectedNote}
             </p>}
           </div>
 

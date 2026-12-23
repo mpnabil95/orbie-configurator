@@ -7,7 +7,7 @@ import { evaluateDemonstratorScope, evaluateFixtureCompatibility, type Demonstra
   type DemonstratorScopeEvaluation, type FixtureCompatibilityEvaluation } from '../domain/d08Compatibility';
 import { evaluateChainOccupancy, listAvailableAnchors, type AvailableAnchor } from '../domain/occupancy';
 import { attachComponent, removeComponent, setInstanceColor, swapBase, swapChain } from '../domain/semanticCommands';
-import { canBeBase, LARGE_RING, requiresBridge, SMALL_RING } from '../domain/semanticGraph';
+import { canBeBase, LARGE_RING, requiresBridge, requiresResinSiblingBridge, SMALL_RING } from '../domain/semanticGraph';
 import type { CommandResult, SemanticDesignState, SemanticReasonCode } from '../domain/semanticState';
 import { calculateSimulatedPricing } from '../domain/simulatedPricing';
 
@@ -20,7 +20,7 @@ export type StudioNotice =
   | { readonly category: 'command-failure'; readonly reasonCode: SemanticReasonCode; readonly message: string }
   | { readonly category: 'fixture-compatibility'; readonly evaluation: FixtureCompatibilityEvaluation }
   | { readonly category: 'demonstrator-scope'; readonly evaluation: DemonstratorScopeEvaluation }
-  | { readonly category: 'bridge-reset' };
+  | { readonly category: 'bridge-reset' | 'resin-sibling-bridge' };
 
 export interface StudioState {
   readonly history: DesignHistory;
@@ -41,6 +41,7 @@ export type StudioAction =
   | { readonly type: 'SET_BRIDGE_SIZE'; readonly size: BridgeSize }
   | { readonly type: 'ATTACH'; readonly bridge: boolean }
   | { readonly type: 'SWAP_BASE' | 'SWAP_CHAIN' | 'REMOVE_LEAF' | 'UNDO' | 'REDO' }
+  | { readonly type: 'REMOVE_COMPONENT'; readonly instanceId: string; readonly cascadeSubtree: boolean }
   | { readonly type: 'SET_INSTANCE_COLOR'; readonly colorId: string }
   | { readonly type: 'SHOW_UNSUPPORTED_SCOPE'; readonly capability: DemonstratorCapability }
   | { readonly type: 'CHECK_SELECTED_COMPATIBILITY' | 'DISMISS_NOTICE' };
@@ -48,7 +49,7 @@ export type StudioAction =
 export function createStudioState(context: ValidatedReferenceContext, design: SemanticDesignState = context.starter): StudioState {
   return {
     history: createDesignHistory(design),
-    selectedInstanceId: context.catalog.decorativePlacementPolicy.targetInstanceId,
+    selectedInstanceId: 'instance-base',
     port: null,
     activeTab: 'base',
     candidate: null,
@@ -82,9 +83,11 @@ function placement(state: StudioState, catalog: CatalogProjection) {
   const parent = active && history.present.instances.find(instance => instance.id === active.instanceId);
   const host = parent && catalog.productById[parent.productId];
   const anchor = host?.anchors.find(item => item.id === active?.anchorId);
+  const resinSiblingBridge = !!(active && host && product &&
+    requiresResinSiblingBridge(history.present,active.instanceId,host.id,active.anchorId,product.id));
   return {
-    ports, active, canBridge, bridgeAt,
-    requiresBridge: !!(host && anchor && product && requiresBridge(host, anchor, product)),
+    ports, active, canBridge, bridgeAt, resinSiblingBridge,
+    requiresBridge: resinSiblingBridge || !!(host && anchor && product && requiresBridge(host, anchor, product)),
   };
 }
 
@@ -106,7 +109,7 @@ export function selectStudioDerivedView(state: StudioState, catalog: CatalogProj
   const candidateProduct = state.candidate && catalog.productById[state.candidate.productId];
   const options = placement(state, catalog);
   return {
-    selectedInstance, candidateProduct,
+    selectedInstance, selectedProduct, candidateProduct,
     chainOccupancies: design.instances
       .filter(instance => catalog.productById[instance.productId].role === 'chain')
       .flatMap(instance => {
@@ -115,13 +118,13 @@ export function selectStudioDerivedView(state: StudioState, catalog: CatalogProj
       }),
     pricing: calculateSimulatedPricing(design, catalog),
     fixtureCompatibility: fixtureCompatibility(state, catalog),
-    canRemove: !!selectedInstance && selectedInstance.id !== 'instance-base' &&
-      !design.attachments.some(edge => edge.parentInstance === selectedInstance.id),
+    canRemove: !!selectedInstance && selectedInstance.id !== 'instance-base',
     canSwapBase: !!candidateProduct && canBeBase(candidateProduct) && state.activeTab === 'base',
     canSwapChain: candidateProduct?.role === 'chain' && selectedProduct?.role === 'chain',
     ports: options.ports,
     directAvailable: options.active?.canAttachDirectly ?? false,
     requiresBridge: options.requiresBridge,
+    resinSiblingBridge: options.resinSiblingBridge,
     bridgeAvailable: { auto: options.bridgeAt('auto'), '10mm': options.bridgeAt('10mm'), '6mm': options.bridgeAt('6mm') },
     canBridge: options.canBridge,
   };
@@ -181,6 +184,9 @@ export function reduceStudioState(state: StudioState, catalog: CatalogProjection
         : state;
     case 'ATTACH':
       if (!candidate || !port) return state;
+      if (!action.bridge && placement(state, catalog).resinSiblingBridge) {
+        return { ...state, notice: { category: 'resin-sibling-bridge' } };
+      }
       return commit(state, catalog, attachComponent(design, catalog, {
         ...candidate, parentInstanceId: port.instanceId, parentAnchorId: port.anchorId,
         bridgeWithConnector: action.bridge, bridgeProductId: action.bridge ? bridgeIds[state.bridgeSize] : undefined,
@@ -193,6 +199,8 @@ export function reduceStudioState(state: StudioState, catalog: CatalogProjection
       if (!candidate || !selectedInstanceId || catalog.productById[candidate.productId].role !== 'chain' ||
         !design.instances.some(instance => instance.id === selectedInstanceId && catalog.productById[instance.productId].role === 'chain')) return state;
       return commit(state, catalog, swapChain(design, catalog, { instanceId: selectedInstanceId, targetProductId: candidate.productId, targetColorId: candidate.colorId }));
+    case 'REMOVE_COMPONENT':
+      return commit(state, catalog, removeComponent(design, catalog, action));
     case 'REMOVE_LEAF':
       return selectedInstanceId ? commit(state, catalog, removeComponent(design, catalog, { instanceId: selectedInstanceId })) : state;
     case 'SET_INSTANCE_COLOR':

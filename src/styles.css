@@ -4279,3 +4279,35 @@
   height: 100%;
   flex-direction: column;
 }
+
+.studio-preview-surface {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-width: 0;
+  gap: .75rem;
+}
+
+.studio-preview-surface > * {
+  flex: none;
+}
+
+.studio-preview-stage {
+  position: relative;
+  height: clamp(460px, 54dvh, 520px);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.studio-preview-surface:is(:fullscreen, [data-preview-fullscreen="overlay"]) {
+  width: 100vw;
+  height: 100dvh;
+  overflow: auto;
+  padding: 1rem;
+  background: var(--color-paper-white, #fff);
+}
+
+.studio-preview-surface:is(:fullscreen, [data-preview-fullscreen="overlay"]) > .studio-preview-stage {
+  flex: 1 1 0;
+  height: auto;
+}

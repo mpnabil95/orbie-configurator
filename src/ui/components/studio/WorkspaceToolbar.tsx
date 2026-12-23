@@ -100,7 +100,7 @@ export default function WorkspaceToolbar({
             className="rounded-pill border border-chrome-silver px-4 py-2 text-sm disabled:opacity-50">
             {persistence.resetStarter}
           </button>
-          <button type="button" disabled={locked || !canUndo} onClick={onUndo} className="rounded-pill border border-chrome-silver px-4 py-2 text-sm disabled:opacity-50">{labels.undo}</button>
+          <button type="button" disabled={locked || !canUndo} aria-keyshortcuts="Control+Z Meta+Z" onClick={onUndo} className="rounded-pill border border-chrome-silver px-4 py-2 text-sm disabled:opacity-50">{labels.undo}</button>
           <button type="button" disabled={locked || !canRedo} onClick={onRedo} className="rounded-pill border border-chrome-silver px-4 py-2 text-sm disabled:opacity-50">{labels.redo}</button>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { chainAssemblyFixture } from '../test/chainAssemblyFixture';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -40,7 +41,7 @@ const manifest = readJson('src/data/fixtures/real-assets-v1/real-assets-v1_manif
 const catalog = buildCatalogProjection(manifest);
 
 const starterState = (): MutableState =>
-  readJson('src/data/fixtures/real-assets-v1/real-assets-v1_starter_v3.json') as MutableState;
+  chainAssemblyFixture() as MutableState;
 
 const asDesign = (state: MutableState): SemanticDesignState => state as unknown as SemanticDesignState;
 
@@ -480,7 +481,7 @@ describe('WP3-SD-13 guard determinism and input safety', () => {
 });
 
 it.each([
-  ['2.1.0','1.1.0'], ['2.2.0','1.2.0'], ['2.3.0','1.2.0'], ['2.2.0','1.3.0'],
+  ['2.1.0','1.1.0'], ['2.2.0','1.2.0'], ['2.3.0','1.2.0'], ['2.2.0','1.3.0'], ['2.3.0','1.3.0'], ['2.4.0','1.3.0'], ['2.3.0','1.4.0'],
 ])('rejects %s / %s without replacing the last valid reference', (fixtureVersion,catalogVersion) => {
   const active = starterState();
   const old = { ...active, fixtureVersion, catalogVersion };
@@ -499,4 +500,24 @@ it('rejects the former 2.0.0 / 1.0.0 v3 starter by identity before graph validat
   const result = expectRestoreFailure(restoreSavedDesignV3(active, JSON.stringify(old), catalog));
   expect(result.reasonCode).toBe('WP3-IDENTITY-MISMATCH');
   expect(result.lastValidState).toBe(active);
+});
+
+it('rejects direct LICHÉRA siblings on one 10 mm ring without replacing the last valid state', () => {
+  const committed = manifest.initialSavedDesignV3;
+  const top = 'instance-connector-top';
+  const instances = committed.instances.slice(0,2);
+  const attachments = committed.attachments.slice(0,1);
+  const invalid = { ...committed, instances: [...instances,
+    { id: 'k', productId: 'charm-lichera-letter-k', colorId: 'lichera-violet-allure' },
+    { id: 'f', productId: 'charm-lichera-letter-f', colorId: 'lichera-dark-galaxy' },
+  ], attachments: [...attachments,
+    { parentInstance: top, parentAnchor: 'outer', childInstance: 'k', childAnchor: 'top-bail', rotationOffset: [0,0,0,1] },
+    { parentInstance: top, parentAnchor: 'outer-2', childInstance: 'f', childAnchor: 'top-bail', rotationOffset: [0,0,0,1] },
+  ] };
+  const result = restoreSavedDesignV3(committed, invalid, catalog);
+  expect(result).toMatchObject({ ok: false, reasonCode: 'WP2-RULE-NOT-ALLOWED', stateUnchanged: true });
+  if (result.ok) throw Error('Expected the direct sibling rule to reject this design');
+  expect(result.lastValidState).toBe(committed);
+  expect(restoreSavedDesignV3(committed, {...invalid, instances: invalid.instances.slice(0,-1),
+    attachments: invalid.attachments.slice(0,-1) }, catalog).ok).toBe(true);
 });

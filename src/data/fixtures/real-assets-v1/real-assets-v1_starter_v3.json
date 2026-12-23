@@ -1,29 +1,39 @@
 {
   "designSchemaVersion": 3,
   "starterId": "bag-charm-real-asset-starter",
-  "fixtureVersion": "2.3.0",
+  "fixtureVersion": "2.4.0",
   "catalogId": "real-assets-v1",
-  "catalogVersion": "1.3.0",
+  "catalogVersion": "1.4.0",
   "instances": [
     {
       "id": "instance-base",
-      "productId": "base-03-heart-carabiner",
-      "colorId": "hitam"
+      "productId": "base-04-lobster-clasp",
+      "colorId": "gold"
     },
     {
       "id": "instance-connector-top",
       "productId": "connector-01-jump-ring-10mm",
-      "colorId": "silver"
+      "colorId": "gold"
     },
     {
-      "id": "instance-chain",
-      "productId": "chain-01-metal-extender-70mm",
-      "colorId": "silver"
+      "id": "instance-split-ring",
+      "productId": "connector-03-split-ring",
+      "colorId": "gold"
     },
     {
-      "id": "instance-connector-bottom",
+      "id": "instance-figure-8",
+      "productId": "connector-02-figure-8",
+      "colorId": "gold"
+    },
+    {
+      "id": "instance-connector-charm",
       "productId": "connector-01-jump-ring-6mm",
-      "colorId": "silver"
+      "colorId": "gold"
+    },
+    {
+      "id": "instance-charm-starter",
+      "productId": "charm-lichera-letter-f",
+      "colorId": "lichera-dark-galaxy"
     }
   ],
   "attachments": [
@@ -42,8 +52,8 @@
     {
       "parentInstance": "instance-connector-top",
       "parentAnchor": "outer",
-      "childInstance": "instance-chain",
-      "childAnchor": "top-end",
+      "childInstance": "instance-split-ring",
+      "childAnchor": "inner",
       "rotationOffset": [
         0,
         0,
@@ -52,10 +62,34 @@
       ]
     },
     {
-      "parentInstance": "instance-chain",
-      "parentAnchor": "bottom-end",
-      "childInstance": "instance-connector-bottom",
+      "parentInstance": "instance-connector-top",
+      "parentAnchor": "outer-2",
+      "childInstance": "instance-figure-8",
       "childAnchor": "inner",
+      "rotationOffset": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "parentInstance": "instance-split-ring",
+      "parentAnchor": "lower-eye",
+      "childInstance": "instance-connector-charm",
+      "childAnchor": "inner",
+      "rotationOffset": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "parentInstance": "instance-connector-charm",
+      "parentAnchor": "outer",
+      "childInstance": "instance-charm-starter",
+      "childAnchor": "top-bail",
       "rotationOffset": [
         0,
         0,

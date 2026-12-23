@@ -113,8 +113,10 @@ export default function Interactive3DStage({ context }: { readonly context: Vali
         <Sparkle className="pointer-events-none absolute bottom-3 right-3 h-5 w-5 text-ice-cyan" />
       </div>
 
+      {engine === 'svg' && <p className="mt-2 text-center text-xs">{stage.illustration}</p>}
       <ul className="sr-only">
-        {STAGE_PARTS.map((part) => (
+        {STAGE_PARTS.filter(part => engine === 'svg' || context.starter.instances.some(
+          instance => context.catalog.productById[instance.productId].role === part.id)).map((part) => (
           <li key={part.id}>{stage.callouts[part.id]}</li>
         ))}
       </ul>
