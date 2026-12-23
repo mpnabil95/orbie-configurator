@@ -8,16 +8,22 @@ import type { CommandResult, SemanticDesignState } from '../domain/semanticState
 import { resolveTransforms } from './resolveTransforms';
 
 const manifest: Manifest = JSON.parse(readFileSync('src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json','utf8'));
-const { starter, catalog } = buildValidatedContext(manifest, { verifiedFiles: 11, totalBytes: 2834832 });
+const { starter, catalog } = buildValidatedContext(manifest, { verifiedFiles: 19, totalBytes: 3814171 });
 const products = (role: string) => catalog.products.filter(p => p.role === role);
 function next(result: CommandResult) {
   if (!result.ok) throw Error(result.message);
   return result.nextState;
 }
-function add(state: SemanticDesignState, index = 0) {
-  return next(attachComponent(state, catalog, { parentInstanceId: "instance-chain", parentAnchorId: catalog.productById[state.instances[2].productId].anchors
-      .filter(a => a.anchorRole === 'decorative-slot')[state.instances.length - 4].id, productId: products('charm')[index].id,
-    createInstanceId: ids => 'charm-' + ids.length }));
+function add(state: SemanticDesignState) {
+  const latest = state.instances.at(-1);
+  const onStarter = latest?.id === 'instance-connector-bottom';
+  return next(attachComponent(state, catalog, {
+    parentInstanceId: onStarter ? 'instance-connector-bottom' : 'instance-chain',
+    parentAnchorId: onStarter ? 'outer' : 'link-01',
+    productId: products('charm')[0].id,
+    ...(onStarter ? {} : { bridgeWithConnector: true }),
+    createInstanceId: ids => 'charm-' + ids.length,
+  }));
 }
 function resolve(state: SemanticDesignState, source = catalog) {
   const result = resolveTransforms(state, source);
@@ -40,32 +46,40 @@ it('WP4-TR-01 starter 4/3/0', () => {
   expect(starter.attachments).toHaveLength(3);
   const poses = resolve(starter);
   expect([...poses.keys()]).toEqual(['instance-base','instance-connector-top','instance-chain','instance-connector-bottom']);
-  close([...poses.values()].map(p => p.position[1]), [0,-.189764,-.564376145,-.93913329]);
+  close([...poses.values()].map(p => p.position[1]), [0,-.202764,-.590376145,-.95913329]);
 });
 
 describe('WP4-TR-02 fixture world Y', () => {
   it.each([0,1,2])('base %i across all chains', base => {
     const b = next(swapBase(starter,catalog,{ targetProductId: products('base')[base].id }));
-    const ring = [-.114709,-.110930,-.189764][base];
+    const ring = [-.127709,-.123930,-.202764][base];
     for (const [i,chain] of products('chain').entries()) {
       const state = next(swapChain(b,catalog,{ targetProductId: chain.id }));
       const poses = resolve(state);
-      const y = ring - .028 - [.246612145,.346612145,.113101005][i];
+      const y = ring - .041 - [.246612145,.346612145,.113101005,.0778620245825][i];
       close(poses.get('instance-connector-top')!.position,[0,ring,0]);
       close(poses.get('instance-chain')!.position,[0,y,0]);
-      close(poses.get('instance-connector-bottom')!.position,[0,y - [.246757145,.346757145,.113136005][i] - .028,0]);
+      close(poses.get('instance-connector-bottom')!.position,[0,y - [.246757145,.346757145,.113136005,.0780070245825][i] - .022,0]);
       const angle = (base === 2 ? 65 : 45) + (i === 2 ? -45 : 20);
       close(poses.get('instance-chain')!.rotation,axis('Y',angle).toArray());
     }
   });
   it.each([[0,14],[1,19],[2,8]])('last slot chain %i', (chain,count) => {
-    let state = next(swapChain(starter,catalog,{ targetProductId: products('chain')[chain].id }));
-    for (let i=0; i<count; i++) state = add(state,2);
-    const poses = resolve(state);
+    const bare = next(swapChain(starter,catalog,{ targetProductId: products('chain')[chain].id }));
     const slot = products('chain')[chain].anchors.at(-2)!;
-    const point = new Vector3().fromArray(slot.position).applyQuaternion(axis('Y',chain === 2 ? 20 : 85));
-    point.y += poses.get('instance-chain')!.position[1] - .038;
-    close(poses.get('charm-' + (count+3))!.position,point.toArray());
+    expect(slot.id).toBe(chain === 2 ? 'link-04-right' : 'link-' + count);
+    const productId = 'connector-01-jump-ring-10mm';
+    const state = next(attachComponent(bare, catalog, {
+      parentInstanceId: 'instance-chain', parentAnchorId: slot.id, productId,
+      createInstanceId: () => 'last-slot-ring',
+    }));
+    const poses = resolve(state);
+    const output = new Vector3().fromArray(slot.position).applyQuaternion(axis('Y',chain === 2 ? 20 : 85));
+    output.y += poses.get('instance-chain')!.position[1];
+    const ring = poses.get('last-slot-ring')!;
+    const inner = catalog.productById[productId].anchors.find(anchor => anchor.id === 'inner')!;
+    close(new Vector3().fromArray(inner.position).applyQuaternion(new Quaternion().fromArray(ring.rotation))
+      .add(new Vector3().fromArray(ring.position)).toArray(),output.toArray());
   });
 });
 
@@ -82,21 +96,26 @@ it.each([
 ])('WP4-TR-03 TEST-ONLY $name', ({parent,a,b,offset,q,p,anchor}) => {
   const source = structuredClone(catalog);
   const state = structuredClone(add(starter));
+  Object.assign(state.instances[3], { productId: 'connector-01-jump-ring-6mm' });
   const local = (index: number, id: string) =>
     source.productById[state.instances[index].productId].anchors.find(v => v.id === id)!;
   // Isolate the original synthetic joint frame from the calibrated fixture.
   Object.assign(local(0,'lower-eye'), { position: [0,-.182,0], rotation: [0,0,0,1] });
   Object.assign(local(2,'top-end'), { rotation: [0,0,0,1] });
+  Object.assign(local(1,'inner'), { position: [0,.028,0] });
   Object.assign(local(1,'outer'), { position: [.32,-.20,.27], rotation: parent.toArray() });
   Object.assign(local(2,'top-end'), { position: [0,0,0] });
-  Object.assign(local(2,'link-01'), { position: [.14,.09,-.06], rotation: a.toArray() });
+  Object.assign(local(2,'bottom-end'), { position: [.14,.09,-.06], rotation: a.toArray() });
+  for (const port of ['inner', 'outer']) {
+    Object.assign(local(3,port), { position: [0,0,0], rotation: [0,0,0,1] });
+  }
   Object.assign(local(4,'top-bail'), { position: [-.05,.11,.08], rotation: b.toArray() });
   Object.assign(state.attachments[3], { rotationOffset: offset.toArray() });
   const poses = resolve(state,source);
   const child = poses.get('charm-4')!;
   close(child.position,p);
   close(child.rotation.map(v => child.rotation[3] < 0 ? -v : v),q);
-  for (const [index,id] of [[2,'link-01'],[4,'top-bail']] as const) {
+  for (const [index,id] of [[2,'bottom-end'],[4,'top-bail']] as const) {
     const pose = poses.get(state.instances[index].id)!;
     close(new Vector3().fromArray(local(index,id).position).applyQuaternion(new Quaternion().fromArray(pose.rotation))
       .add(new Vector3().fromArray(pose.position)).toArray(),anchor);

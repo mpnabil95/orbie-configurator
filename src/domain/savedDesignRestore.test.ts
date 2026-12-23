@@ -69,7 +69,7 @@ const customizedState = (): MutableState => {
   const chain = findInstance(state, 'instance-chain');
   base.productId = 'base-01-star-ring';
   base.colorId = 'hitam';
-  connector.colorId = 'oren';
+  connector.colorId = 'gold';
   chain.productId = 'chain-01-metal-extender-50mm';
   chain.colorId = 'silver';
   state.instances.push(
@@ -77,29 +77,19 @@ const customizedState = (): MutableState => {
     { id: 'instance-charm-starburst', productId: 'charm-01-double-starburst', colorId: 'silver' },
     { id: 'instance-charm-mini', productId: 'charm-03-mini-star', colorId: 'silver' },
   );
-  state.attachments.push(
-    {
-      parentInstance: 'instance-chain',
-      parentAnchor: 'link-03',
-      childInstance: 'instance-charm-crescent',
-      childAnchor: 'top-bail',
-      rotationOffset: [0.1, -2, 3.5, 0.25],
-    },
-    {
-      parentInstance: 'instance-chain',
-      parentAnchor: 'link-01',
-      childInstance: 'instance-charm-starburst',
-      childAnchor: 'top-bail',
-      rotationOffset: [0, 0, 0, 1],
-    },
-    {
-      parentInstance: 'instance-chain',
-      parentAnchor: 'link-02',
-      childInstance: 'instance-charm-mini',
-      childAnchor: 'top-bail',
-      rotationOffset: [0.5, 0.5, 0.5, 0.5],
-    },
-  );
+  const joints = [
+    ['link-03', 'instance-charm-crescent', [0.1, -2, 3.5, 0.25]],
+    ['link-01', 'instance-charm-starburst', [0, 0, 0, 1]],
+    ['link-02', 'instance-charm-mini', [0.5, 0.5, 0.5, 0.5]],
+  ] as const;
+  for (const [port, charm, rotationOffset] of joints) {
+    const bridge = 'bridge-' + charm;
+    state.instances.push({ id: bridge, productId: 'connector-01-jump-ring-10mm', colorId: 'silver' });
+    state.attachments.push(
+      { parentInstance: 'instance-chain', parentAnchor: port, childInstance: bridge, childAnchor: 'inner', rotationOffset: [0, 0, 0, 1] },
+      { parentInstance: bridge, parentAnchor: 'outer', childInstance: charm, childAnchor: 'top-bail', rotationOffset: [...rotationOffset] },
+    );
+  }
   return state;
 };
 
@@ -240,7 +230,7 @@ describe('WP3-SD-08 corrupt or incomplete semantic arrays', () => {
     [
       'duplicate instance id',
       (state) => {
-        state.instances.push({ id: 'instance-connector-top', productId: 'connector-01-jump-ring', colorId: 'abu-abu' });
+        state.instances.push({ id: 'instance-connector-top', productId: 'connector-01-jump-ring-6mm', colorId: 'silver' });
       },
       'WP2-DUPLICATE-INSTANCE-ID',
     ],
@@ -426,7 +416,7 @@ describe('WP3-SD-11 last-valid-state preservation on every failure category', ()
     expect(typeof result.message).toBe('string');
     expect(committed).toEqual(snapshot);
     expect(Object.isFrozen(committed)).toBe(false);
-    expect(committed.instances).toHaveLength(7);
+    expect(committed.instances).toHaveLength(10);
   });
 });
 
@@ -489,9 +479,11 @@ describe('WP3-SD-13 guard determinism and input safety', () => {
   });
 });
 
-it('rejects the prior modular starter without replacing the last valid reference', () => {
+it.each([
+  ['2.1.0','1.1.0'], ['2.2.0','1.2.0'], ['2.3.0','1.2.0'], ['2.2.0','1.3.0'],
+])('rejects %s / %s without replacing the last valid reference', (fixtureVersion,catalogVersion) => {
   const active = starterState();
-  const old = { ...active, fixtureVersion: '2.1.0', catalogVersion: '1.1.0' };
+  const old = { ...active, fixtureVersion, catalogVersion };
   const result = expectRestoreFailure(restoreSavedDesignV3(active, old, catalog));
   expect(result.reasonCode).toBe('WP3-IDENTITY-MISMATCH');
   expect(result.lastValidState).toBe(active);

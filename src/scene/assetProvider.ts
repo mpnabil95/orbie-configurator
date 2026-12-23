@@ -1,4 +1,6 @@
 import { Group, Mesh, MeshStandardMaterial, Quaternion, Texture, Vector3 } from 'three';
+import { LARGE_RING } from '../domain/semanticGraph';
+import { assetPaths } from '../domain/catalogProjection';
 import { assembleChain } from './chainAssembly';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { CatalogProjection, Product } from '../domain/controlledData';
@@ -11,7 +13,7 @@ export type AssetDiagnostic = Readonly<{
 export type AssetLease = Readonly<{ object: Group; linksById?: ReadonlyMap<string, Group>; release(): void }>;
 export interface AssetProvider {
   preload(): Promise<readonly AssetDiagnostic[]>;
-  acquire(productId: string, colorId: string): AssetLease;
+  acquire(productId: string, colorId: string, pinFinish?: string): AssetLease;
   dispose(): void;
 }
 
@@ -64,23 +66,23 @@ export function createAssetProvider(catalog: CatalogProjection, baseUrl: string)
     for (const id of cache.keys()) collect(id);
   }
 
-  async function load(product: Product) {
-    const { scene } = await loader.loadAsync(baseUrl + product.glbPath);
+  async function load(product: Product, path: string) {
+    const { scene } = await loader.loadAsync(baseUrl + path);
     const root = new Group();
     root.add(scene);
     root.scale.setScalar(1000 * catalog.coordinateSystem.mmToSceneScale);
-    if (product.glbPath === 'assets/glb/Charm_01.glb') {
+    if (path === 'assets/glb/Charm_01.glb') {
       const bail = new Vector3(-0.034, 0.180, 0);
       root.rotation.z = -12.262979 * Math.PI / 180;
       root.position.set(0, 0.180, 0).sub(bail.applyQuaternion(root.quaternion));
     }
     // Authored node already rotates the crescent upright. Align only its depth midplane.
-    if (product.glbPath === 'assets/glb/Charm_02.glb') root.position.z = 0.014149593521946913;
+    if (path === 'assets/glb/Charm_02.glb') root.position.z = 0.014149593521946913;
     if (closed) {
       releaseTemplate(root);
       throw new Error('Asset provider closed');
     }
-    cache.set(product.glbPath, { root, references: 0 });
+    cache.set(path, { root, references: 0 });
     let meshes = 0;
     root.traverse(mesh => {
       if (!(mesh instanceof Mesh)) return;
@@ -99,11 +101,11 @@ export function createAssetProvider(catalog: CatalogProjection, baseUrl: string)
       if (closed) return Promise.reject(new Error('Asset provider closed'));
       if (pending) return pending;
       const templates = new Map<string, Promise<Group>>();
-      pending = Promise.all(catalog.products.map(async product => {
-        const template = templates.get(product.glbPath) ?? load(product);
-        templates.set(product.glbPath, template);
+      pending = Promise.all(catalog.products.flatMap(product => assetPaths(product).map(async path => {
+        const template = templates.get(path) ?? load(product,path);
+        templates.set(path, template);
         return checkNodes(product, await template);
-      })).then(issues => {
+      }))).then(issues => {
         ready = true;
         return issues.flat();
       }).catch(error => {
@@ -112,12 +114,15 @@ export function createAssetProvider(catalog: CatalogProjection, baseUrl: string)
       });
       return pending;
     },
-    acquire(productId, colorId) {
+    acquire(productId, colorId, pinFinish) {
       const product = catalog.productById[productId];
-      const entry = cache.get(product?.glbPath);
+      const path = product?.variantPaths ? product.variantPaths[colorId] : product?.glbPath;
+      const entry = cache.get(path);
       const color = catalog.productById[productId]?.allowedColors.find(c => c.colorId === colorId);
       if (!ready || closed || !entry || !color) throw new Error('Unavailable asset or color: ' + productId);
-      const { hex, metalness, roughness } = color;
+      const pin = pinFinish && catalog.productById[LARGE_RING].allowedColors.find(c => c.colorId === pinFinish);
+      const finish = product.variantPaths && pin ? pin : color;
+      const { hex, metalness, roughness } = finish;
       const chain = product.chainLinks && assembleChain(entry.root, product.chainLinks);
       const object = chain?.object ?? entry.root.clone(true);
       const materials = new Map<MeshStandardMaterial, MeshStandardMaterial>();
@@ -128,12 +133,14 @@ export function createAssetProvider(catalog: CatalogProjection, baseUrl: string)
           material.color.set(hex);
           material.metalness = metalness;
           material.roughness = roughness;
+          if (finish.colorId === 'putih' && 'clearcoat' in material) material.clearcoat = 0;
           materials.set(source, material);
         }
         return material;
       }
       object.traverse(mesh => {
         if (mesh instanceof Mesh) {
+          if (product.variantPaths && (!pin || !mesh.name.endsWith('_Top_EyePin'))) return;
           mesh.material = Array.isArray(mesh.material) ? mesh.material.map(tint) : tint(mesh.material);
         }
       });
@@ -144,7 +151,7 @@ export function createAssetProvider(catalog: CatalogProjection, baseUrl: string)
         released = true;
         materials.forEach(material => material.dispose());
         entry.references--;
-        collect(product.glbPath);
+        collect(path);
       } };
     },
   };

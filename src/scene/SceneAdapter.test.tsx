@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import {
-  MOUSE, TOUCH, BoxGeometry, Group, Mesh, MeshStandardMaterial, type Material, PerspectiveCamera, Raycaster, Scene, Vector3,
+  Color, MOUSE, TOUCH, BoxGeometry, Group, Mesh, MeshStandardMaterial, type Material, PerspectiveCamera, Raycaster, Scene, Vector3,
   type WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -10,13 +10,13 @@ import { buildValidatedContext } from '../domain/catalogProjection';
 import { addDecorativeCharm, removeDecorativeCharm, setInstanceColor, swapBase, swapChain } from '../domain/semanticCommands';
 import type { CommandResult, SemanticDesignState } from '../domain/semanticState';
 import { serializeSavedDesignV3Json } from '../domain/savedDesignSerializer';
-import { resetCamera, configureControls, SceneAdapter, sceneHandle, type SceneAdapterHandle } from './SceneAdapter';
+import { applyPreviewBackground, previewBackgrounds, resetCamera, configureControls, SceneAdapter, sceneHandle, type SceneAdapterHandle } from './SceneAdapter';
 import { resolveTransforms } from './resolveTransforms';
 import { assemblyBounds, captureFrame, createAssembly, frameAssembly, pickAnchor, pickInstance } from './sceneView';
 
 const { catalog, starter } = buildValidatedContext(
   JSON.parse(readFileSync('src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json','utf8')),
-  { verifiedFiles: 11, totalBytes: 2834832 },
+  { verifiedFiles: 19, totalBytes: 3814171 },
 );
 
 function setup() {
@@ -161,7 +161,18 @@ it('WP4-CAP-01 renders synchronously before PNG readback, handles loss and failu
   const isContextLost = vi.fn(() => false);
   const gl = { render, domElement: { width: 100, height: 100, toDataURL },
     getContext: () => ({ isContextLost }) } as unknown as WebGLRenderer;
-  expect(captureFrame(gl,scene,camera)).toBe('data:image/png;base64,test');
+  const invalidate = vi.fn();
+  for (const preset of ['Dark','Neutral','Light'] as const) {
+    const restore = applyPreviewBackground(scene,preset,invalidate);
+    render.mockImplementationOnce(() => {
+      expect(scene.background).toBeInstanceOf(Color);
+      expect((scene.background as Color).getHexString()).toBe(previewBackgrounds[preset].slice(1).toLowerCase());
+    });
+    expect(captureFrame(gl,scene,camera)).toBe('data:image/png;base64,test');
+    restore();
+    expect(scene.background).toBeNull();
+  }
+  expect(invalidate).toHaveBeenCalledTimes(3);
   expect(render).toHaveBeenCalledBefore(toDataURL);
   expect(toDataURL).toHaveBeenCalledWith('image/png');
   isContextLost.mockReturnValueOnce(true);

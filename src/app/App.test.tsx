@@ -12,15 +12,15 @@ const manifest = JSON.parse(
 
 describe('WP1-07 App bootstrap render states (renderToStaticMarkup, refinement 3)', () => {
   it('renders the minimal internal READY view (identities/counts only)', () => {
-    const context = buildValidatedContext(manifest, { verifiedFiles: 11, totalBytes: 2834832 });
+    const context = buildValidatedContext(manifest, { verifiedFiles: 19, totalBytes: 3814171 });
     const html = renderToStaticMarkup(<BootstrapView state={{ kind: 'READY', context }} />);
     expect(html).toContain('Controlled data READY');
-    expect(html).toContain('real-assets-v1@1.2.0');
-    expect(html).toContain('10 runtime products');
-    expect(html).toContain('10 selectable');
-    expect(html).toContain('bag-charm-real-asset-starter@2.2.0');
-    expect(html).toContain('11 files verified (2834832 bytes)');
-    expect(html).toContain('simulated starter Rp 2990');
+    expect(html).toContain('real-assets-v1@1.3.0');
+    expect(html).toContain('18 runtime products');
+    expect(html).toContain('18 selectable');
+    expect(html).toContain('bag-charm-real-asset-starter@2.3.0');
+    expect(html).toContain('19 files verified (3814171 bytes)');
+    expect(html).toContain('simulated starter Rp 3030');
   });
 
   it('renders a safe BLOCKED view with the stable diagnostic and no design data', () => {

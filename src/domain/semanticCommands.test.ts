@@ -4,6 +4,7 @@ import { attachComponent, removeComponent } from './semanticCommands';
 import { listAvailableAnchors } from './occupancy';
 import { calculateSimulatedPricing } from './simulatedPricing';
 import { restoreSavedDesignV3 } from './savedDesignRestore';
+import { validateSemanticDesign } from './semanticGraph';
 import { serializeSavedDesignV3Json } from './savedDesignSerializer';
 import { describe, expect, it } from 'vitest';
 import type { Manifest } from './controlledData';
@@ -48,7 +49,7 @@ const starterState = (): MutableState =>
     readFileSync(resolve(process.cwd(), 'src/data/fixtures/real-assets-v1/real-assets-v1_starter_v3.json'), 'utf8'),
   ) as MutableState;
 
-const makeStateWithCharms = (chainProductId: string, anchorIds: readonly string[]): MutableState => {
+const makeStateWithOccupiedSlots = (chainProductId: string, anchorIds: readonly string[]): MutableState => {
   const state = starterState();
   const chain = state.instances.find((instance) => instance.id === 'instance-chain');
   const product = catalog.products.find((candidate) => candidate.id === chainProductId);
@@ -58,13 +59,13 @@ const makeStateWithCharms = (chainProductId: string, anchorIds: readonly string[
   chain.productId = chainProductId;
   chain.colorId = product.defaultColorId;
   anchorIds.forEach((anchorId, index) => {
-    const instanceId = `instance-pre-charm-${index + 1}`;
-    state.instances.push({ id: instanceId, productId: 'charm-03-mini-star', colorId: 'silver' });
+    const instanceId = `instance-pre-ring-${index + 1}`;
+    state.instances.push({ id: instanceId, productId: 'connector-01-jump-ring-10mm', colorId: 'silver' });
     state.attachments.push({
       parentInstance: 'instance-chain',
       parentAnchor: anchorId,
       childInstance: instanceId,
-      childAnchor: 'top-bail',
+      childAnchor: 'inner',
       rotationOffset: [0, 0, 0, 1],
     });
   });
@@ -162,7 +163,7 @@ describe('WP2-DOM-08 addDecorativeCharm atomic add and O-WP2-01', () => {
       'WP2-INVALID-PRODUCT-ROLE',
     );
     expectFailure(
-      addDecorativeCharm(state, catalog, { productId: 'connector-01-jump-ring', createInstanceId }),
+      addDecorativeCharm(state, catalog, { productId: 'connector-01-jump-ring-6mm', createInstanceId }),
       'WP2-INVALID-PRODUCT-ROLE',
     );
     expectFailure(
@@ -184,7 +185,7 @@ describe('WP2-DOM-08 addDecorativeCharm atomic add and O-WP2-01', () => {
       'WP2-PRODUCT-NOT-SELECTABLE',
     );
 
-    const fullState = makeStateWithCharms('chain-01-metal-extender-70mm', slotIds(19));
+    const fullState = makeStateWithOccupiedSlots('chain-01-metal-extender-70mm', slotIds(19));
     expectFailure(
       addDecorativeCharm(fullState, catalog, { productId: 'charm-03-mini-star', createInstanceId }),
       'WP2-NO-AVAILABLE-ANCHOR',
@@ -214,15 +215,15 @@ describe('WP2-DOM-08 addDecorativeCharm atomic add and O-WP2-01', () => {
   });
 
   it('WP2-DOM-06M/06N gap-fill and final-slot selection through addDecorativeCharm', () => {
-    const gapState = makeStateWithCharms('chain-01-metal-extender-70mm', ['link-01', 'link-03', 'link-05']);
+    const gapState = makeStateWithOccupiedSlots('chain-01-metal-extender-70mm', ['link-01', 'link-03', 'link-05']);
     const gapAdd = addOk(gapState, 'instance-gap-next');
     expect(gapAdd.selectedAnchorId).toBe('link-02');
 
-    const fiftyState = makeStateWithCharms('chain-01-metal-extender-50mm', slotIds(13));
+    const fiftyState = makeStateWithOccupiedSlots('chain-01-metal-extender-50mm', slotIds(13));
     const fiftyAdd = addOk(fiftyState, 'instance-final-50');
     expect(fiftyAdd.selectedAnchorId).toBe('link-14');
 
-    const seventyState = makeStateWithCharms('chain-01-metal-extender-70mm', slotIds(18));
+    const seventyState = makeStateWithOccupiedSlots('chain-01-metal-extender-70mm', slotIds(18));
     const seventyAdd = addOk(seventyState, 'instance-final-70');
     expect(seventyAdd.selectedAnchorId).toBe('link-19');
   });
@@ -234,7 +235,7 @@ describe('WP2-DOM-08 addDecorativeCharm atomic add and O-WP2-01', () => {
       ['chain-01-metal-extender-70mm', 19],
     ];
     for (const [chainProductId, capacity] of cases) {
-      const fullState = makeStateWithCharms(chainProductId, catalog.productById[chainProductId].chainLinks!.links.flatMap(l => l.slotAnchorIds));
+      const fullState = makeStateWithOccupiedSlots(chainProductId, catalog.productById[chainProductId].chainLinks!.links.flatMap(l => l.slotAnchorIds));
       const before = JSON.stringify(fullState);
       let factoryCalls = 0;
       const result = addDecorativeCharm(fullState, catalog, {
@@ -369,7 +370,7 @@ describe('WP2-DOM-10 swapBase Q1-B color preservation/fallback', () => {
 
 describe('WP2-DOM-11 swapChain fit and ascending re-map', () => {
   it('keeps occupied slots when they exist on the replacement chain', () => {
-    const state = makeStateWithCharms('chain-01-metal-extender-70mm', ['link-01', 'link-03', 'link-05']);
+    const state = makeStateWithOccupiedSlots('chain-01-metal-extender-70mm', ['link-01', 'link-03', 'link-05']);
     const before = JSON.stringify(state);
     const result = swapChain(state, catalog, { targetProductId: 'chain-01-metal-extender-50mm' });
     expect(result.ok).toBe(true);
@@ -394,20 +395,20 @@ describe('WP2-DOM-11 swapChain fit and ascending re-map', () => {
     ).toEqual([
       {
         parentAnchor: 'link-01',
-        childInstance: 'instance-pre-charm-1',
-        childAnchor: 'top-bail',
+        childInstance: 'instance-pre-ring-1',
+        childAnchor: 'inner',
         rotationOffset: [0, 0, 0, 1],
       },
       {
         parentAnchor: 'link-03',
-        childInstance: 'instance-pre-charm-2',
-        childAnchor: 'top-bail',
+        childInstance: 'instance-pre-ring-2',
+        childAnchor: 'inner',
         rotationOffset: [0, 0, 0, 1],
       },
       {
         parentAnchor: 'link-05',
-        childInstance: 'instance-pre-charm-3',
-        childAnchor: 'top-bail',
+        childInstance: 'instance-pre-ring-3',
+        childAnchor: 'inner',
         rotationOffset: [0, 0, 0, 1],
       },
     ]);
@@ -454,12 +455,12 @@ describe('WP2-DOM-11 swapChain fit and ascending re-map', () => {
     expect(JSON.stringify(state)).toBe(before);
   });
 
-  it('fits the 14 charms on metal and moves 4 plastic slots to metal', () => {
-    const fullFifty = makeStateWithCharms('chain-01-metal-extender-50mm', slotIds(14));
+  it('fits the 14 occupied slots on metal and moves 4 plastic slots to metal', () => {
+    const fullFifty = makeStateWithOccupiedSlots('chain-01-metal-extender-50mm', slotIds(14));
     const fiftySwap = swapChain(fullFifty, catalog, { targetProductId: 'chain-01-metal-extender-50mm' });
     expect(fiftySwap.ok).toBe(true);
 
-    const fourOnPlastic = makeStateWithCharms('chain-02-plastic-oval', ['link-01-left','link-01-right','link-02-left','link-02-right']);
+    const fourOnPlastic = makeStateWithOccupiedSlots('chain-02-plastic-oval', ['link-01-left','link-01-right','link-02-left','link-02-right']);
     const plasticSwap = swapChain(fourOnPlastic, catalog, { targetProductId: 'chain-01-metal-extender-50mm' });
     expect(plasticSwap.ok).toBe(true);
     if (!plasticSwap.ok) return;
@@ -473,8 +474,8 @@ describe('WP2-DOM-11 swapChain fit and ascending re-map', () => {
 });
 
 describe('WP2-DOM-12 swapChain overflow reject with zero partial re-map', () => {
-  it('rejects 9 charms -> plastic capacity 8 atomically', () => {
-    const state = makeStateWithCharms('chain-01-metal-extender-70mm', slotIds(9));
+  it('rejects 9 occupied slots -> plastic capacity 8 atomically', () => {
+    const state = makeStateWithOccupiedSlots('chain-01-metal-extender-70mm', slotIds(9));
     const before = JSON.stringify(state);
     const result = swapChain(state, catalog, { targetProductId: 'chain-02-plastic-oval' });
     expectFailure(result, 'WP2-CHAIN-CAPACITY-EXCEEDED');
@@ -486,8 +487,8 @@ describe('WP2-DOM-12 swapChain overflow reject with zero partial re-map', () => 
     ).toEqual(slotIds(9));
   });
 
-  it('rejects 15 charms -> 50mm capacity 14 atomically across repeated attempts', () => {
-    const state = makeStateWithCharms('chain-01-metal-extender-70mm', slotIds(15));
+  it('rejects 15 occupied slots -> 50mm capacity 14 atomically across repeated attempts', () => {
+    const state = makeStateWithOccupiedSlots('chain-01-metal-extender-70mm', slotIds(15));
     const before = JSON.stringify(state);
     const result = swapChain(state, catalog, {
       targetProductId: 'chain-01-metal-extender-50mm',
@@ -506,13 +507,13 @@ describe('WP2-DOM-13 setInstanceColor including selectable connector', () => {
     const before = JSON.stringify(state);
     const connector = setInstanceColor(state, catalog, {
       instanceId: 'instance-connector-top',
-      targetColorId: 'emas',
+      targetColorId: 'gold',
     });
     expect(connector.ok).toBe(true);
     if (!connector.ok) return;
     expect(connector.affectedInstanceId).toBe('instance-connector-top');
     expect(connector.nextState.instances.find((instance) => instance.id === 'instance-connector-top')?.colorId).toBe(
-      'emas',
+      'gold',
     );
     expect(connector.nextState.instances.find((instance) => instance.id === 'instance-base')?.colorId).toBe('hitam');
     expectFrozenSuccess(connector.nextState);
@@ -545,7 +546,7 @@ describe('WP2-DOM-13 setInstanceColor including selectable connector', () => {
       'WP2-INSTANCE-NOT-FOUND',
     );
     expectFailure(
-      setInstanceColor(state, catalog, { instanceId: 'instance-connector-top', targetColorId: 'silver' }),
+      setInstanceColor(state, catalog, { instanceId: 'instance-connector-top', targetColorId: 'oren' }),
       'WP2-COLOR-NOT-ALLOWED',
     );
     expect(JSON.stringify(state)).toBe(before);
@@ -555,19 +556,19 @@ describe('WP2-DOM-13 setInstanceColor including selectable connector', () => {
     const frozenState = deepFreeze(starterState());
     const result = setInstanceColor(frozenState, catalog, {
       instanceId: 'instance-connector-top',
-      targetColorId: 'oren',
+      targetColorId: 'gold',
     });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(Object.isFrozen(result.nextState)).toBe(true);
     expect(result.nextState.instances.find((instance) => instance.id === 'instance-connector-top')?.colorId).toBe(
-      'oren',
+      'gold',
     );
   });
 });
 
 describe('CR-ASSET-03 modular assembly', () => {
-  const ring = 'connector-01-jump-ring';
+  const ring = 'connector-01-jump-ring-6mm';
   const chain = 'chain-01-metal-extender-70mm';
   const charm = 'charm-03-mini-star';
   const bottom = 'instance-connector-bottom';
@@ -589,10 +590,10 @@ describe('CR-ASSET-03 modular assembly', () => {
     const result = attach(nested, 'part-5', 'link-01', charm, true);
     expect(result).toMatchObject({ bridgeInstanceId: 'part-6', affectedInstanceId: 'part-7' });
     const state = next(result);
-    expect(state.instances[6]).toEqual({ id: 'part-6', productId: ring, colorId: 'abu-abu' });
-    expect(calculateSimulatedPricing(state, catalog)).toMatchObject({ totalIdr: 2990 + 70 + 350 + 70 + 400 });
-    const painted = next(setInstanceColor(state, catalog, { instanceId: 'part-6', targetColorId: 'emas' }));
-    expect(painted.instances[4].colorId).toBe('abu-abu');
+    expect(state.instances[6]).toEqual({ id: 'part-6', productId: ring, colorId: 'silver' });
+    expect(calculateSimulatedPricing(state, catalog)).toMatchObject({ totalIdr: 3030 + 80 + 350 + 80 + 400 });
+    const painted = next(setInstanceColor(state, catalog, { instanceId: 'part-6', targetColorId: 'gold' }));
+    expect(painted.instances[4].colorId).toBe('silver');
     const json = serializeSavedDesignV3Json(painted, catalog);
     if (!json.ok) throw Error(json.message);
     expect(restoreSavedDesignV3(start, json.json, catalog)).toEqual({ ok: true, design: painted });
@@ -624,7 +625,7 @@ describe('CR-ASSET-03 modular assembly', () => {
     const root = next(removeComponent(start, catalog, { instanceId: 'instance-connector-top', cascadeSubtree: true }));
     expect(root.instances).toEqual(start.instances.slice(0,1));
     expect(listAvailableAnchors(root,catalog).map(p => p.anchorId)).toEqual(['lower-eye']);
-    expect(next(attach(root,'instance-base','lower-eye')).instances).toHaveLength(2);
+    expect(next(attach(root,'instance-base','lower-eye','connector-01-jump-ring-10mm')).instances).toHaveLength(2);
   });
 
   it('keeps nested end joints and remaps only displaced branches, rejecting overflow', () => {
@@ -670,4 +671,234 @@ describe('CR-ASSET-03 modular assembly', () => {
     expect(result.reasonCode).toBe(code);
     expect(result.lastValidState).toBe(state);
   });
+});
+
+describe('Option B hub roles and bridge resolution', () => {
+  const large = 'connector-01-jump-ring-10mm';
+  const small = 'connector-01-jump-ring-6mm';
+  const hub = 'connector-03-split-ring';
+  const root = {...starterState(),instances:starterState().instances.slice(0,1),attachments:[]};
+  function attach(state: SemanticDesignState, parent: string, port: string, productId: string,
+    bridge = false, bridgeProductId?: string) {
+    return attachComponent(state,catalog,{parentInstanceId:parent,parentAnchorId:port,productId,
+      bridgeWithConnector:bridge,bridgeProductId,createInstanceId:ids => 'added-'+ids.length});
+  }
+  function next(result: CommandResult) {
+    if (!result.ok) throw Error(result.reasonCode);
+    return result.nextState;
+  }
+  it('preserves occupied side branches and blocks swaps to a single port', () => {
+    const base = next(swapBase(starterState(),catalog,{targetProductId:hub}));
+    const branch = next(attach(base,'instance-base','left-eye',small));
+    expect(listAvailableAnchors(branch,catalog).filter(a => a.instanceId === 'instance-base')
+      .map(a => a.anchorId)).toEqual(['right-eye']);
+    expect(swapBase(branch,catalog,{targetProductId:'base-01-star-ring'}).ok).toBe(false);
+    expect(branch.instances.at(-1)?.productId).toBe(small);
+    expect(attach(branch,'instance-base','left-eye',large).ok).toBe(false);
+    expect(attach(branch,'instance-base','inner',large).ok).toBe(false);
+  });
+  it('rejects the small ring on legacy bases through attach, bridge, availability, swap and restore', () => {
+    const split = next(swapBase(root,catalog,{targetProductId:hub}));
+    const withRing = next(attach(split,'instance-base','lower-eye',small));
+    for (const product of catalog.products.slice(0,3)) {
+      const base = next(swapBase(root,catalog,{targetProductId:product.id}));
+      expect(attach(base,'instance-base','lower-eye',small).ok).toBe(false);
+      expect(attach(base,'instance-base','lower-eye','charm-03-mini-star',true,small).ok).toBe(false);
+      expect(listAvailableAnchors(base,catalog,small)[0].canAttachDirectly).toBe(false);
+      expect(listAvailableAnchors(base,catalog,'charm-03-mini-star',small)[0].canAutoBridge).toBe(false);
+      expect(swapBase(withRing,catalog,{targetProductId:product.id}).ok).toBe(false);
+      const invalid = {...withRing,instances:[base.instances[0],withRing.instances[1]]};
+      const restored = restoreSavedDesignV3(base,invalid,catalog);
+      expect(restored.ok).toBe(false);
+      if (!restored.ok) expect(restored.lastValidState).toBe(base);
+    }
+  });
+  it('resolves automatic and explicit bridges by placement', () => {
+    const base = next(swapBase(root,catalog,{targetProductId:hub}));
+    const attached = next(attach(base,'instance-base','left-eye',hub));
+    const figure = next(attach(base,'instance-base','right-eye','connector-02-figure-8'));
+    for (const [state,parent,port,expected] of [
+      [root,'instance-base','lower-eye',large], [base,'instance-base','lower-eye',large],
+      [attached,'added-1','right-eye',small], [figure,'added-1','outer',large],
+      [starterState(),'instance-chain','link-01',large], [starterState(),'instance-chain','link-19',small],
+      [starterState(),'instance-connector-bottom','outer',small],
+    ] as const) {
+      const result = next(attach(state,parent,port,'charm-lichera-letter-k',true));
+      expect(result.instances.at(-2)?.productId).toBe(expected);
+    }
+    for (const size of [large,small]) {
+      const result = next(attach(base,'instance-base','lower-eye','charm-lichera-letter-o',true,size));
+      expect(result.instances.at(-2)?.productId).toBe(size);
+    }
+    expect(attach(base,'instance-base','lower-eye','charm-lichera-letter-o',true,hub).ok).toBe(false);
+  });
+});
+
+it('remaps branches to the four metal slots and rejects overflow atomically', () => {
+  const targetProductId = 'chain-01-metal-extender-4link';
+  const state = makeStateWithOccupiedSlots('chain-01-metal-extender-70mm',['link-02','link-07','link-12','link-19']);
+  const swapped = swapChain(state,catalog,{ targetProductId });
+  expect(swapped.ok).toBe(true);
+  if (!swapped.ok) throw Error(swapped.message);
+  expect(swapped.nextState.attachments.slice(2).map(edge => edge.parentAnchor))
+    .toEqual(['link-02','link-01','link-03','link-04']);
+  expect(swapped.nextState.instances.slice(3)).toEqual(state.instances.slice(3));
+  const overflow = makeStateWithOccupiedSlots('chain-01-metal-extender-70mm',slotIds(5));
+  const before = JSON.stringify(overflow);
+  expectFailure(swapChain(overflow,catalog,{ targetProductId }),'WP2-CHAIN-CAPACITY-EXCEEDED');
+  expect(JSON.stringify(overflow)).toBe(before);
+});
+
+it.each([
+  ['chain-01-metal-extender-70mm','link-01'],
+  ['chain-01-metal-extender-70mm','link-02'],
+  ['chain-02-plastic-oval','link-01-left'],
+  ['chain-02-plastic-oval','link-01-right'],
+  ['chain-02-plastic-oval','link-02-left'],
+  ['chain-02-plastic-oval','link-02-right'],
+])('enforces the 10 mm Dreamy Cloud bridge on %s %s', (targetProductId,parentAnchorId) => {
+  const swapped = swapChain(starterState(),catalog,{targetProductId});
+  if (!swapped.ok) throw Error(swapped.message);
+  const state = swapped.nextState;
+  const request = {
+    parentInstanceId:'instance-chain', parentAnchorId,
+    productId:'charm-lichera-letter-o', createInstanceId:(ids: readonly string[]) => 'dreamy-' + ids.length,
+  };
+  const port = listAvailableAnchors(state,catalog,request.productId).find(a =>
+    a.instanceId === request.parentInstanceId && a.anchorId === request.parentAnchorId);
+  expect(port).toMatchObject({canAttachDirectly:false,canAutoBridge:true});
+  const size = 'connector-01-jump-ring-6mm';
+  expect(listAvailableAnchors(state,catalog,request.productId,size).some(a =>
+    a.instanceId === request.parentInstanceId && a.anchorId === parentAnchorId)).toBe(false);
+  const before = JSON.stringify(state);
+  expectFailure(attachComponent(state,catalog,request),'WP2-RULE-NOT-ALLOWED');
+  expect(attachComponent(state,catalog,{...request,bridgeWithConnector:true,
+    bridgeProductId:'connector-01-jump-ring-6mm'}).ok).toBe(false);
+  const bridged = attachComponent(state,catalog,{...request,bridgeWithConnector:true});
+  expect(bridged.ok).toBe(true);
+  if (!bridged.ok) throw Error(bridged.message);
+  expect(bridged.nextState.instances.at(-2)?.productId).toBe('connector-01-jump-ring-10mm');
+  const invalid = structuredClone(bridged.nextState);
+  const instances = invalid.instances.map((instance,index) => index === invalid.instances.length-2
+    ? {...instance,productId:'connector-01-jump-ring-6mm'} : instance);
+  const undersized = {...invalid,instances};
+  expect(validateSemanticDesign(undersized,catalog)).toMatchObject({
+    ok:false,errors:expect.arrayContaining([expect.objectContaining({code:'WP2-RULE-NOT-ALLOWED'})]),
+  });
+  const restored = restoreSavedDesignV3(state,undersized,catalog);
+  expect(restored).toMatchObject({ok:false,reasonCode:'WP2-RULE-NOT-ALLOWED'});
+  if (restored.ok) throw Error('Unexpected restore success');
+  expect(restored.lastValidState).toBe(state);
+  expect(JSON.stringify(state)).toBe(before);
+});
+
+describe('Option A direct charm rejection', () => {
+  const hub = 'connector-03-split-ring';
+  const candidates = [
+    ['root', hub, 'lower-eye'], ['root', hub, 'left-eye'], ['root', hub, 'right-eye'],
+    ['connector', hub, 'lower-eye'], ['connector', hub, 'left-eye'], ['connector', hub, 'right-eye'],
+    ['connector', 'connector-02-figure-8', 'outer'],
+    ['chain', 'chain-01-metal-extender-50mm', 'link-14'],
+    ['chain', 'chain-01-metal-extender-70mm', 'link-19'],
+    ['chain', 'chain-01-metal-extender-4link', 'link-04'],
+    ['chain', 'chain-02-plastic-oval', 'link-04-right'],
+  ];
+  function next(result: CommandResult) {
+    if (!result.ok) throw Error(result.message);
+    return result.nextState;
+  }
+
+  it.each(candidates)('requires a bridge on %s %s / %s', (role, parentProductId, parentAnchorId) => {
+    const start = starterState();
+    let state: SemanticDesignState;
+    let parentInstanceId: string;
+    if (role === 'root') {
+      state = next(swapBase({ ...start, instances: start.instances.slice(0, 1), attachments: [] },
+        catalog, { targetProductId: parentProductId }));
+      parentInstanceId = 'instance-base';
+    } else if (role === 'connector') {
+      parentInstanceId = 'part';
+      state = next(attachComponent(start, catalog, {
+        parentInstanceId: 'instance-connector-bottom', parentAnchorId: 'outer',
+        productId: parentProductId, createInstanceId: () => parentInstanceId,
+      }));
+    } else {
+      state = next(swapChain(start, catalog, { targetProductId: parentProductId }));
+      parentInstanceId = 'instance-chain';
+    }
+    const before = JSON.stringify(state);
+    const productId = 'charm-03-mini-star';
+    const request = { parentInstanceId, parentAnchorId, productId, createInstanceId: (ids: readonly string[]) => 'part-' + ids.length };
+    const port = listAvailableAnchors(state, catalog, productId).find(anchor =>
+      anchor.instanceId === parentInstanceId && anchor.anchorId === parentAnchorId);
+    expect(port).toMatchObject({ canAttachDirectly: false, canAutoBridge: true });
+    expectFailure(attachComponent(state, catalog, request), 'WP2-RULE-NOT-ALLOWED');
+    expect(attachComponent(state, catalog, { ...request, bridgeWithConnector: true }).ok).toBe(true);
+    const tampered = {
+      ...state,
+      instances: [...state.instances, { id: 'unbridged', productId, colorId: 'silver' }],
+      attachments: [...state.attachments, {
+        parentInstance: parentInstanceId, parentAnchor: parentAnchorId,
+        childInstance: 'unbridged', childAnchor: 'top-bail', rotationOffset: [0, 0, 0, 1],
+      }],
+    };
+    expect(validateSemanticDesign(tampered, catalog)).toMatchObject({
+      ok: false, errors: expect.arrayContaining([expect.objectContaining({ code: 'WP2-RULE-NOT-ALLOWED' })]),
+    });
+    const restored = restoreSavedDesignV3(state, JSON.stringify(tampered), catalog);
+    expect(restored.ok).toBe(false);
+    if (restored.ok) throw Error('Unexpected restore success');
+    expect(restored.lastValidState).toBe(state);
+    expect(restored.reasonCode).toBe('WP2-RULE-NOT-ALLOWED');
+    expect(JSON.stringify(state)).toBe(before);
+  });
+});
+
+it('keeps a clear 6 mm end-slot branch and rejects a swap into a blocked 6 mm joint', () => {
+  const starter = starterState();
+  const short = swapChain(starter, catalog, { targetProductId: 'chain-01-metal-extender-4link' });
+  if (!short.ok) throw Error(short.message);
+  const state = short.nextState;
+  const request = {
+    parentInstanceId: 'instance-chain', parentAnchorId: 'link-04',
+    productId: 'charm-lichera-letter-f', colorId: 'lichera-dark-galaxy',
+    bridgeWithConnector: true, bridgeProductId: 'connector-01-jump-ring-6mm',
+    createInstanceId: (ids: readonly string[]) => 'end-slot-' + ids.length,
+  };
+  const branch = attachComponent(state, catalog, request);
+  if (!branch.ok) throw Error(branch.message);
+  const before = JSON.stringify(branch.nextState);
+  expectFailure(swapChain(branch.nextState, catalog, {
+    targetProductId: 'chain-01-metal-extender-70mm',
+  }), 'WP2-RULE-NOT-ALLOWED');
+  expect(JSON.stringify(branch.nextState)).toBe(before);
+  const movedBase = swapBase(branch.nextState, catalog, { targetProductId: 'base-04-lobster-clasp' });
+  if (!movedBase.ok) throw Error(movedBase.message);
+  expect(movedBase.nextState.attachments).toEqual(branch.nextState.attachments);
+});
+
+it('checks the selected K visual when offering or validating a 6 mm plastic bridge', () => {
+  const swapped = swapChain(starterState(), catalog, { targetProductId: 'chain-02-plastic-oval' });
+  if (!swapped.ok) throw Error(swapped.message);
+  const state = swapped.nextState;
+  const request = {
+    parentInstanceId: 'instance-chain', parentAnchorId: 'link-03-left',
+    productId: 'charm-lichera-letter-k', bridgeWithConnector: true,
+    bridgeProductId: 'connector-01-jump-ring-6mm',
+    createInstanceId: (ids: readonly string[]) => 'k-variant-' + ids.length,
+  };
+  const port = (colorId: string) => listAvailableAnchors(state,catalog,request.productId,request.bridgeProductId,colorId)
+    .find(a => a.instanceId === request.parentInstanceId && a.anchorId === request.parentAnchorId);
+  expect(port('lichera-mystic-veil')).toBeUndefined();
+  expect(port('lichera-violet-allure')).toMatchObject({ canAttachDirectly: false, canAutoBridge: true });
+  const violet = attachComponent(state,catalog,{...request,colorId:'lichera-violet-allure'});
+  if (!violet.ok) throw Error(violet.message);
+  expectFailure(setInstanceColor(violet.nextState,catalog,{
+    instanceId: violet.affectedInstanceId,targetColorId:'lichera-mystic-veil',
+  }),'WP2-RULE-NOT-ALLOWED');
+  const auto = attachComponent(state,catalog,{
+    ...request,bridgeProductId:undefined,colorId:'lichera-mystic-veil',
+  });
+  if (!auto.ok) throw Error(auto.message);
+  expect(auto.nextState.instances.find(i => i.id === auto.bridgeInstanceId)?.productId).toBe('connector-01-jump-ring-10mm');
 });

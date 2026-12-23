@@ -6,7 +6,7 @@
 import type { CatalogProjection, Product } from './controlledData';
 import { deepFreeze } from './catalogProjection';
 import { evaluateChainOccupancy } from './occupancy';
-import { allowedPair, inputAnchor, JUMP_RING, MAX_DEPTH, MAX_INSTANCES, outputAnchor, treeDepths, validateSemanticDesign } from './semanticGraph';
+import { allowedPair, inputAnchor, bridgeFor, isJumpRing, canBeBase, requiresBridge, requiresLargeBridge, MAX_DEPTH, MAX_INSTANCES, outputAnchor, treeDepths, validateSemanticDesign } from './semanticGraph';
 import {
   cloneDesignState,
   commandFailure,
@@ -89,6 +89,7 @@ function resolveTargetColor(
 export interface AttachComponentRequest extends AddDecorativeCharmRequest {
   readonly parentInstanceId: string;
   readonly parentAnchorId: string;
+  readonly bridgeProductId?: string;
   readonly bridgeWithConnector?: boolean;
 }
 
@@ -109,18 +110,24 @@ export function attachComponent(state: SemanticDesignState, catalog: CatalogProj
   if (state.attachments.some(e => e.parentInstance === parentInstanceId && e.parentAnchor === parentAnchorId)) {
     return commandFailure('WP2-ANCHOR-OCCUPIED', parentAnchorId);
   }
+  if (!request.bridgeWithConnector && requiresBridge(source,port,target)) {
+    return commandFailure('WP2-RULE-NOT-ALLOWED','This attachment point requires a jump-ring bridge for this charm');
+  }
+  const colorId = request.colorId ?? target.defaultColorId;
+  if (!isColorAllowed(target, colorId)) return commandFailure('WP2-COLOR-NOT-ALLOWED', colorId);
   const components = [target];
   if (request.bridgeWithConnector) {
-    const ring = findProduct(catalog, JUMP_RING);
-    if (!ring) return commandFailure('WP2-PRODUCT-NOT-FOUND', JUMP_RING);
+    const largeRequired = requiresLargeBridge(source.id,parentAnchorId,productId,colorId);
+    const ringId = bridgeFor(parentInstanceId,source.id,request.bridgeProductId,largeRequired);
+    if (!ringId) return commandFailure('WP2-INVALID-PRODUCT-ROLE','Invalid bridge for this joint');
+    const ring = findProduct(catalog, ringId);
+    if (!ring) return commandFailure('WP2-PRODUCT-NOT-FOUND', ringId);
     components.unshift(ring);
   }
   if (state.instances.length + components.length > MAX_INSTANCES) return commandFailure('WP2-INSTANCE-LIMIT', 'Maximum 32 instances');
   if (treeDepths(state).get(parentInstanceId)! + components.length > MAX_DEPTH) {
     return commandFailure('WP2-DEPTH-LIMIT', 'Maximum depth 12');
   }
-  const colorId = request.colorId === undefined ? target.defaultColorId : request.colorId;
-  if (!isColorAllowed(target, colorId)) return commandFailure('WP2-COLOR-NOT-ALLOWED', colorId);
   const clone = cloneDesignState(state);
   const instances = [...clone.instances];
   const attachments = [...clone.attachments];
@@ -160,7 +167,7 @@ export function addDecorativeCharm(state: SemanticDesignState, catalog: CatalogP
   const chain = catalog.decorativePlacementPolicy.targetInstanceId;
   const bottom = 'instance-connector-bottom';
   if (state.attachments.some(e => e.parentInstance === chain && e.parentAnchor === 'bottom-end' && e.childInstance === bottom) &&
-      state.instances.some(i => i.id === bottom && i.productId === JUMP_RING) &&
+      state.instances.some(i => i.id === bottom && isJumpRing(i.productId)) &&
       !state.attachments.some(e => e.parentInstance === bottom)) {
     return attachComponent(state, catalog, { ...request, parentInstanceId: bottom, parentAnchorId: 'outer' });
   }
@@ -213,7 +220,7 @@ export function swapBase(
   if (!targetProduct) {
     return commandFailure('WP2-PRODUCT-NOT-FOUND', `Unknown productId "${request.targetProductId}"`);
   }
-  if (targetProduct.role !== 'base') {
+  if (!canBeBase(targetProduct)) {
     return commandFailure('WP2-INVALID-PRODUCT-ROLE', `Product ${targetProduct.id} is not a base product`);
   }
   if (!targetProduct.selectable) {

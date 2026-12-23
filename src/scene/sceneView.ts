@@ -1,3 +1,4 @@
+import { isJumpRing, SMALL_RING } from '../domain/semanticGraph';
 import {
   BackSide, Box3, Group, ShaderMaterial, Vector2, Mesh, MeshBasicMaterial, PerspectiveCamera, SphereGeometry, Vector3,
   type Object3D, type Scene, type WebGLRenderer,
@@ -63,8 +64,8 @@ export function captureFrame(gl: WebGLRenderer, scene: Scene, camera: Perspectiv
   }
 }
 
-function connectorProxy() {
-  const proxy = new Mesh(new SphereGeometry(0.05), new MeshBasicMaterial({
+function connectorProxy(productId: string) {
+  const proxy = new Mesh(new SphereGeometry(productId === SMALL_RING ? 0.03 : 0.05), new MeshBasicMaterial({
     transparent: true, opacity: 0, depthWrite: false, colorWrite: false,
   }));
   proxy.visible = true;
@@ -89,6 +90,7 @@ function outline(root: Group) {
   const hulls = new Map<Mesh, Mesh>();
   root.traverse(mesh => {
     if (!(mesh instanceof Mesh)) return;
+    if (['K_Glitter_Purple','O_Clouds_Tissue','K_Mid_Marble'].includes(mesh.name)) return;
     const hull = new Mesh(mesh.geometry, material);
     hull.userData.isHighlight = true;
     hull.raycast = () => {};
@@ -112,6 +114,7 @@ type Entry = {
   group: Group;
   productId: string;
   colorId: string;
+  pinFinish?: string;
   lease: AssetLease;
   proxy?: ReturnType<typeof connectorProxy>;
 };
@@ -137,9 +140,13 @@ export function createAssembly(root: Group, provider: AssetProvider) {
       for (const { id, productId, colorId } of state.instances) {
         const pose = poses.get(id);
         if (!pose) throw new Error('Missing pose for ' + id);
+        const parentId = state.attachments.find(edge => edge.childInstance === id)?.parentInstance;
+        const parent = state.instances.find(i => i.id === parentId);
+        const pinFinish = productId.startsWith('charm-lichera-') && parent && isJumpRing(parent.productId)
+          ? parent.colorId : undefined;
         let entry = entries.get(id);
-        if (!entry || entry.productId !== productId || entry.colorId !== colorId) {
-          const lease = provider.acquire(productId, colorId);
+        if (!entry || entry.productId !== productId || entry.colorId !== colorId || entry.pinFinish !== pinFinish) {
+          const lease = provider.acquire(productId, colorId, pinFinish);
           const group = entry?.group ?? new Group();
           if (entry) {
             entry.clearOutline?.();
@@ -150,9 +157,9 @@ export function createAssembly(root: Group, provider: AssetProvider) {
             root.add(group);
           }
           group.add(lease.object);
-          const proxy = entry?.proxy ?? (productId === 'connector-01-jump-ring' ? connectorProxy() : undefined);
+          const proxy = entry?.proxy ?? (isJumpRing(productId) ? connectorProxy(productId) : undefined);
           if (proxy && !proxy.parent) group.add(proxy);
-          entry = { group, lease, productId, colorId, proxy };
+          entry = { group, lease, productId, colorId, pinFinish, proxy };
           entries.set(id, entry);
         }
         entry.group.position.fromArray(pose.position);

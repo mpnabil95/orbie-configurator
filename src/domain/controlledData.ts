@@ -6,9 +6,9 @@
 
 export const CONTROLLED_IDENTITIES = {
   catalogId: 'real-assets-v1',
-  catalogVersion: '1.2.0',
+  catalogVersion: '1.3.0',
   starterId: 'bag-charm-real-asset-starter',
-  fixtureVersion: '2.2.0',
+  fixtureVersion: '2.3.0',
   designSchemaVersion: 3,
 } as const;
 
@@ -54,6 +54,8 @@ export interface ChainLinks {
 }
 
 export interface Product {
+  readonly allowedRoles?: readonly ProductRole[];
+  readonly variantPaths?: Readonly<Record<string, string>>;
   readonly chainLinks?: ChainLinks;
   readonly id: string;
   readonly nameEn: string;
@@ -186,7 +188,7 @@ export interface Diagnostic {
   readonly message: string;
 }
 
-/** Immutable read-only catalog projection: 10 runtime products, 10 selectable cards. */
+/** Immutable read-only catalog projection: 18 runtime products, 18 selectable cards. */
 export interface CatalogProjection {
   readonly identities: ControlledIdentities;
   readonly products: readonly Product[];

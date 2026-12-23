@@ -2,7 +2,7 @@
  * Pure read-only catalog projection builder (WP-1).
  * Input must already have passed validateManifestAndStarter.
  */
-import type { CatalogProjection, Manifest, ValidatedReferenceContext } from './controlledData';
+import type { CatalogProjection, Manifest, Product, ValidatedReferenceContext } from './controlledData';
 import { deriveStarterSimulatedPriceIdr } from './validateControlledData';
 
 export function deepFreeze<T>(value: T): T {
@@ -17,6 +17,10 @@ export function deepFreeze<T>(value: T): T {
     deepFreeze((value as Record<string, unknown>)[key]);
   }
   return value;
+}
+
+export function assetPaths(product: Product): string[] {
+  return product.variantPaths ? Object.values(product.variantPaths) : [product.glbPath];
 }
 
 export function buildCatalogProjection(manifest: Manifest): CatalogProjection {

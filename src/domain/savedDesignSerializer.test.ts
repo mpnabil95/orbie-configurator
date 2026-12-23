@@ -91,7 +91,7 @@ const customizedState = (): MutableState => {
   const chain = findInstance(state, 'instance-chain');
   base.productId = 'base-01-star-ring';
   base.colorId = 'hitam';
-  connector.colorId = 'oren';
+  connector.colorId = 'gold';
   chain.productId = 'chain-01-metal-extender-50mm';
   chain.colorId = 'silver';
   state.instances.push(
@@ -99,29 +99,19 @@ const customizedState = (): MutableState => {
     { id: 'instance-charm-starburst', productId: 'charm-01-double-starburst', colorId: 'silver' },
     { id: 'instance-charm-mini', productId: 'charm-03-mini-star', colorId: 'silver' },
   );
-  state.attachments.push(
-    {
-      parentInstance: 'instance-chain',
-      parentAnchor: 'link-03',
-      childInstance: 'instance-charm-crescent',
-      childAnchor: 'top-bail',
-      rotationOffset: [0.1, -2, 3.5, 0.25],
-    },
-    {
-      parentInstance: 'instance-chain',
-      parentAnchor: 'link-01',
-      childInstance: 'instance-charm-starburst',
-      childAnchor: 'top-bail',
-      rotationOffset: [0, 0, 0, 1],
-    },
-    {
-      parentInstance: 'instance-chain',
-      parentAnchor: 'link-02',
-      childInstance: 'instance-charm-mini',
-      childAnchor: 'top-bail',
-      rotationOffset: [0.5, 0.5, 0.5, 0.5],
-    },
-  );
+  const joints = [
+    ['link-03', 'instance-charm-crescent', [0.1, -2, 3.5, 0.25]],
+    ['link-01', 'instance-charm-starburst', [0, 0, 0, 1]],
+    ['link-02', 'instance-charm-mini', [0.5, 0.5, 0.5, 0.5]],
+  ] as const;
+  for (const [port, charm, rotationOffset] of joints) {
+    const bridge = 'bridge-' + charm;
+    state.instances.push({ id: bridge, productId: 'connector-01-jump-ring-10mm', colorId: 'silver' });
+    state.attachments.push(
+      { parentInstance: 'instance-chain', parentAnchor: port, childInstance: bridge, childAnchor: 'inner', rotationOffset: [0, 0, 0, 1] },
+      { parentInstance: bridge, parentAnchor: 'outer', childInstance: charm, childAnchor: 'top-bail', rotationOffset: [...rotationOffset] },
+    );
+  }
   return state;
 };
 
@@ -203,14 +193,14 @@ describe('WP3-SD-01 valid v3 serialization', () => {
     [
       'duplicate instance id',
       (state) => {
-        state.instances.push({ id: 'instance-connector-top', productId: 'connector-01-jump-ring', colorId: 'abu-abu' });
+        state.instances.push({ id: 'instance-connector-top', productId: 'connector-01-jump-ring-6mm', colorId: 'silver' });
       },
       'WP2-DUPLICATE-INSTANCE-ID',
     ],
     [
       'disallowed color for the structural connector',
       (state) => {
-        findInstance(state, 'instance-connector-top').colorId = 'silver';
+        findInstance(state, 'instance-connector-top').colorId = 'oren';
       },
       'WP2-COLOR-NOT-ALLOWED',
     ],
@@ -285,7 +275,7 @@ describe('WP3-SD-02 v3 round-trip supports customized designs', () => {
     const result = serializeSavedDesignV3(asDesign(customizedState()), catalog);
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error('expected serialization to succeed');
-    expect(result.design.instances.find((instance) => instance.id === 'instance-connector-top')?.colorId).toBe('oren');
+    expect(result.design.instances.find((instance) => instance.id === 'instance-connector-top')?.colorId).toBe('gold');
     expect(result.design.instances.filter((instance) => instance.id.startsWith('instance-charm-'))).toHaveLength(3);
     expect(result.design.attachments.filter((attachment) => attachment.childAnchor === 'top-bail')).toHaveLength(3);
   });

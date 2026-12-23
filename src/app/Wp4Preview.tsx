@@ -1,23 +1,38 @@
 import { commitDesign, createDesignHistory, historyShortcut, reconcileSelection, redoDesign, undoDesign } from './designHistory';
+import { canBeBase, LARGE_RING, SMALL_RING } from '../domain/semanticGraph';
 import { useEffect, useRef, useState } from 'react';
 import type { ValidatedReferenceContext } from '../domain/controlledData';
 import type { CommandResult } from '../domain/semanticState';
 import { attachComponent, removeComponent, setInstanceColor, swapBase, swapChain } from '../domain/semanticCommands';
 import { listAvailableAnchors } from '../domain/occupancy';
 import { calculateSimulatedPricing } from '../domain/simulatedPricing';
-import { SceneAdapter, type SceneAdapterHandle } from '../scene/SceneAdapter';
+import { previewBackgrounds, SceneAdapter, type SceneAdapterHandle } from '../scene/SceneAdapter';
 
 export default function Wp4Preview({ context }: { context: ValidatedReferenceContext }) {
   const { catalog } = context;
   const [history, setHistory] = useState(() => createDesignHistory(context.starter));
   const design = history.present;
+  const [background, setBackground] = useState<keyof typeof previewBackgrounds>('Dark');
   const [pan, setPan] = useState(false);
   const [allDots, setAllDots] = useState(false);
   const [selected, select] = useState<string | null>(null);
   const [port, setPort] = useState<{ instanceId: string; anchorId: string } | null>(null);
-  const [targetId, target] = useState('connector-01-jump-ring');
-  const ports = listAvailableAnchors(design, catalog, targetId);
-  const visible = ports.filter(p => allDots || p.instanceId === (selected ?? 'instance-chain'));
+  const [targetId, target] = useState<string>(LARGE_RING);
+  const [bridge, setBridge] = useState('');
+  const [variant, setVariant] = useState('');
+  const [english, setEnglish] = useState(false);
+  const targetProduct = catalog.productById[targetId];
+  const canBridge = targetProduct.role === 'charm' || targetProduct.role === 'chain';
+  const colorId = variant || targetProduct.defaultColorId;
+  const ports = listAvailableAnchors(design, catalog, targetId, undefined, colorId);
+  function allowsBridge(size: string) {
+    return !port || listAvailableAnchors(design,catalog,targetId,size || undefined,colorId).some(anchor =>
+      anchor.instanceId === port.instanceId && anchor.anchorId === port.anchorId && anchor.canAutoBridge);
+  }
+  const selectedBridge = allowsBridge(bridge) ? bridge : '';
+  const visible = ports.filter(p =>
+    (p.canAttachDirectly || canBridge) &&
+    (allDots || p.instanceId === (selected ?? 'instance-chain')));
   const active = visible.find(p => p.instanceId === port?.instanceId && p.anchorId === port.anchorId);
   const pricing = calculateSimulatedPricing(design, catalog);
   const [message, report] = useState('');
@@ -30,7 +45,7 @@ export default function Wp4Preview({ context }: { context: ValidatedReferenceCon
   function navigate(action: typeof undoDesign) {
     const next = action(history);
     if (next === history) return;
-    const selection = reconcileSelection(next.present, selected, port, listAvailableAnchors(next.present,catalog,targetId));
+    const selection = reconcileSelection(next.present, selected, port, listAvailableAnchors(next.present,catalog,targetId,undefined,colorId));
     setHistory(next);
     select(selection.selected);
     setPort(selection.port);
@@ -60,7 +75,8 @@ export default function Wp4Preview({ context }: { context: ValidatedReferenceCon
     if (!active) return;
     commit(attachComponent(design, catalog, {
       productId: targetId, parentInstanceId: active.instanceId, parentAnchorId: active.anchorId,
-      bridgeWithConnector, createInstanceId: () => 'preview-' + ++sequence.current,
+      bridgeWithConnector, bridgeProductId: selectedBridge || undefined,
+      colorId, createInstanceId: () => 'preview-' + ++sequence.current,
     }));
   }
 
@@ -75,10 +91,17 @@ export default function Wp4Preview({ context }: { context: ValidatedReferenceCon
     <p>Digital reference only · {catalog.coordinateSystem.anchorCalibrationStatus}</p>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
       <strong>{pricing.ok && 'Simulated Rp ' + pricing.totalIdr.toLocaleString('id-ID')}</strong>
-      <select aria-label="Component to attach" value={targetId} onChange={event => { setPort(null); target(event.target.value); }}>
+      <select aria-label="Component to attach" value={targetId} onChange={event => { setPort(null); setVariant(''); target(event.target.value); }}>
         {catalog.selectableCards.filter(p => p.role !== 'base').map(p =>
           <option key={p.id} value={p.id}>{p.nameEn}</option>)}
       </select>
+      {targetProduct.variantPaths && <label>Design <select value={variant || targetProduct.defaultColorId}
+        onChange={event => setVariant(event.target.value)}>
+        {targetProduct.allowedColors.map(c => <option key={c.colorId} value={c.colorId}>{c.labelEn}</option>)}
+      </select></label>}
+      {canBridge && <label>Bridge <select value={selectedBridge} onChange={event => setBridge(event.target.value)}>
+        <option value="">Auto</option><option value={LARGE_RING} disabled={!allowsBridge(LARGE_RING)}>10 mm</option><option value={SMALL_RING} disabled={!allowsBridge(SMALL_RING)}>6 mm</option>
+      </select></label>}
       <label>Dots <select value={allDots ? 'all' : 'selected'} onChange={e => setAllDots(e.target.value === 'all')}>
         <option value="selected">Selected component dots</option><option value="all">All dots</option>
       </select></label>
@@ -91,11 +114,11 @@ export default function Wp4Preview({ context }: { context: ValidatedReferenceCon
         {visible.map((p,i) => <option key={i} value={i}>{p.instanceId} / {p.anchorId}</option>)}
       </select></label>
       <button disabled={!active?.canAttachDirectly} onClick={() => attach(false)}>Attach</button>
-      {catalog.productById[targetId].role === 'charm' &&
-        <button disabled={!active?.canAutoBridge} onClick={() => attach(true)}>+ Charm with Jump Ring</button>}
+      {canBridge &&
+        <button disabled={!active?.canAutoBridge} onClick={() => attach(true)}>Attach with Jump Ring</button>}
     </div>
-    <div style={{ height: '60vh', marginBlock: 12, background: '#eeeaf2', borderRadius: 12 }}>
-      <SceneAdapter ref={view} catalog={catalog} designState={design}
+    <div style={{ height: '60vh', marginBlock: 12, background: previewBackgrounds[background], borderRadius: 12 }}>
+      <SceneAdapter ref={view} catalog={catalog} designState={design} background={background}
         cameraInteractionMode={pan ? 'pan' : 'orbit'} availableAnchors={visible} selectedAnchor={active}
         onSelectAnchor={(instanceId, anchorId) => { setPort({ instanceId, anchorId }); select(instanceId); }}
         selectedInstanceId={selected} onSelectInstance={id => { setPort(null); select(id); }} />
@@ -109,11 +132,11 @@ export default function Wp4Preview({ context }: { context: ValidatedReferenceCon
         onChange={e => commit(setInstanceColor(design, catalog, {
           instanceId: instance.id, targetColorId: e.target.value,
         }))}>
-        {product.allowedColors.map(c => <option key={c.colorId}>{c.colorId}</option>)}
+        {product.allowedColors.map(c => <option key={c.colorId} value={c.colorId}>{product.variantPaths ? c.labelEn : c.colorId}</option>)}
       </select>}
-      {instance && (product?.role === 'base' || product?.role === 'chain') &&
-        catalog.selectableCards.filter(p => p.role === product.role && p.id !== instance.productId).map(p =>
-          <button key={p.id} onClick={() => commit(p.role === 'base'
+      {instance && (instance.id === 'instance-base' || product?.role === 'chain') &&
+        catalog.selectableCards.filter(p => (instance.id === 'instance-base' ? canBeBase(p) : p.role === 'chain') && p.id !== instance.productId).map(p =>
+          <button key={p.id} onClick={() => commit(instance.id === 'instance-base'
             ? swapBase(design, catalog, { targetProductId: p.id })
             : swapChain(design, catalog, { targetProductId: p.id, instanceId: instance.id }))}>Swap to {p.nameEn}</button>)}
       {instance && instance.id !== 'instance-base' &&
@@ -122,6 +145,9 @@ export default function Wp4Preview({ context }: { context: ValidatedReferenceCon
       <button disabled={!history.future.length} onClick={() => navigate(redoDesign)}>Redo</button>
       <button style={{ fontWeight: pan ? 400 : 700 }} aria-pressed={!pan} onClick={() => setPan(false)}>Orbit</button>
       <button style={{ fontWeight: pan ? 700 : 400 }} aria-pressed={pan} onClick={() => setPan(true)}>Pan / Drag View</button>
+      <label>Background <select value={background} onChange={e => setBackground(e.target.value as keyof typeof previewBackgrounds)}>
+        {Object.keys(previewBackgrounds).map(name => <option key={name}>{name}</option>)}
+      </select></label>
       <button onClick={() => view.current?.resetView()}>Reset view</button>
       <button onClick={() => report(JSON.stringify(view.current?.getRendererInfo() ?? 'Unavailable'))}>Renderer info</button>
       <button onClick={() => {
@@ -130,6 +156,11 @@ export default function Wp4Preview({ context }: { context: ValidatedReferenceCon
         report(image ? 'Captured' : 'Capture unavailable');
       }}>Capture PNG</button>
     </div>
+    {product?.variantPaths && <p lang={english ? 'en' : 'id'}>
+      {english ? 'If you place an order, you can request a different resin color in the order notes.'
+        : 'Jika Anda memesan, tuliskan permintaan warna resin lain di catatan pesanan.'}
+      <button onClick={() => setEnglish(!english)}>{english ? 'Bahasa Indonesia' : 'English'}</button>
+    </p>}
     <p role="status">{message}</p>
     {png && <img alt="Captured viewport" src={png} style={{ maxWidth: 300 }} />}
   </main>;

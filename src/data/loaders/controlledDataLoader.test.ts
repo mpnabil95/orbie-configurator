@@ -32,10 +32,10 @@ describe('WP1-01/WP1-07 loader integrity + fail-closed gate', () => {
     const result = await loadControlledData(realByteProvider(), nodeHashProvider);
     expect(result.status).toBe('READY');
     if (result.status === 'READY') {
-      expect(result.context.catalog.products).toHaveLength(10);
-      expect(result.context.catalog.selectableCards).toHaveLength(10);
-      expect(result.context.starterSimulatedPriceIdr).toBe(2990);
-      expect(result.context.integrity.verifiedFiles).toBe(11);
+      expect(result.context.catalog.products).toHaveLength(18);
+      expect(result.context.catalog.selectableCards).toHaveLength(18);
+      expect(result.context.starterSimulatedPriceIdr).toBe(3030);
+      expect(result.context.integrity.verifiedFiles).toBe(19);
       expect(Object.isFrozen(result.context)).toBe(true);
     }
   });

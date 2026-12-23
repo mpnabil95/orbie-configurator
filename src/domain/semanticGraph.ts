@@ -4,7 +4,61 @@ import { validateSavedDesignV3Structure } from './validateControlledData';
 
 export const MAX_INSTANCES = 32;
 export const MAX_DEPTH = 12;
-export const JUMP_RING = 'connector-01-jump-ring';
+export const LARGE_RING = 'connector-01-jump-ring-10mm';
+export const SMALL_RING = 'connector-01-jump-ring-6mm';
+
+export function isJumpRing(id: string) {
+  return id === LARGE_RING || id === SMALL_RING;
+}
+
+export function requiresBridge(parent: Product, anchor: Anchor, child: Product) {
+  return child.role === 'charm' && outputAnchor(parent,anchor) &&
+    (anchor.anchorRole === 'decorative-slot' || parent.id === 'connector-03-split-ring' ||
+      parent.id === 'connector-02-figure-8');
+}
+
+export function permitsChild(parent: Product, childId: string) {
+  return childId !== SMALL_RING || !['base-01-star-ring','base-02-round-spring-ring',
+    'base-03-heart-carabiner'].includes(parent.id);
+}
+
+const lastMetalSideSlot: Readonly<Record<string, number>> = {
+  'chain-01-metal-extender-4link': 4,
+  'chain-01-metal-extender-50mm': 14,
+  'chain-01-metal-extender-70mm': 19,
+};
+
+const resinVisuals: Readonly<Record<string, readonly string[]>> = {
+  'charm-lichera-letter-k': ['lichera-mystic-veil', 'lichera-violet-allure'],
+  'charm-lichera-letter-o': ['lichera-dreamy-cloud'],
+  'charm-lichera-letter-f': ['lichera-dark-galaxy'],
+};
+
+// On metal links with a following link, the resin bodies need the longer
+// reach. Plastic clearance depends on the side and the selected resin visual.
+export function requiresLargeBridge(parentId: string, anchorId: string, childId: string, colorId: string) {
+  if (!resinVisuals[childId]?.includes(colorId)) return false;
+  const lastMetalSlot = lastMetalSideSlot[parentId];
+  if (lastMetalSlot !== undefined) {
+    const slot = /^link-(\d{2})$/.exec(anchorId);
+    return !!slot && Number(slot[1]) >= 1 && Number(slot[1]) < lastMetalSlot;
+  }
+  if (parentId !== 'chain-02-plastic-oval') return false;
+  if (/^link-0[12]-(left|right)$/.test(anchorId)) return true;
+  if (anchorId === 'link-03-left') return colorId !== 'lichera-violet-allure';
+  if (anchorId === 'link-03-right') return colorId === 'lichera-dreamy-cloud' || colorId === 'lichera-dark-galaxy';
+  return false;
+}
+
+export function bridgeFor(parentId: string, productId: string, manual?: string, largeRequired = false) {
+  if (largeRequired) return manual === undefined || manual === LARGE_RING ? LARGE_RING : undefined;
+  if (manual !== undefined) return isJumpRing(manual) ? manual : undefined;
+  return parentId === 'instance-base' || productId === 'connector-02-figure-8' ? LARGE_RING : SMALL_RING;
+}
+
+export function canBeBase(product: Product) {
+  return product.role === 'base' || product.allowedRoles?.includes('base') === true;
+}
 
 export type SemanticValidationResult =
   | { readonly ok: true }
@@ -19,7 +73,8 @@ export function outputAnchor(product: Product, anchor: Anchor) {
   if (anchor.connectorType !== 'ring') return false;
   switch (product.role) {
     case 'base': return anchor.id === 'lower-eye';
-    case 'connector': return anchor.id === 'outer';
+    case 'connector': return canBeBase(product)
+      ? ['lower-eye','left-eye','right-eye'].includes(anchor.id) : anchor.id === 'outer';
     case 'chain': return anchor.id === 'bottom-end' || anchor.anchorRole === 'decorative-slot';
     case 'charm': return false;
   }
@@ -66,6 +121,7 @@ export function validateSemanticDesign(state: unknown, catalog: CatalogProjectio
     return { ok: false, errors };
   }
   const products = new Map<string, Product>();
+  const colors = new Map<string, string>();
   const ids = new Set<string>();
   for (const { id, productId, colorId } of design.instances) {
     if (!id.trim()) add('WP2-INVALID-INSTANCE-ID', 'instances', 'Blank instance id');
@@ -77,12 +133,14 @@ export function validateSemanticDesign(state: unknown, catalog: CatalogProjectio
       continue;
     }
     products.set(id, product);
+    colors.set(id, colorId);
     if (!product.allowedColors.some(c => c.colorId === colorId)) add('WP2-COLOR-NOT-ALLOWED', id, 'Invalid color ' + colorId);
-    if ((id === 'instance-base') !== (product.role === 'base')) add('WP2-STRUCTURAL-INTEGRITY', id, 'Invalid base role');
+    if (id === 'instance-base' ? !canBeBase(product) : product.role === 'base') add('WP2-STRUCTURAL-INTEGRITY', id, 'Invalid base role');
   }
   if (!ids.has('instance-base')) add('WP2-STRUCTURAL-INTEGRITY', 'instances', 'Missing root');
   const used = new Map<string, Set<string>>();
   const incoming = new Set<string>();
+  const attachmentsByChild = new Map(design.attachments.map(edge => [edge.childInstance,edge]));
   function occupy(id: string, port: string, path: string) {
     const ports = used.get(id) ?? new Set<string>();
     if (ports.has(port)) add('WP2-ANCHOR-OCCUPIED', path, id + '/' + port + ' is occupied');
@@ -113,7 +171,14 @@ export function validateSemanticDesign(state: unknown, catalog: CatalogProjectio
     if (!outputAnchor(parent, from) || inputAnchor(child) !== to) {
       add('WP2-STRUCTURAL-INTEGRITY', path, 'Invalid port direction');
     }
-    if (!allowedPair(catalog, from, to)) add('WP2-RULE-NOT-ALLOWED', path, 'Incompatible ports');
+    const bridgeEdge = attachmentsByChild.get(parentInstance);
+    const grandparent = bridgeEdge && products.get(bridgeEdge.parentInstance);
+    const undersized = parent.id === SMALL_RING && grandparent && bridgeEdge &&
+      requiresLargeBridge(grandparent.id,bridgeEdge.parentAnchor,child.id,colors.get(childInstance)!);
+    if (undersized || !permitsChild(parent,child.id) || requiresBridge(parent,from,child) ||
+        !allowedPair(catalog, from, to)) {
+      add('WP2-RULE-NOT-ALLOWED', path, 'Incompatible ports');
+    }
     if (child.role !== 'charm' && edge.rotationOffset.some((v,i) => v !== IDENTITY_ROTATION_OFFSET[i])) {
       add('WP2-STRUCTURAL-INTEGRITY', path, 'Structural rotation must be identity');
     }

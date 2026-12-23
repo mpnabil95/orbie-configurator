@@ -41,10 +41,18 @@ const errorCodes = (state: unknown): string[] => {
 };
 
 const addValidCharm = (state: MutableState, instanceId = 'instance-charm-1', anchorId = 'link-01'): void => {
+  const bridgeId = 'bridge-' + instanceId;
+  state.instances.push({ id: bridgeId, productId: 'connector-01-jump-ring-10mm', colorId: 'silver' });
   state.instances.push({ id: instanceId, productId: 'charm-01-double-starburst', colorId: 'silver' });
   state.attachments.push({
     parentInstance: 'instance-chain',
     parentAnchor: anchorId,
+    childInstance: bridgeId,
+    childAnchor: 'inner',
+    rotationOffset: [0, 0, 0, 1],
+  }, {
+    parentInstance: bridgeId,
+    parentAnchor: 'outer',
     childInstance: instanceId,
     childAnchor: 'top-bail',
     rotationOffset: [0, 0, 0, 1],
@@ -144,7 +152,7 @@ describe('WP2-DOM-03 graph validator product, color and v3 envelope rules', () =
     const chain = state.instances.find((instance) => instance.id === 'instance-chain');
     if (!base || !connector || !chain) throw new Error('starter structural instances missing');
     base.colorId = 'birel';
-    connector.colorId = 'abu-abu';
+    connector.colorId = 'silver';
     chain.colorId = 'rose-gold';
     expect(validateSemanticDesign(state, catalog)).toEqual({ ok: true });
   });
@@ -219,6 +227,7 @@ describe('WP2-DOM-05 graph validator occupancy, structural skeleton and orphans'
     for (const chainProductId of [
       'chain-01-metal-extender-50mm',
       'chain-01-metal-extender-70mm',
+      'chain-01-metal-extender-4link',
       'chain-02-plastic-oval',
     ]) {
       const state = starterState();

@@ -1,14 +1,26 @@
 import { readFileSync } from 'node:fs';
-import { expect, it, vi } from 'vitest';
-import { Matrix4, Quaternion, Vector3 } from 'three';
+import { beforeAll, afterAll, expect, it, vi } from 'vitest';
+import { CircleGeometry, Mesh, Matrix4, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { buildCatalogProjection } from '../domain/catalogProjection';
+import { serializeSavedDesignV3Json } from '../domain/savedDesignSerializer';
+import { requiresBridge, requiresLargeBridge } from '../domain/semanticGraph';
 import { attachComponent, swapBase, swapChain } from '../domain/semanticCommands';
 import type { CommandResult, SemanticDesignState } from '../domain/semanticState';
 import { createAssetProvider } from './assetProvider';
 import { resolveTransforms, type WorldTransform } from './resolveTransforms';
 import { presentationPoses } from './presentationPoses';
 import { surface, crosses } from './triangleAudit.testSupport';
+
+// Node has no image decoder. Read the embedded PNG header for loader tests.
+beforeAll(() => {
+  vi.stubGlobal('self',globalThis);
+  vi.stubGlobal('createImageBitmap',async (blob: Blob) => {
+    const header = new DataView(await blob.arrayBuffer());
+    return { width: header.getUint32(16), height: header.getUint32(20) };
+  });
+});
+afterAll(() => vi.unstubAllGlobals());
 
 const manifest = JSON.parse(readFileSync('src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json','utf8'));
 const catalog = buildCatalogProjection(manifest);
@@ -26,69 +38,247 @@ function matrix(frame: WorldTransform) {
     new Quaternion().fromArray(frame.rotation),new Vector3(1,1,1));
 }
 
-it('audits 9 complete assemblies and 41 slots × 3 direct and bridged charms', async () => {
+it('audits upright charms, side branches, ring interlock and the complete catalog matrix', async () => {
   const loader = new GLTFLoader();
   const spy = vi.spyOn(GLTFLoader.prototype,'loadAsync').mockImplementation(async url =>
     loader.parseAsync(new Uint8Array(readFileSync(url)).buffer,''));
   const provider = createAssetProvider(catalog,'public/');
   await provider.preload();
   spy.mockRestore();
-  const leases = new Map(catalog.products.map(p => [p.id,provider.acquire(p.id,p.defaultColorId)]));
-  try {
-    const byRole = (role: string) => catalog.products.filter(p => p.role === role);
-    const ring = surface(leases.get('connector-01-jump-ring')!.object);
-    expect(crosses(ring,ring,new Matrix4().makeTranslation(.001,0,0))).toBe(true);
-    const pieces = byRole('charm').map(p => surface(leases.get(p.id)!.object));
-    let assemblies = 0, cases = 0;
-    for (const chain of byRole('chain')) {
-      const state = next(swapChain(manifest.initialSavedDesignV3,catalog,{targetProductId:chain.id}));
-      const links = leases.get(chain.id)!.linksById!;
-      const parts = [...links.values()].map(group => surface(group));
-      for (const base of byRole('base')) {
-        const frames = display(next(swapBase(state,catalog,{targetProductId:base.id})));
-        const world = (id: string) => matrix(frames.get('instance-'+id)!);
-        const objects = [
-          {mesh:surface(leases.get(base.id)!.object), frame:world('base')},
-          {mesh:ring, frame:world('connector-top')},
-          ...parts.map(mesh => ({mesh,frame:world('chain')})),
-          {mesh:ring, frame:world('connector-bottom')},
-        ];
-        objects.forEach(({mesh,frame},i) => {
-          for (const other of objects.slice(i+1)) {
-            expect(crosses(mesh,other.mesh,frame.clone().invert().multiply(other.frame)),base.id+' '+chain.id).toBe(false);
-          }
-        });
-        assemblies++;
+  const large = 'connector-01-jump-ring-10mm';
+  const small = 'connector-01-jump-ring-6mm';
+  const hub = 'connector-03-split-ring';
+  const rings = [large,small];
+  const starter: SemanticDesignState = manifest.initialSavedDesignV3;
+  const variants = catalog.products.filter(p => p.role === 'charm').flatMap(p =>
+    p.allowedColors.map(c => ({ productId:p.id, colorId:c.colorId })));
+  const leases = catalog.products.flatMap(p => Object.keys(p.variantPaths ?? { [p.defaultColorId]: '' })
+    .map(color => ({ key: p.variantPaths ? color : p.id, lease: provider.acquire(p.id,color) })));
+  const surfaces = new Map(leases.map(({key,lease}) => [key,surface(lease.object)]));
+  const linkSurfaces = new Map<string,ReturnType<typeof surface>>();
+  for (const {key,lease} of leases) {
+    for (const [id,link] of lease.linksById ?? []) linkSurfaces.set(key+'/'+id,surface(link));
+  }
+  const disks = new Map<string,ReturnType<typeof surface>>();
+  function aperture(key: string) {
+    if (!disks.has(key)) {
+      const [x,y,r] = ({
+        [large]: [0,0,.0408], [small]: [0,0,.0218], [hub]: [0,0,.129],
+        'connector-02-figure-8': [0,.052,.017],
+        'charm-01-double-starburst': [0,.18,.0105],
+        'charm-02-crescent-moon-star': [.010505,.094,.009],
+        'charm-03-mini-star': [0,.038,.009],
+      } as Record<string, number[]>)[key] ?? [key.endsWith('-k') ? -.145 : 0,.222,.0134];
+      const chain = catalog.productById[key]?.chainLinks;
+      const mesh = new Mesh(new CircleGeometry(chain ? key === 'chain-02-plastic-oval' ? .021 : .010 : r,32));
+      if (chain) {
+        mesh.position.y = -(chain.links.length-1)*chain.pitch/2;
+        if (chain.links.length % 2 === 0) mesh.rotation.y = chain.evenLinkYawDegrees*Math.PI/180;
+      } else {
+        mesh.position.set(x,y,0);
       }
-      const frames = display(state);
-      const inverse = (id: string) => matrix(frames.get('instance-'+id)!).invert();
-      const chainInverse = inverse('chain');
-      const ends = [inverse('connector-top'),inverse('connector-bottom')];
-      for (const link of chain.chainLinks!.links) for (const slot of link.slotAnchorIds) {
-        for (const [index,charm] of byRole('charm').entries()) for (const bridge of [false,true]) {
-          const attached = next(attachComponent(state,catalog,{parentInstanceId:'instance-chain',
-            parentAnchorId:slot,productId:charm.id,bridgeWithConnector:bridge,createInstanceId:ids=>'side'+ids.length}));
-          const poses = display(attached);
-          const label = [chain.id,slot,charm.id,bridge].join(' ');
-          const check = (piece: typeof ring, pose: Matrix4) => {
-            const local = chainInverse.clone().multiply(pose);
-            expect(parts.some(part => crosses(part,piece,local)),label+' link').toBe(false);
-            expect(ends.some(end => crosses(ring,piece,end.clone().multiply(pose))),label+' end').toBe(false);
-          };
-          const bail = matrix(poses.get(bridge?'side5':'side4')!);
-          check(pieces[index],bail);
-          if (bridge) {
-            const connector = matrix(poses.get('side4')!);
-            check(ring,connector);
-            expect(crosses(ring,pieces[index],connector.invert().multiply(bail)),label+' bail').toBe(false);
-          }
-          cases++;
+      disks.set(key,surface(mesh));
+      mesh.geometry.dispose();
+    }
+    return disks.get(key)!;
+  }
+  const failures = new Map<string,number>();
+  function check(ok: boolean,label: string) {
+    if (!ok) failures.set(label,(failures.get(label) ?? 0)+1);
+  }
+  function audit(state: SemanticDesignState, label: string, start = 0) {
+    const frames = display(state);
+    const pieces = state.instances.map(i => ({
+      id:i.id, key:i.productId, frame:matrix(frames.get(i.id)!),
+      mesh:surfaces.get(i.productId) ?? surfaces.get(i.colorId)!,
+    }));
+    const up = new Vector3(0,1,0);
+    const front = new Vector3(0,0,1);
+    for (const [index,b] of pieces.entries()) {
+      const edge = state.attachments.find(e => e.childInstance === b.id);
+      const parent = pieces.find(p => p.id === edge?.parentInstance);
+      const firstSide = edge && (edge.parentAnchor.startsWith('link-') ||
+        parent?.key === hub && ['left-eye','right-eye'].includes(edge.parentAnchor));
+      if (catalog.productById[b.key].role === 'charm') {
+        const verticalAlignment = up.clone().transformDirection(b.frame).dot(up);
+        check(verticalAlignment >= .96, 'upright '+label+' '+b.key);
+        if (label.startsWith('chain-') || label.startsWith('hub charm')) {
+          check(verticalAlignment >= Math.cos(12*Math.PI/180)-1e-9, 'charm tilt '+label+' '+b.key);
+        }
+        check(front.clone().transformDirection(b.frame).dot(front) >= .80, 'front '+label+' '+b.key);
+      } else if (firstSide && rings.includes(b.key)) {
+        const elevation = up.clone().transformDirection(b.frame).dot(up);
+        check(elevation >= Math.cos(55*Math.PI/180)-1e-9 && elevation <= Math.cos(35*Math.PI/180)+1e-9, 'drape '+label);
+      }
+
+      if (index < start) continue;
+      const inverse = b.frame.clone().invert();
+      for (const a of pieces.slice(0,index)) {
+        const relative = inverse.clone().multiply(a.frame);
+        const name = label+' '+a.key+' / '+b.key;
+        check(!crosses(b.mesh,a.mesh,relative),'cross '+name);
+        const edge = state.attachments.find(e => e.childInstance === b.id && e.parentInstance === a.id);
+        if (!edge) continue;
+        if (b.key.startsWith('chain-')) {
+          const first = catalog.productById[b.key].chainLinks!.links[0].id;
+          check(crosses(aperture(a.key),linkSurfaces.get(b.key+'/'+first)!,relative.invert()),'gap '+name);
+        } else {
+          const links = catalog.productById[a.key].chainLinks?.links;
+          const link = edge.parentAnchor === 'bottom-end' ? links?.at(-1)
+            : links?.find(l => l.slotAnchorIds.includes(edge.parentAnchor));
+          const parent = link ? linkSurfaces.get(a.key+'/'+link.id)! : a.mesh;
+          check(crosses(aperture(b.key),parent,relative),'gap '+name);
         }
       }
     }
-    expect([assemblies,cases]).toEqual([9,246]);
+    return frames;
+  }
+  function append(state: SemanticDesignState, productId:string, parentAnchorId='outer',
+    parentInstanceId=state.instances.at(-1)!.id,colorId?:string,bridgeProductId?:string) {
+    return next(attachComponent(state,catalog,{productId,parentAnchorId,parentInstanceId,colorId,
+      bridgeWithConnector:!!bridgeProductId,bridgeProductId,createInstanceId: ids => 'p'+ids.length}));
+  }
+  try {
+    const root = {...starter,instances:starter.instances.slice(0,1),attachments:[]};
+    const lobster = next(swapBase(root,catalog,{targetProductId:'base-04-lobster-clasp'}));
+    const first = append(lobster,large,'lower-eye');
+    const figure = append(first,'connector-02-figure-8');
+    const split = append(figure,hub);
+    for (const v of variants.filter(v => v.productId.startsWith('charm-lichera'))) {
+      audit(append(append(split,small,'lower-eye'),v.productId,'outer','p4',v.colorId),v.colorId);
+    }
+    let hubBridges = 0;
+    for (const state of [split,next(swapBase(root,catalog,{targetProductId:hub}))]) {
+      const id = state.instances.at(-1)!.id;
+      let occupied = state;
+      for (const port of ['lower-eye','left-eye','right-eye']) occupied = append(occupied,small,port,id);
+      audit(occupied,'hub');
+      for (const port of ['lower-eye','left-eye','right-eye']) {
+        for (const v of variants) {
+          const direct = attachComponent(state,catalog,{...v,parentInstanceId:id,parentAnchorId:port,createInstanceId:()=>'direct'});
+          expect(direct.ok).toBe(false);
+          const auto = next(attachComponent(state,catalog,{...v,parentInstanceId:id,parentAnchorId:port,
+            bridgeWithConnector:true,createInstanceId:ids=>'auto'+ids.length}));
+          expect(auto.instances.at(-2)?.productId).toBe(id === 'instance-base' ? large : small);
+        }
+        for (const v of variants) for (const size of rings) {
+          audit(append(state,v.productId,port,id,v.colorId,size),'hub charm '+(id === 'instance-base' ? 'root' : 'attached')+' '+port+' '+v.colorId+' '+size);
+          hubBridges++;
+        }
+      }
+      for (const child of ['chain-01-metal-extender-4link','chain-02-plastic-oval']) {
+        let branches = occupied;
+        for (const edge of occupied.attachments.filter(edge => edge.parentInstance === id)) {
+          branches = append(branches,child,'outer',edge.childInstance);
+        }
+        audit(branches,'hub branches '+child);
+      }
+    }
+    for (const a of rings) for (const b of rings) {
+      const pair = append(append(lobster,a,'lower-eye'),b);
+      const frames = audit(pair,'pair');
+      const distance = new Vector3(...frames.get('p1')!.position).distanceTo(new Vector3(...frames.get('p2')!.position));
+      expect(crosses(surfaces.get(a)!,surfaces.get(b)!,new Matrix4().makeTranslation(0,-distance,0))).toBe(true);
+      expect(crosses(aperture(b),surfaces.get(a)!,new Matrix4().makeTranslation(0,.2,0))).toBe(false);
+      for (const c of rings) {
+        const triple = append(pair,c);
+        const before = serializeSavedDesignV3Json(triple,catalog);
+        expect(before.ok).toBe(true);
+        const poses = audit(triple,'triple');
+        const reordered = display({...triple,attachments:[...triple.attachments].reverse()});
+        expect([...poses]).toEqual([...reordered]);
+        expect(serializeSavedDesignV3Json(triple,catalog)).toEqual(before);
+        const q = new Quaternion().fromArray(poses.get('p1')!.rotation);
+        for (const id of ['p2','p3']) {
+          q.multiply(new Quaternion().setFromAxisAngle(new Vector3(0,1,0),Math.PI/2));
+          expect(q.angleTo(new Quaternion().fromArray(poses.get(id)!.rotation))).toBeLessThan(1e-6);
+        }
+      }
+    }
+    for (const v of variants) audit(append(starter,v.productId,'outer','instance-connector-bottom',v.colorId),'bottom '+v.colorId);
+    const firstBranch = append(starter,large,'link-19','instance-chain');
+    const shortBranch = append(firstBranch,'chain-01-metal-extender-4link');
+    const extended = append(shortBranch,'chain-02-plastic-oval','bottom-end');
+    const ended = append(extended,small,'bottom-end');
+    const weighted = append(ended,'charm-03-mini-star');
+    const progression = audit(weighted,'progressive',4);
+    for (const [index,target] of [45,25,14,7,3].entries()) {
+      const frame = progression.get('p'+(index+4))!;
+      const tilt = new Vector3(0,1,0).transformDirection(matrix(frame)).angleTo(new Vector3(0,1,0))*180/Math.PI;
+      expect(tilt).toBeCloseTo(target,7);
+    }
+    let assemblies = 0, rejected = 0, largeSides = 0, smallSides = 0, directDenied = 0, smallDenied = 0;
+    for (const chain of catalog.products.filter(p => p.chainLinks)) {
+      const state = next(swapChain(starter,catalog,{targetProductId:chain.id}));
+      const parts = chain.chainLinks!.links.map(link => linkSurfaces.get(chain.id+'/'+link.id)!);
+      parts.forEach((part,i) => expect(parts.slice(i+1).some(other => crosses(part,other))).toBe(false));
+      for (const base of catalog.products.filter(p => p.role === 'base' || p.id === hub)) {
+        const swapped = next(swapBase(state,catalog,{targetProductId:base.id}));
+        for (const top of rings) for (const bottom of rings) {
+          const instances = [...swapped.instances];
+          instances[1] = {...instances[1],productId:top};
+          instances[3] = {...instances[3],productId:bottom};
+          if (top === small && catalog.products.slice(0,3).includes(base)) {
+            expect(resolveTransforms({...swapped,instances},catalog).ok).toBe(false);
+            rejected++;
+            continue;
+          }
+          audit({...swapped,instances},'assembly '+chain.id+' '+base.id);
+          assemblies++;
+        }
+      }
+      for (const link of chain.chainLinks!.links) for (const slot of link.slotAnchorIds) {
+        for (const size of rings) {
+          const side = append(state,size,slot,'instance-chain');
+          for (const child of ['chain-01-metal-extender-4link','chain-02-plastic-oval',size]) {
+            const branch = append(side,child);
+            const frames = audit(branch,'branch '+chain.id+' '+slot+' '+size+' '+child,4);
+            const last = frames.get(branch.instances.at(-1)!.id)!;
+            const tilt = new Vector3(0,1,0).applyQuaternion(new Quaternion().fromArray(last.rotation)).angleTo(new Vector3(0,1,0))*180/Math.PI;
+            check(tilt >= 18 && tilt <= 32,'decay branch '+child);
+            if (rings.includes(child)) {
+              const normal = (id: string) => new Vector3(0,0,1).applyQuaternion(new Quaternion().fromArray(frames.get(id)!.rotation));
+              check(Math.abs(normal('p4').dot(normal('p5'))) < 1e-8,'interlock branch '+child);
+            }
+          }
+        }
+        for (const v of variants) {
+          const request = {...v,parentInstanceId:'instance-chain',parentAnchorId:slot,createInstanceId:(ids: readonly string[])=>'side'+ids.length};
+          const requiresLarge = requiresLargeBridge(chain.id,slot,v.productId,v.colorId);
+          expect(requiresBridge(chain,chain.anchors.find(anchor => anchor.id === slot)!,catalog.productById[v.productId])).toBe(true);
+          expect(attachComponent(state,catalog,request).ok).toBe(false);
+          directDenied++;
+          const auto = next(attachComponent(state,catalog,{...request,bridgeWithConnector:true}));
+          expect(auto.instances.at(-2)?.productId).toBe(requiresLarge ? large : small);
+          for (const bridgeProductId of rings) {
+            const bridged = attachComponent(state,catalog,{...request,bridgeWithConnector:true,bridgeProductId});
+            if (bridgeProductId === small && requiresLarge) {
+              expect(bridged.ok).toBe(false);
+              smallDenied++;
+              continue;
+            }
+            audit(next(bridged),chain.id+' '+slot+' '+bridgeProductId+' '+v.colorId,4);
+            if (bridgeProductId === large) largeSides++;
+            else smallSides++;
+          }
+        }
+      }
+    }
+    expect({ assemblies, rejected, hubBridges, largeSides, smallSides, directDenied, smallDenied })
+      .toEqual({ assemblies: 56, rejected: 24, hubBridges: 84, largeSides: 315, smallSides: 158, directDenied: 315, smallDenied: 157 });
+    const counts: Record<string,number> = {};
+    for (const [joint,count] of failures) {
+      const [check,caseName] = joint.split(' ');
+      const family = caseName.startsWith('chain-') ? 'side charm' : caseName;
+      const key = check + ' ' + family;
+      counts[key] = (counts[key] ?? 0) + count;
+    }
+    const examples = [...failures].slice(0,12).map(([joint,count])=>joint+' ('+count+')').join('\n');
+    expect(failures.size,JSON.stringify(counts)+'\n'+examples).toBe(0);
+    console.info('Mesh audit', { assemblies, rejected, hubBridges, largeSides, smallSides, directDenied, smallDenied,
+      crossings: 0, orientationFailures: 0, apertureMisses: 0, branchCrossings: 0 });
   } finally {
-    leases.forEach(lease => lease.release());
+    leases.forEach(({lease}) => lease.release());
     provider.dispose();
   }
-}, 30000);
+},120000);

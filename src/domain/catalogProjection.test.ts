@@ -8,29 +8,29 @@ const manifest = JSON.parse(
   readFileSync(resolve(process.cwd(), 'src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json'), 'utf8'),
 ) as Manifest;
 
-describe('WP1-04 catalog projection (10 runtime / 10 selectable)', () => {
+describe('WP1-04 catalog projection (18 runtime / 18 selectable)', () => {
   const projection = buildCatalogProjection(manifest);
 
-  it('exposes exactly 10 runtime products and 10 selectable cards', () => {
-    expect(projection.products).toHaveLength(10);
-    expect(projection.selectableCards).toHaveLength(10);
+  it('exposes exactly 18 runtime products and 18 selectable cards', () => {
+    expect(projection.products).toHaveLength(18);
+    expect(projection.selectableCards).toHaveLength(18);
   });
 
   it('includes connector-01-jump-ring in selectable cards', () => {
-    expect(projection.selectableCards.map((p) => p.id)).toContain('connector-01-jump-ring');
-    expect(projection.productById['connector-01-jump-ring']?.selectable).toBe(true);
+    expect(projection.selectableCards.map((p) => p.id)).toContain('connector-01-jump-ring-6mm');
+    expect(projection.productById['connector-01-jump-ring-6mm']?.selectable).toBe(true);
   });
 
-  it('preserves exact color tokens: 16 unique / 44 combinations', () => {
-    expect(projection.uniqueColorIds).toHaveLength(16);
-    expect(projection.totalColorCombinations).toBe(44);
+  it('preserves exact color tokens: 17 unique / 58 combinations', () => {
+    expect(projection.uniqueColorIds).toHaveLength(17);
+    expect(projection.totalColorCombinations).toBe(58);
     expect(projection.uniqueColorIds).toContain('birel');
-    expect(projection.uniqueColorIds).toContain('abu-abu');
-    expect(projection.uniqueColorIds).toContain('oren');
+    expect(projection.uniqueColorIds).toContain('silver');
+    expect(projection.uniqueColorIds).toContain('lichera-mystic-veil');
   });
 
-  it('counts 55 anchors and exposes both rules + policy', () => {
-    expect(projection.totalAnchors).toBe(55);
+  it('counts 73 anchors and exposes both rules + policy', () => {
+    expect(projection.totalAnchors).toBe(73);
     expect(projection.rules.map((r) => r.id).sort()).toEqual(['RING_TO_BAIL', 'RING_TO_RING']);
     expect(projection.decorativePlacementPolicy.slotCapacitySource).toBe('active-chain-manifest-anchors');
   });
@@ -38,7 +38,7 @@ describe('WP1-04 catalog projection (10 runtime / 10 selectable)', () => {
 
 describe('WP1-08 runtime immutability', () => {
   it('deep-freezes the validated context at every level', () => {
-    const context = buildValidatedContext(manifest, { verifiedFiles: 11, totalBytes: 2834832 });
+    const context = buildValidatedContext(manifest, { verifiedFiles: 19, totalBytes: 3814171 });
     expect(Object.isFrozen(context)).toBe(true);
     expect(Object.isFrozen(context.catalog)).toBe(true);
     expect(Object.isFrozen(context.catalog.products)).toBe(true);

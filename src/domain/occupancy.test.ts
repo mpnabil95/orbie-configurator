@@ -35,31 +35,32 @@ const stateWithChain = (chainProductId: string): SemanticDesignState => {
   return state;
 };
 
-const addCharm = (state: SemanticDesignState, instanceId: string): SemanticDesignState => {
+const occupySlot = (state: SemanticDesignState, instanceId: string): SemanticDesignState => {
   const occupied = evaluateChainOccupancy(state, catalog);
   if (!occupied.ok) throw Error(occupied.message);
   const result = attachComponent(state, catalog, {
     parentInstanceId: 'instance-chain', parentAnchorId: occupied.occupancy.availableAnchorIds[0],
-    productId: 'charm-03-mini-star',
+    productId: 'connector-01-jump-ring-10mm',
     createInstanceId: () => instanceId,
   });
   if (!result.ok) throw new Error(`Expected add success, got ${result.reasonCode}`);
   return result.nextState;
 };
 
-const addSequentialCharms = (state: SemanticDesignState, count: number, prefix: string): SemanticDesignState => {
+const occupySequentialSlots = (state: SemanticDesignState, count: number, prefix: string): SemanticDesignState => {
   let current = state;
   for (let index = 1; index <= count; index += 1) {
-    current = addCharm(current, `${prefix}-${index}`);
+    current = occupySlot(current, `${prefix}-${index}`);
   }
   return current;
 };
 
 describe('WP2-DOM-06 dynamic chain occupancy evaluator', () => {
-  it('reads dynamic 14 / 19 / 8 capacities and sorted anchors from the active chain manifest', () => {
+  it('reads dynamic 14 / 19 / 8 / 4 capacities and sorted anchors from the active chain manifest', () => {
     const expected: ReadonlyArray<readonly [string, number, string]> = [
       ['chain-01-metal-extender-50mm', 14, 'link-14'],
       ['chain-01-metal-extender-70mm', 19, 'link-19'],
+      ['chain-01-metal-extender-4link', 4, 'link-04'],
       ['chain-02-plastic-oval', 8, 'link-04-right'],
     ];
     for (const [productId, capacity, lastSlot] of expected) {
@@ -78,9 +79,9 @@ describe('WP2-DOM-06 dynamic chain occupancy evaluator', () => {
 
   it('computes occupancy purely from attachments and exposes sorted occupied/available anchors', () => {
     let state = stateWithChain('chain-01-metal-extender-70mm');
-    state = addCharm(state, 'instance-charm-01');
-    state = addCharm(state, 'instance-charm-02');
-    state = addCharm(state, 'instance-charm-03');
+    state = occupySlot(state, 'instance-charm-01');
+    state = occupySlot(state, 'instance-charm-02');
+    state = occupySlot(state, 'instance-charm-03');
     const result = evaluateChainOccupancy(state, catalog);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -140,7 +141,7 @@ describe('WP2-DOM-06 dynamic chain occupancy evaluator', () => {
   });
 
   it('WP2-DOM-06N final-slot oracle: 13/14 occupied selects link-14 and 18/19 occupied selects link-19', () => {
-    const fiftyState = addSequentialCharms(stateWithChain('chain-01-metal-extender-50mm'), 13, 'charm-50');
+    const fiftyState = occupySequentialSlots(stateWithChain('chain-01-metal-extender-50mm'), 13, 'charm-50');
     const fiftyOccupancy = evaluateChainOccupancy(fiftyState, catalog);
     expect(fiftyOccupancy.ok).toBe(true);
     if (fiftyOccupancy.ok) {
@@ -149,7 +150,7 @@ describe('WP2-DOM-06 dynamic chain occupancy evaluator', () => {
       expect(selectFirstAvailableAnchor(fiftyOccupancy.occupancy)).toBe('link-14');
     }
 
-    const seventyState = addSequentialCharms(stateWithChain('chain-01-metal-extender-70mm'), 18, 'charm-70');
+    const seventyState = occupySequentialSlots(stateWithChain('chain-01-metal-extender-70mm'), 18, 'charm-70');
     const seventyOccupancy = evaluateChainOccupancy(seventyState, catalog);
     expect(seventyOccupancy.ok).toBe(true);
     if (seventyOccupancy.ok) {

@@ -66,11 +66,11 @@ describe('WP1-03 starter composition (4/3/0)', () => {
   });
 });
 
-describe('WP1-04 catalog projection structure (10 runtime / 10 selectable)', () => {
-  it('rejects hiding connector-01-jump-ring', () => {
+describe('WP1-04 catalog projection structure (18 runtime / 18 selectable)', () => {
+  it('rejects hiding connector-01-jump-ring-6mm', () => {
     const m = manifest();
     const products = m.products as Record<string, unknown>[];
-    const connector = products.find((p) => p.id === 'connector-01-jump-ring');
+    const connector = products.find((p) => p.id === 'connector-01-jump-ring-6mm');
     expect(connector).toBeDefined();
     connector!.selectable = false;
     const errors = validateManifestAndStarter(m, starter());
@@ -91,7 +91,7 @@ describe('WP1-04 catalog projection structure (10 runtime / 10 selectable)', () 
 describe('WP1-06 exact v3 starter schema + reconciliation', () => {
   it('rejects an extra top-level key', () => {
     const s = starter();
-    s.unitPriceIdr = 2990;
+    s.unitPriceIdr = 3030;
     expect(codes(validateManifestAndStarter(manifest(), s))).toContain('WP1-SCHEMA-INVALID');
   });
 
@@ -138,10 +138,10 @@ describe('WP1-05 cross-reference integrity', () => {
     expect(codes(validateManifestAndStarter(m, starter()))).toContain('WP1-INTEGRITY-PLACEHOLDER');
   });
 
-  it('derives starter price 2990 from validated products', () => {
+  it('derives starter price 3030 from validated products', () => {
     const m = manifest() as unknown as Manifest;
     const s = starter() as unknown as SavedDesignV3;
-    expect(deriveStarterSimulatedPriceIdr(s, m.products)).toBe(2990);
+    expect(deriveStarterSimulatedPriceIdr(s, m.products)).toBe(3030);
   });
 });
 
@@ -170,4 +170,30 @@ describe('CR-ASSET-03 link declarations', () => {
     }
     expect(validateManifestAndStarter(data,starter()).length).toBeGreaterThan(0);
   });
+});
+
+it.each(['missing','extra','duplicate','wrong role'])('rejects %s resin or role metadata', change => {
+  const data = manifest();
+  const products = data.products as Record<string,unknown>[];
+  const k = products.find(p => p.id === 'charm-lichera-letter-k')!;
+  const paths = k.variantPaths as Record<string,string>;
+  if (change === 'missing') delete paths['lichera-violet-allure'];
+  if (change === 'extra') paths.extra = paths['lichera-mystic-veil'];
+  if (change === 'duplicate') paths['lichera-violet-allure'] = paths['lichera-mystic-veil'];
+  if (change === 'wrong role') products[3].allowedRoles = ['connector','base'];
+  expect(validateManifestAndStarter(data,starter()).length).toBeGreaterThan(0);
+});
+
+it('validates the 4-link metal chain independently of plastic link counts', () => {
+  const data = manifest() as unknown as Manifest;
+  const chain = data.products.find(p => p.id === 'chain-01-metal-extender-4link')!;
+  expect(chain.chainLinks?.links.map(link => link.slotAnchorIds)).toEqual([
+    ['link-01'],['link-02'],['link-03'],['link-04'],
+  ]);
+  expect(chain.anchors).toHaveLength(6);
+  expect(chain.allowedColors.map(color => color.colorId)).toEqual(['silver','gold','rose-gold']);
+  expect(chain.glbPath).toBe('assets/glb/Chain_01_Link.glb');
+  expect(validateManifestAndStarter(data,starter())).toEqual([]);
+  Object.assign(chain.chainLinks!,{ evenLinkYawDegrees: 90 });
+  expect(codes(validateManifestAndStarter(data,starter()))).toContain('WP1-SCHEMA-INVALID');
 });

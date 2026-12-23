@@ -3,7 +3,7 @@ import {
   type ReactNode, type Ref, type RefObject,
 } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Group, MOUSE, TOUCH, Vector3, PerspectiveCamera, PMREMGenerator } from 'three';
+import { Color, Group, MOUSE, TOUCH, Vector3, PerspectiveCamera, PMREMGenerator, type Scene } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { CatalogProjection } from '../domain/controlledData';
@@ -14,7 +14,14 @@ import type { AvailableAnchor } from '../domain/occupancy';
 import { anchorPosition, presentationPoses } from './presentationPoses';
 import { pickAnchor, captureFrame, createAssembly, frameAssembly, pickInstance } from './sceneView';
 
+export const previewBackgrounds = {
+  Dark: '#232732',
+  Neutral: '#C9CCD4',
+  Light: '#F6F7FC',
+} as const;
+
 export interface SceneAdapterProps {
+  readonly background?: keyof typeof previewBackgrounds;
   readonly cameraInteractionMode?: 'orbit' | 'pan';
   readonly availableAnchors?: readonly AvailableAnchor[];
   readonly selectedAnchor?: Pick<AvailableAnchor, 'instanceId' | 'anchorId'> | null;
@@ -30,6 +37,14 @@ export interface SceneAdapterHandle extends CameraViewController, PreviewCapture
   getRendererInfo(): Readonly<{
     geometries: number; textures: number; programs: number; drawCalls: number; triangles: number;
   }> | null;
+}
+
+export function applyPreviewBackground(scene: Scene,
+  preset: keyof typeof previewBackgrounds, invalidate: () => void) {
+  const previous = scene.background;
+  scene.background = new Color(previewBackgrounds[preset]);
+  invalidate();
+  return () => { scene.background = previous; };
 }
 
 type ViewProps = SceneAdapterProps & {
@@ -51,7 +66,7 @@ export function resetCamera(group: Group, camera: PerspectiveCamera, controls: O
   invalidate();
 }
 
-function View({ cameraInteractionMode = 'orbit', catalog, availableAnchors, selectedAnchor, onSelectAnchor, provider, poses, designState, selectedInstanceId, onSelectInstance, handle }: ViewProps) {
+function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, availableAnchors, selectedAnchor, onSelectAnchor, provider, poses, designState, selectedInstanceId, onSelectInstance, handle }: ViewProps) {
   const { gl, scene, camera, invalidate } = useThree();
   const root = useRef<Group>(null);
   const assembly = useRef<ReturnType<typeof createAssembly> | null>(null);
@@ -83,6 +98,8 @@ function View({ cameraInteractionMode = 'orbit', catalog, availableAnchors, sele
     room.dispose();
     generator.dispose();
     scene.environment = environment.texture;
+    const previousIntensity = scene.environmentIntensity;
+    scene.environmentIntensity = .85;
     const model = createAssembly(group, provider);
     assembly.current = model;
     framed.current = false;
@@ -109,9 +126,12 @@ function View({ cameraInteractionMode = 'orbit', catalog, availableAnchors, sele
       controlsRef.current = null;
       controls.dispose();
       scene.environment = null;
+      scene.environmentIntensity = previousIntensity;
       environment.dispose();
     };
   }, [provider, handle, gl, camera, scene, invalidate]);
+
+  useLayoutEffect(() => applyPreviewBackground(scene, background, invalidate), [background, scene, invalidate]);
 
   useLayoutEffect(() => {
     configureControls(controlsRef.current!, cameraInteractionMode);

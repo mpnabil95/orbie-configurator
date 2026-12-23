@@ -19,8 +19,8 @@ const catalog = buildCatalogProjection(manifest);
 describe('WP2-DOM-07 MVP-D08 four fixture compatibility outcomes', () => {
   it('returns SUPPORTED BY THIS REFERENCE FIXTURE for allowed RING_TO_BAIL and RING_TO_RING pairs', () => {
     const decorative = evaluateFixtureCompatibility(catalog, {
-      parentProductId: 'chain-01-metal-extender-70mm',
-      parentAnchorId: 'link-01',
+      parentProductId: 'connector-01-jump-ring-10mm',
+      parentAnchorId: 'outer',
       childProductId: 'charm-01-double-starburst',
       childAnchorId: 'top-bail',
     });
@@ -34,13 +34,21 @@ describe('WP2-DOM-07 MVP-D08 four fixture compatibility outcomes', () => {
     const structural = evaluateFixtureCompatibility(catalog, {
       parentProductId: 'base-03-heart-carabiner',
       parentAnchorId: 'lower-eye',
-      childProductId: 'connector-01-jump-ring',
+      childProductId: 'connector-01-jump-ring-10mm',
       childAnchorId: 'inner',
     });
     expect(structural).toMatchObject({
       outcome: FIXTURE_COMPATIBILITY_OUTCOMES.SUPPORTED,
       ruleId: 'RING_TO_RING',
     });
+  });
+
+  it('reports the excluded direct small-ring joint as a fixture mismatch', () => {
+    const result = evaluateFixtureCompatibility(catalog, {
+      parentProductId:'base-03-heart-carabiner', parentAnchorId:'lower-eye',
+      childProductId:'connector-01-jump-ring-6mm', childAnchorId:'inner',
+    });
+    expect(result.outcome).toBe(FIXTURE_COMPATIBILITY_OUTCOMES.KNOWN_MISMATCH);
   });
 
   it('returns NOT REPRESENTED BY THIS FIXTURE for unknown fixture product or anchor', () => {

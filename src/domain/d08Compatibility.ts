@@ -1,3 +1,4 @@
+import { permitsChild, requiresBridge } from './semanticGraph';
 /**
  * MVP-D08 compatibility outcomes (WP-2).
  * The 4 fixture outcomes stay strictly separate from the demonstrator scope response.
@@ -114,7 +115,8 @@ export function evaluateFixtureCompatibility(
       rule.parentConnectorType === parentAnchor.connectorType &&
       rule.childConnectorType === childAnchor.connectorType,
   );
-  if (matchingRule && matchingRule.allowed === true) {
+  if (matchingRule && matchingRule.allowed === true && permitsChild(parentProduct,childProduct.id) &&
+      !requiresBridge(parentProduct,parentAnchor,childProduct)) {
     const outcome = FIXTURE_COMPATIBILITY_OUTCOMES.SUPPORTED;
     return {
       category: 'fixture-compatibility',
@@ -130,7 +132,7 @@ export function evaluateFixtureCompatibility(
     category: 'fixture-compatibility',
     outcome,
     label: FIXTURE_COMPATIBILITY_LABELS[outcome],
-    message: 'Both anchors are represented and no allowed reference fixture rule matches this connector pair.',
+    message: 'The reference fixture excludes this product or connector pair.',
   };
 }
 

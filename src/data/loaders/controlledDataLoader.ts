@@ -5,7 +5,7 @@
  * GLB buffers are hashed and discarded (rendering is WP-4).
  */
 import type { BootstrapResult, Diagnostic, Manifest } from '../../domain/controlledData';
-import { buildValidatedContext } from '../../domain/catalogProjection';
+import { assetPaths, buildValidatedContext } from '../../domain/catalogProjection';
 import { validateManifestAndStarter } from '../../domain/validateControlledData';
 import { validateDetachedChecksums, type DetachedChecksums } from '../integrity/detachedChecksums';
 
@@ -82,7 +82,7 @@ export async function loadControlledData(
   }
   const inventory = inventoryRaw as DetachedChecksums;
 
-  // Verify exact bytes of all 11 staged files; hash and discard GLBs (Q1/Q8).
+  // Verify exact bytes of all 19 staged files; hash and discard GLBs (Q1/Q8).
   const texts = new Map<string, Uint8Array>();
   let totalBytes = 0;
   for (const entry of inventory.files) {
@@ -144,7 +144,7 @@ export async function loadControlledData(
 
   // Detached starter hash must match the manifest's embedded starterPayloadSha256.
   const manifest = manifestRaw as Manifest;
-  const paths = new Set(manifest.products.map(p => 'public/' + p.glbPath));
+  const paths = new Set(manifest.products.flatMap(assetPaths).map(path => 'public/' + path));
   const assets = inventory.files.filter(entry => entry.role === 'glb');
   if (paths.size !== assets.length || assets.some(entry => !paths.has(entry.repoTargetPath))) {
     return blocked('WP1-INTEGRITY-MISMATCH', 'INTEGRITY', 'assetIntegrity.glbFiles', 'GLB inventory mismatch');

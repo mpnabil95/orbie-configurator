@@ -21,13 +21,30 @@ const approvedPaths: Readonly<Record<string, string>> = {
   'base-01-star-ring': 'assets/glb/Base_01.glb',
   'base-02-round-spring-ring': 'assets/glb/Base_02.glb',
   'base-03-heart-carabiner': 'assets/glb/Base_03.glb',
-  'connector-01-jump-ring': 'assets/glb/Connector_01.glb',
+  'connector-01-jump-ring-10mm': 'assets/glb/Connector_01_10mm.glb',
+  'connector-01-jump-ring-6mm': 'assets/glb/Connector_01_6mm.glb',
+  'base-04-lobster-clasp': 'assets/glb/Base_04_LobsterClasp.glb',
+  'connector-02-figure-8': 'assets/glb/Connector_02_Figure8.glb',
+  'connector-03-split-ring': 'assets/glb/Connector_03_SplitRing.glb',
+  'charm-lichera-letter-k': 'assets/glb/Charm_04_Lichera_K_MysticVeil.glb',
+  'charm-lichera-letter-o': 'assets/glb/Charm_04_Lichera_O_DreamyCloud.glb',
+  'charm-lichera-letter-f': 'assets/glb/Charm_04_Lichera_F_DarkGalaxy.glb',
   'chain-01-metal-extender-50mm': 'assets/glb/Chain_01_Link.glb',
   'chain-01-metal-extender-70mm': 'assets/glb/Chain_01_Link.glb',
+  'chain-01-metal-extender-4link': 'assets/glb/Chain_01_Link.glb',
   'chain-02-plastic-oval': 'assets/glb/Chain_02_Link.glb',
   'charm-01-double-starburst': 'assets/glb/Charm_01.glb',
   'charm-02-crescent-moon-star': 'assets/glb/Charm_02.glb',
   'charm-03-mini-star': 'assets/glb/Charm_03.glb',
+};
+
+const resinPaths: Readonly<Record<string, Record<string, string>>> = {
+  'charm-lichera-letter-k': {
+    'lichera-mystic-veil': 'assets/glb/Charm_04_Lichera_K_MysticVeil.glb',
+    'lichera-violet-allure': 'assets/glb/Charm_04_Lichera_K_VioletAllure.glb',
+  },
+  'charm-lichera-letter-o': { 'lichera-dreamy-cloud': 'assets/glb/Charm_04_Lichera_O_DreamyCloud.glb' },
+  'charm-lichera-letter-f': { 'lichera-dark-galaxy': 'assets/glb/Charm_04_Lichera_F_DarkGalaxy.glb' },
 };
 
 const GLB_PATH_RE = /^assets\/glb\/[A-Za-z0-9_]+\.glb$/;
@@ -179,8 +196,16 @@ function validateLinks(product: Record<string, unknown>, path: string, errors: D
   if (typeof spec.pitch !== 'number' || !Number.isFinite(spec.pitch) || spec.pitch <= 0 ||
       !Number.isFinite(spec.evenLinkYawDegrees)) invalid('Invalid link pitch or yaw');
   if (!Array.isArray(spec.links) || !spec.links.length || spec.links.length > 99) return invalid('Invalid link list');
-  const expectedCount = product.id === 'chain-02-plastic-oval' ? 4 :
-    product.id === 'chain-01-metal-extender-50mm' ? 14 : 19;
+  const expectedCount = ({
+    'chain-01-metal-extender-50mm': 14,
+    'chain-01-metal-extender-70mm': 19,
+    'chain-01-metal-extender-4link': 4,
+    'chain-02-plastic-oval': 4,
+  } as Readonly<Record<string, number>>)[String(product.id)];
+  const pitch = product.id === 'chain-01-metal-extender-4link' ? 0.035833349389 : undefined;
+  if (pitch !== undefined && (spec.pitch !== pitch || spec.evenLinkYawDegrees !== 34)) {
+    invalid('Unexpected 4-link metal pitch or yaw');
+  }
   if (spec.links.length !== expectedCount) invalid('Unexpected link count');
   if (!Array.isArray(product.anchors)) return invalid('Missing anchors');
   const slots = product.anchors.filter(a => isRecord(a) && a.anchorRole === 'decorative-slot').map(a => a.id);
@@ -206,7 +231,7 @@ function validateProduct(product: unknown, index: number, errors: Diagnostic[]):
   exactKeys(
     product,
     ['id', 'nameEn', 'nameId', 'role', 'selectable', 'glbPath', 'dimensionsMm', 'material', 'unitPriceIdr', 'defaultColorId', 'allowedColors', 'anchors'],
-    product.role === 'chain' ? ['priceBasisNote', 'chainLinks'] : ['priceBasisNote'],
+    product.role === 'chain' ? ['priceBasisNote', 'chainLinks'] : ['priceBasisNote', 'allowedRoles', 'variantPaths'],
     path,
     errors,
     'WP1-SCHEMA-INVALID',
@@ -403,22 +428,46 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
     if (new Set(ids).size !== ids.length) {
       errors.push(diag('WP1-CROSSREF-DUPLICATE', 'CROSSREF', 'products', 'Duplicate productId in catalog'));
     }
-    if (products.length !== 10) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected exactly 10 runtime products, got ${products.length}`));
+    if (products.length !== 18) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected exactly 18 runtime products, got ${products.length}`));
     }
     const byRole = (role: string): number => products.filter((p) => p.role === role).length;
-    if (byRole('base') !== 3 || byRole('connector') !== 1 || byRole('chain') !== 3 || byRole('charm') !== 3) {
+    if (byRole('base') !== 4 || byRole('connector') !== 4 || byRole('chain') !== 4 || byRole('charm') !== 6) {
       errors.push(
-        diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 3 base / 1 connector / 3 chain / 3 charm, got ${byRole('base')}/${byRole('connector')}/${byRole('chain')}/${byRole('charm')}`),
+        diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 4 base / 4 connector / 4 chain / 6 charm, got ${byRole('base')}/${byRole('connector')}/${byRole('chain')}/${byRole('charm')}`),
       );
     }
     const selectable = products.filter((p) => p.selectable === true);
-    if (selectable.length !== 10) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected exactly 10 selectable cards, got ${selectable.length}`));
+    if (selectable.length !== 18) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected exactly 18 selectable cards, got ${selectable.length}`));
     }
-    const connector = products.find((p) => p.role === 'connector');
-    if (!connector || connector.id !== 'connector-01-jump-ring' || connector.selectable !== true) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', 'Connector must be connector-01-jump-ring with selectable=true'));
+    for (const product of products) {
+      const split = product.id === 'connector-03-split-ring';
+      const expected = resinPaths[product.id];
+      const colors = Array.isArray(product.allowedColors) ? product.allowedColors.map(c => c?.colorId) : [];
+      if (!deepEqual(product.allowedRoles, split ? ['connector','base'] : undefined) ||
+          product.role !== product.id.split('-')[0]) {
+        errors.push(diag('WP1-SCHEMA-INVALID','SCHEMA',product.id,'Invalid role or hub ports'));
+      }
+      const ports = split ? ['inner','lower-eye','left-eye','right-eye'] : ['inner','outer'];
+      if (product.role === 'base' || product.role === 'connector') {
+        const ids = product.role === 'base' ? ['lower-eye'] : ports;
+        if (!deepEqual(product.anchors.map(a => a.id),ids) ||
+            product.anchors.some(a => a.anchorRole !== 'structural' || a.connectorType !== 'ring')) {
+          errors.push(diag('WP1-CROSSREF-ANCHOR','CROSSREF',product.id,'Invalid hardware ports'));
+        }
+      }
+      if (!deepEqual(product.variantPaths, expected) || (expected &&
+          (!deepEqual(colors,Object.keys(expected)) || expected[product.defaultColorId] !== product.glbPath))) {
+        errors.push(diag('WP1-CROSSREF-GLB','CROSSREF',product.id,'Invalid variant mapping'));
+      }
+      if (product.role === 'connector' || product.id === 'base-04-lobster-clasp') {
+        const paint = product.allowedColors?.[2];
+        if (!deepEqual(colors,['silver','gold','putih']) || product.defaultColorId !== 'silver' ||
+            paint?.metalness !== 0 || paint.roughness !== 0.55 || paint.hex !== '#FFFFFF') {
+          errors.push(diag('WP1-SCHEMA-INVALID','SCHEMA',product.id,'Invalid hardware finish'));
+        }
+      }
     }
     for (const product of products.filter(p => p.role === 'chain')) {
       for (const id of ['top-end', 'bottom-end']) {
@@ -434,23 +483,23 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
       }
     }
     const combos = products.reduce((n, p) => n + (Array.isArray(p.allowedColors) ? p.allowedColors.length : 0), 0);
-    const uniqueColors = new Set(products.flatMap((p) => (Array.isArray(p.allowedColors) ? p.allowedColors.map((c) => c.colorId) : [])));
-    if (combos !== 44) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 44 color combinations, got ${combos}`));
+    const uniqueColors = new Set(products.flatMap((p) => (Array.isArray(p.allowedColors) ? p.allowedColors.map((c) => c?.colorId) : [])));
+    if (combos !== 58) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 58 color combinations, got ${combos}`));
     }
-    if (uniqueColors.size !== 16) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 16 unique colorIds, got ${uniqueColors.size}`));
+    if (uniqueColors.size !== 17) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 17 unique colorIds, got ${uniqueColors.size}`));
     }
     const totalAnchors = products.reduce((n, p) => n + (Array.isArray(p.anchors) ? p.anchors.length : 0), 0);
-    if (totalAnchors !== 55) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 55 anchor declarations, got ${totalAnchors}`));
+    if (totalAnchors !== 73) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 73 anchor declarations, got ${totalAnchors}`));
     }
     const structural = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'structural')).length;
     const decoSlots = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'decorative-slot')).length;
     const decorative = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'decorative')).length;
-    if (structural !== 11 || decoSlots !== 41 || decorative !== 3) {
+    if (structural !== 22 || decoSlots !== 45 || decorative !== 6) {
       errors.push(
-        diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 11 structural + 41 decorative-slot + 3 decorative anchors, got ${structural}/${decoSlots}/${decorative}`),
+        diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 22 structural + 45 decorative-slot + 6 decorative anchors, got ${structural}/${decoSlots}/${decorative}`),
       );
     }
   }
@@ -465,12 +514,12 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
     if (integrity.manifestSha256 !== PENDING_PLACEHOLDER) {
       errors.push(diag('WP1-INTEGRITY-PLACEHOLDER', 'INTEGRITY', 'assetIntegrity.manifestSha256', 'manifestSha256 must be the pending placeholder (detached inventory is authoritative)'));
     }
-    if (integrity.starterPayloadSha256 !== 'b3dab8e458b9fa48223f308710d42fda8031fb916183e88737b96bbda455b84b') {
+    if (integrity.starterPayloadSha256 !== '0c20fec4a05e80364d71be0859e8000c1d1b25c9f566bd8f5f2b07e9b60d5b42') {
       errors.push(diag('WP1-INTEGRITY-MISMATCH', 'INTEGRITY', 'assetIntegrity.starterPayloadSha256', 'starterPayloadSha256 does not equal the detached starter hash'));
     }
     if (Array.isArray(integrity.glbFiles)) {
-      if (integrity.glbFiles.length !== 10) {
-        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'assetIntegrity.glbFiles', `Expected 10 glb integrity entries, got ${integrity.glbFiles.length}`));
+      if (integrity.glbFiles.length !== 19) {
+        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'assetIntegrity.glbFiles', `Expected 19 glb integrity entries, got ${integrity.glbFiles.length}`));
       }
       integrity.glbFiles.forEach((entry, i) => {
         const p = `assetIntegrity.glbFiles[${i}]`;
@@ -487,14 +536,12 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
         }
       });
       if (productsWellFormed) {
-        const byId = new Map(integrity.glbFiles.filter(isRecord).map((e) => [e.productId as string, e]));
-        for (const product of products) {
-          const entry = byId.get(product.id);
-          if (!entry) {
-            errors.push(diag('WP1-CROSSREF-GLB', 'CROSSREF', 'assetIntegrity.glbFiles', `Missing glb integrity entry for ${product.id}`));
-          } else if (entry.glbPath !== product.glbPath) {
-            errors.push(diag('WP1-CROSSREF-GLB', 'CROSSREF', 'assetIntegrity.glbFiles', `glbPath mismatch for ${product.id}: product "${product.glbPath}" vs integrity "${String(entry.glbPath)}"`));
-          }
+        const expected = products.flatMap(product =>
+          Object.values(resinPaths[product.id] ?? { default: product.glbPath })
+            .map(path => [product.id,path]));
+        const actual = integrity.glbFiles.filter(isRecord).map(entry => [entry.productId,entry.glbPath]);
+        if (!deepEqual(expected.sort(),actual.sort())) {
+          errors.push(diag('WP1-CROSSREF-GLB','CROSSREF','assetIntegrity.glbFiles','Asset references differ'));
         }
       }
     } else {
@@ -562,9 +609,9 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
       errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'digitalDecorativePlacementPolicy.defaultAttachmentRotationOffset', 'defaultAttachmentRotationOffset must be [0,0,0,1]'));
     }
     if (Array.isArray(policy.decorativeProductIds)) {
-      const expectedCharms = ['charm-01-double-starburst', 'charm-02-crescent-moon-star', 'charm-03-mini-star'];
+      const expectedCharms = ['charm-01-double-starburst', 'charm-02-crescent-moon-star', 'charm-03-mini-star', ...Object.keys(resinPaths)];
       if (JSON.stringify(policy.decorativeProductIds) !== JSON.stringify(expectedCharms)) {
-        errors.push(diag('WP1-CROSSREF-POLICY', 'CROSSREF', 'digitalDecorativePlacementPolicy.decorativeProductIds', 'decorativeProductIds must be the 3 charm products in order'));
+        errors.push(diag('WP1-CROSSREF-POLICY', 'CROSSREF', 'digitalDecorativePlacementPolicy.decorativeProductIds', 'decorativeProductIds must be the 6 charm products in order'));
       }
       if (productsWellFormed) {
         const byId = new Map(products.map((p) => [p.id, p]));
@@ -586,8 +633,8 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
   const counts = manifestRaw.expectedInitialCounts;
   if (isRecord(counts)) {
     exactKeys(counts, ['structuralInstances', 'structuralAttachments', 'decorativeInstances', 'totalCatalogProducts'], [], 'expectedInitialCounts', errors, 'WP1-SCHEMA-INVALID');
-    if (counts.structuralInstances !== 4 || counts.structuralAttachments !== 3 || counts.decorativeInstances !== 0 || counts.totalCatalogProducts !== 10) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'expectedInitialCounts', 'expectedInitialCounts must be 4/3/0/10'));
+    if (counts.structuralInstances !== 4 || counts.structuralAttachments !== 3 || counts.decorativeInstances !== 0 || counts.totalCatalogProducts !== 18) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'expectedInitialCounts', 'expectedInitialCounts must be 4/3/0/18'));
     }
   } else {
     errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'expectedInitialCounts', 'expectedInitialCounts must be an object'));
@@ -622,9 +669,9 @@ function validateStarterComposition(
   }
   const expectedInstances = [
     ['instance-base', 'base', 'base-03-heart-carabiner', 'hitam'],
-    ['instance-connector-top', 'connector', 'connector-01-jump-ring', 'abu-abu'],
+    ['instance-connector-top', 'connector', 'connector-01-jump-ring-10mm', 'silver'],
     ['instance-chain', 'chain', 'chain-01-metal-extender-70mm', 'silver'],
-    ['instance-connector-bottom', 'connector', 'connector-01-jump-ring', 'abu-abu'],
+    ['instance-connector-bottom', 'connector', 'connector-01-jump-ring-6mm', 'silver'],
   ] as const;
   for (const [index, [instanceId, role, productId, colorId]] of expectedInstances.entries()) {
     const inst = starter.instances.find((i) => i.id === instanceId);
@@ -644,7 +691,7 @@ function validateStarterComposition(
     if (product.role !== role) {
       errors.push(diag('WP1-CROSSREF-STARTER', 'CROSSREF', 'starter.instances', `${instanceId} must reference a ${role} product, got ${product.id} (${product.role})`));
     }
-    if (!product.allowedColors.some((c) => c.colorId === inst.colorId)) {
+    if (!Array.isArray(product.allowedColors) || !product.allowedColors.some((c) => c?.colorId === inst.colorId)) {
       errors.push(diag('WP1-CROSSREF-COLOR', 'CROSSREF', 'starter.instances', `colorId "${inst.colorId}" is not allowed for ${product.id}`));
     }
   }

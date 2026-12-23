@@ -58,13 +58,13 @@ export function validateDetachedChecksums(raw: unknown): Diagnostic[] {
     ['schema', 'orbie-detached-checksums-wp1-v1'],
     ['decisionId', 'ASSET-STAGE-01'],
     ['catalogId', 'real-assets-v1'],
-    ['catalogVersion', '1.2.0'],
+    ['catalogVersion', '1.3.0'],
     ['starterId', 'bag-charm-real-asset-starter'],
-    ['fixtureVersion', '2.2.0'],
+    ['fixtureVersion', '2.3.0'],
     ['designSchemaVersion', 3],
     ['status', 'REVIEW_ONLY_WP1_STAGING'],
-    ['totalStagedFiles', 11],
-    ['totalGlbBytes', 2788252],
+    ['totalStagedFiles', 19],
+    ['totalGlbBytes', 3750948],
   ];
   for (const [field, expected] of expectedConstants) {
     if (raw[field] !== expected) {
@@ -77,8 +77,8 @@ export function validateDetachedChecksums(raw: unknown): Diagnostic[] {
     errors.push(diag('$.files', 'files must be an array'));
     return errors;
   }
-  if (raw.files.length !== 11) {
-    errors.push(diag('$.files', `Expected exactly 11 detached entries, got ${raw.files.length}`));
+  if (raw.files.length !== 19) {
+    errors.push(diag('$.files', `Expected exactly 19 detached entries, got ${raw.files.length}`));
   }
   const roles = { manifest: 0, 'starter-v3': 0, glb: 0 } as Record<string, number>;
   const seenPaths = new Set<string>();
@@ -103,7 +103,7 @@ export function validateDetachedChecksums(raw: unknown): Diagnostic[] {
     if ((entry.role === 'manifest' && target !== prefix + 'real-assets-v1_manifest.json') ||
         (entry.role === 'starter-v3' && target !== prefix + 'real-assets-v1_starter_v3.json') ||
         (entry.role === 'glb' && (typeof target !== 'string' ||
-          !/^public\/assets\/glb\/(Base_0[123]|Connector_01|Charm_0[123]|Chain_0[12]_Link)\.glb$/.test(target)))) {
+          !/^public\/assets\/glb\/(Base_0[123]|Base_04_LobsterClasp|Connector_01_(10|6)mm|Connector_02_Figure8|Connector_03_SplitRing|Charm_0[123]|Charm_04_Lichera_(K_MysticVeil|K_VioletAllure|O_DreamyCloud|F_DarkGalaxy)|Chain_0[12]_Link)\.glb$/.test(target)))) {
       errors.push(diag(p, 'Unexpected inventory path for role'));
     }
     if (typeof entry.repoTargetPath === 'string') {
@@ -119,8 +119,8 @@ export function validateDetachedChecksums(raw: unknown): Diagnostic[] {
       errors.push(diag(`${p}.role`, `Unknown role ${JSON.stringify(entry.role)}`));
     }
   });
-  if (roles.manifest !== 1 || roles['starter-v3'] !== 1 || roles.glb !== 9) {
-    errors.push(diag('$.files', `Expected 1 manifest + 1 starter-v3 + 9 glb entries, got ${roles.manifest}/${roles['starter-v3']}/${roles.glb}`));
+  if (roles.manifest !== 1 || roles['starter-v3'] !== 1 || roles.glb !== 17) {
+    errors.push(diag('$.files', `Expected 1 manifest + 1 starter-v3 + 17 glb entries, got ${roles.manifest}/${roles['starter-v3']}/${roles.glb}`));
   }
   if (typeof raw.totalStagedFiles === 'number' && glbBytes !== raw.totalGlbBytes) {
     errors.push(diag('$.totalGlbBytes', `GLB byte entries sum to ${glbBytes}, totalGlbBytes=${String(raw.totalGlbBytes)}`));
