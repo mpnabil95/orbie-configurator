@@ -14,7 +14,7 @@ export default function SiteLayout({ componentCount }: { readonly componentCount
         {locale === 'en' ? 'Skip to main content' : 'Lewati ke konten utama'}
       </a>
       <Navbar />
-      <main id="main" className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1">
         <Outlet />
       </main>
       <Footer componentCount={componentCount} />

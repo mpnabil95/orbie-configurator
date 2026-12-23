@@ -12,12 +12,16 @@ export function createDesignHistory(present: SemanticDesignState): DesignHistory
   return { past: [], present, future: [] };
 }
 
+export function equalDesign(left: SemanticDesignState, right: SemanticDesignState): boolean {
+  return left === right || JSON.stringify(cloneDesignState(left)) === JSON.stringify(cloneDesignState(right));
+}
+
 export function commitDesign(history: DesignHistory, result: CommandResult): DesignHistory {
   if (!result.ok) return history;
   const { past, present } = history;
   const next = result.nextState;
   // Compare the v3 fields in a fixed order, independent of input object key order.
-  if (next === present || JSON.stringify(cloneDesignState(present)) === JSON.stringify(cloneDesignState(next))) {
+  if (equalDesign(present, next)) {
     return history;
   }
   return { past: [...past.slice(-49), present], present: next, future: [] };

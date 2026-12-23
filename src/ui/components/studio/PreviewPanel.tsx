@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState, type RefObject } from 'react';
 import type { StudioDerivedView, StudioPort, StudioState } from '../../../application/studioController';
 import type { CatalogProjection } from '../../../domain/controlledData';
 import { previewBackgrounds, SceneAdapter, type SceneAdapterHandle } from '../../../scene/SceneAdapter';
@@ -8,7 +8,8 @@ import { workspaceCopy } from '../../i18n/workspace';
 
 const control = 'rounded-pill border border-chrome-silver bg-paper-white px-3 py-1.5 text-sm aria-pressed:border-electric-blue aria-pressed:bg-soft-pink';
 
-export default function PreviewPanel({ catalog, state, derived, onSelectInstance, onSelectPort }: {
+export default function PreviewPanel({ scene, catalog, state, derived, onSelectInstance, onSelectPort }: {
+  readonly scene: RefObject<SceneAdapterHandle | null>;
   readonly catalog: CatalogProjection;
   readonly state: StudioState;
   readonly derived: StudioDerivedView;
@@ -17,7 +18,6 @@ export default function PreviewPanel({ catalog, state, derived, onSelectInstance
 }) {
   const { locale, copy } = useLocale();
   const labels = workspaceCopy[locale];
-  const scene = useRef<SceneAdapterHandle>(null);
   const [mode, setMode] = useState<'orbit' | 'pan'>('orbit');
   const [background, setBackground] = useState<keyof typeof previewBackgrounds>('Dark');
   const [allDots, setAllDots] = useState(false);

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BootstrapView } from '../app/App';
 import type { ValidatedReferenceContext } from '../domain/controlledData';
 import { wp5Context as context } from '../test/wp5Reference';
@@ -175,11 +175,11 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(manifestoHtml).toContain('/image/icon-card.webp');
     expect(manifestoHtml).toContain('data-manifesto-logo="true"');
     expect(manifestoText).toContain(
-      'Demo referensi digital • 5 slot lokal direncanakan untuk WP-6',
+      'Demo referensi digital • 5 slot lokal di browser dan origin yang sama',
     );
     expect(manifestoHtml).toContain('data-mvp-d06="true"');
 
-    expect(manifestoText).toContain('Slot Lokal · Menunggu WP-6');
+    expect(manifestoText).toContain('Simpan di Slot Lokal');
     expect(manifestoText).not.toContain('real-assets-v1');
     expect(manifestoText).not.toContain('daun aman');
     expect(manifestoText).not.toContain('token yang diizinkan');
@@ -232,48 +232,47 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(html).toContain('Charm (6)');
     expect(html).toContain('data-product-card="connector-03-split-ring"');
     for (const instance of context.starter.instances) expect(html).toContain(`value="${instance.id}"`);
-    expect(html).toContain('data-wp6-persistence-status="pending"');
-    expect(html).toContain('data-zero-write-save=""');
-    expect(html).toContain('WP-6 belum aktif — belum ada penyimpanan');
+    expect(html).toContain('data-persistence-status="unsaved"');
+    expect(html).toContain('Simpan Perubahan');
+    expect(html).toContain('Simpan sebagai Desain Baru');
+    expect(html).toContain('Kembali ke Desain Starter');
     expect(html).not.toContain('data-saved-design=');
   });
 
-  it('keeps bilingual WP-6 pending copy and starter bundle references', () => {
+  it('keeps bilingual WP-6 persistence copy and starter bundle references', () => {
     for (const locale of ['id', 'en'] as const) {
       const copy = getCopy(locale);
-      expect(copy.studio.toolbar.wp6Status).toContain('WP-6');
+      expect(copy.persistence.saveFirst).toBeTruthy();
+      expect(Object.keys(copy.persistence.notices)).toEqual(Object.keys(getCopy('id').persistence.notices));
       expect(copy.home.pricing.connectorDescription).toContain('10 mm');
       expect(copy.home.pricing.connectorDescription).toContain('6 mm');
     }
   });
 
-  it('renders /desain-tersimpan as an honest WP-6 placeholder with a CTA to /studio and no storage UI', () => {
-    const html = renderRoute('/desain-tersimpan');
-    expect(html).toContain('data-wp6-placeholder=""');
-    expect(html).toContain('WP-6');
-    expect(html).toContain('Penyimpanan 5 slot lokal siap diaktifkan pada WP-6.');
-    expect(html).toContain('IndexedDB • 5 Slot Tetap • CR-SAVE-01/02');
-    expect(html).toContain('Belum ada desain yang dibaca atau ditulis di halaman ini.');
-
-    const pageHtml = html.slice(html.indexOf('data-wp6-placeholder'), html.indexOf('</main>'));
-    expect(pageHtml).toContain('href="/studio"');
-    expect(pageHtml).toContain('href="/katalog"');
-    expect(pageHtml).toContain('aria-valuenow="0"');
-    expect(pageHtml).toContain('aria-valuemax="5"');
-
-    expect(pageHtml.match(/data-empty-slot="/g) ?? []).toHaveLength(5);
-    for (const label of ['SLOT 01', 'SLOT 02', 'SLOT 03', 'SLOT 04', 'SLOT 05']) {
-      expect(pageHtml).toContain(`>${label}</h3>`);
+  it('renders five fixed loading slots and performs zero IndexedDB I/O during SSR', () => {
+    const open = vi.fn(() => { throw new Error('SSR attempted IndexedDB I/O'); });
+    vi.stubGlobal('indexedDB', { open });
+    try {
+      const html = renderRoute('/desain-tersimpan');
+      expect(open).not.toHaveBeenCalled();
+      const pageHtml = html.slice(html.indexOf('data-saved-slots'), html.indexOf('</main>'));
+      expect(pageHtml).toContain('IndexedDB • 5 Slot Tetap • CR-SAVE-01/02');
+      expect(pageHtml).toContain('href="/studio"');
+      expect(pageHtml).toContain('href="/katalog"');
+      expect(pageHtml).toContain('aria-valuemax="5"');
+      expect(pageHtml).not.toContain('aria-valuenow');
+      expect(pageHtml.match(/data-slot-status="loading"/g)).toHaveLength(5);
+      for (const label of ['SLOT 01', 'SLOT 02', 'SLOT 03', 'SLOT 04', 'SLOT 05']) {
+        expect(pageHtml).toContain(label);
+      }
+      const buttons = pageHtml.match(/<button[^>]*>/g) ?? [];
+      expect(buttons).toHaveLength(10);
+      for (const button of buttons) expect(button).toContain('disabled=""');
+      expect(html).not.toContain('type="file"');
+      expect(html).not.toContain('data-saved-design=');
+    } finally {
+      vi.unstubAllGlobals();
     }
-    const buttons = pageHtml.match(/<button[^>]*>/g) ?? [];
-    expect(buttons).toHaveLength(10);
-    for (const button of buttons) {
-      expect(button).toContain('disabled=""');
-      expect(button).toContain('aria-disabled="true"');
-    }
-
-    expect(html).not.toContain('type="file"');
-    expect(html).not.toContain('data-saved-design=');
   });
 
   it('keeps Saved Designs copy in ID/EN parity and its sources free of storage access and glass effects', () => {

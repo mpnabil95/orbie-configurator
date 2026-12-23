@@ -8,7 +8,7 @@ import { evaluateDemonstratorScope, evaluateFixtureCompatibility, type Demonstra
 import { evaluateChainOccupancy, listAvailableAnchors, type AvailableAnchor } from '../domain/occupancy';
 import { attachComponent, removeComponent, setInstanceColor, swapBase, swapChain } from '../domain/semanticCommands';
 import { canBeBase, LARGE_RING, requiresBridge, SMALL_RING } from '../domain/semanticGraph';
-import type { CommandResult, SemanticReasonCode } from '../domain/semanticState';
+import type { CommandResult, SemanticDesignState, SemanticReasonCode } from '../domain/semanticState';
 import { calculateSimulatedPricing } from '../domain/simulatedPricing';
 
 export type StudioRoleTab = ProductRole;
@@ -20,7 +20,6 @@ export type StudioNotice =
   | { readonly category: 'command-failure'; readonly reasonCode: SemanticReasonCode; readonly message: string }
   | { readonly category: 'fixture-compatibility'; readonly evaluation: FixtureCompatibilityEvaluation }
   | { readonly category: 'demonstrator-scope'; readonly evaluation: DemonstratorScopeEvaluation }
-  | { readonly category: 'wp6-persistence-pending' }
   | { readonly category: 'bridge-reset' };
 
 export interface StudioState {
@@ -44,11 +43,11 @@ export type StudioAction =
   | { readonly type: 'SWAP_BASE' | 'SWAP_CHAIN' | 'REMOVE_LEAF' | 'UNDO' | 'REDO' }
   | { readonly type: 'SET_INSTANCE_COLOR'; readonly colorId: string }
   | { readonly type: 'SHOW_UNSUPPORTED_SCOPE'; readonly capability: DemonstratorCapability }
-  | { readonly type: 'CHECK_SELECTED_COMPATIBILITY' | 'SHOW_WP6_PENDING_NOTICE' | 'DISMISS_NOTICE' };
+  | { readonly type: 'CHECK_SELECTED_COMPATIBILITY' | 'DISMISS_NOTICE' };
 
-export function createStudioState(context: ValidatedReferenceContext): StudioState {
+export function createStudioState(context: ValidatedReferenceContext, design: SemanticDesignState = context.starter): StudioState {
   return {
-    history: createDesignHistory(context.starter),
+    history: createDesignHistory(design),
     selectedInstanceId: context.catalog.decorativePlacementPolicy.targetInstanceId,
     port: null,
     activeTab: 'base',
@@ -207,8 +206,6 @@ export function reduceStudioState(state: StudioState, catalog: CatalogProjection
       return { ...state, notice: { category: 'demonstrator-scope', evaluation: evaluateDemonstratorScope(action.capability) } };
     case 'CHECK_SELECTED_COMPATIBILITY':
       return { ...state, notice: { category: 'fixture-compatibility', evaluation: fixtureCompatibility(state, catalog) } };
-    case 'SHOW_WP6_PENDING_NOTICE':
-      return { ...state, notice: { category: 'wp6-persistence-pending' } };
     case 'DISMISS_NOTICE':
       return { ...state, notice: null };
   }

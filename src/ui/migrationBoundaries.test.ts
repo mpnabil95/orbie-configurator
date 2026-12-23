@@ -69,7 +69,10 @@ describe('Front-end intake migration boundaries', () => {
 
     for (const [path, content] of productionFiles) {
       if (path === 'src/ui/i18n/LocaleProvider.tsx') continue;
-      expect(content, `${path} must not access browser storage`).not.toMatch(/\b(?:localStorage|sessionStorage|indexedDB)\s*[.[]/);
+      expect(content, `${path} must not access Web Storage`).not.toMatch(/\b(?:localStorage|sessionStorage)\b/);
+      if (path !== 'src/persistence/indexedDbDesignRepository.ts') {
+        expect(content, `${path} must not access IndexedDB`).not.toMatch(/\bindexedDB\b/);
+      }
       expect(content, `${path} must not declare storage keys`).not.toMatch(
         /['"]orbie\.[A-Za-z0-9._-]+['"]/,
       );
@@ -153,12 +156,10 @@ describe('Front-end intake migration boundaries', () => {
     expect(uiAndApplicationFiles.some(([path]) => path.startsWith('src/application/'))).toBe(true);
   });
 
-  it('removes physical-fit, checkout, and active-persistence claims from migrated UI copy', () => {
+  it('removes physical-fit and checkout claims from migrated UI copy', () => {
     const forbiddenClaims = [
       'jamin ukuran fisik',
       'checkout aktif',
-      'sudah tersimpan secara lokal',
-      'active local save',
       'add to cart',
       'beli sekarang',
       'buy now',

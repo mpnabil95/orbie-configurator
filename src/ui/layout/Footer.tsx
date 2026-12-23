@@ -57,7 +57,7 @@ const FOOTER_CONTENT: Record<Locale, FooterContent> = {
     features: [
       '{count} komponen katalog referensi tervalidasi',
       'Estimasi harga simulasi dalam Rupiah (IDR)',
-      'Penyimpanan lokal menunggu WP-6',
+      'Lima slot desain lokal',
       'Tanpa akun, tanpa login, tanpa checkout',
     ],
     notice:
@@ -65,7 +65,7 @@ const FOOTER_CONTENT: Record<Locale, FooterContent> = {
     marquee: [
       'RANCANG DI 3D, WUJUDKAN GAYAMU',
       '{count} KOMPONEN REFERENSI',
-      'SLOT LOKAL MENUNGGU WP-6',
+      'LIMA SLOT LOKAL',
       'TANPA LOGIN & CHECKOUT',
       'HARGA SIMULASI IDR',
     ],
@@ -97,7 +97,7 @@ const FOOTER_CONTENT: Record<Locale, FooterContent> = {
     features: [
       '{count} validated reference catalog components',
       'Simulated price estimate in Rupiah (IDR)',
-      'Local saving pending WP-6',
+      'Five local design slots',
       'No account, no login, no checkout',
     ],
     notice:
@@ -105,7 +105,7 @@ const FOOTER_CONTENT: Record<Locale, FooterContent> = {
     marquee: [
       'DESIGN IN 3D, WEAR YOUR STYLE',
       '{count} REFERENCE COMPONENTS',
-      'LOCAL SLOTS PENDING WP-6',
+      'FIVE LOCAL SLOTS',
       'NO LOGIN & CHECKOUT',
       'SIMULATED IDR PRICE',
     ],

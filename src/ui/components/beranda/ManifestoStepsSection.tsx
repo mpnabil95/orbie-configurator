@@ -539,7 +539,7 @@ export default function ManifestoStepsSection({
 
                 <div className="manifesto-step-footer mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <CapsuleButton
-                    to={ROUTE_PATHS.studio}
+                    to={activeStep.num === '03' ? ROUTE_PATHS.saved : ROUTE_PATHS.studio}
                     variant="primary-save"
                     size="sm"
                     className="manifesto-cta"

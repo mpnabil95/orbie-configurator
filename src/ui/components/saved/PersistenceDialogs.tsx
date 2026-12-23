@@ -1,0 +1,105 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { slotTarget, type SaveOptions } from '../../../application/studioPersistenceController';
+import { validName, type SlotTarget } from '../../../persistence/designRepository';
+import { replaceTemplate } from '../../format/display';
+import { useLocale } from '../../i18n/localeContext';
+import type { StudioControllerHandle } from '../../studio/useStudioController';
+
+const button = 'rounded-pill border border-chrome-silver px-4 py-2 text-sm disabled:opacity-50';
+
+export default function PersistenceDialogs({ studio, options, onComplete }: {
+  readonly studio: StudioControllerHandle;
+  readonly options: SaveOptions;
+  readonly onComplete: (result: Promise<boolean>) => Promise<void>;
+}) {
+  const { session, controller } = studio;
+  const { copy: { persistence: copy } } = useLocale();
+  const { dialog, busy } = session;
+  const modal = useRef<HTMLDialogElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const trigger = useRef<HTMLElement | null>(null);
+  const [selection, setSelection] = useState<SlotTarget | null>(null);
+
+  useLayoutEffect(() => {
+    const rememberTrigger = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+      const button = event.target.closest<HTMLElement>('[data-persistence-trigger]');
+      if (button) trigger.current = button;
+    };
+    document.addEventListener('click', rememberTrigger, true);
+    return () => document.removeEventListener('click', rememberTrigger, true);
+  }, []);
+
+  useLayoutEffect(() => {
+    const node = modal.current;
+    if (dialog && node && !node.open) {
+      returnFocus.current ??= trigger.current ??
+        (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+      node.showModal();
+      cancel.current?.focus();
+    } else if (!dialog && node?.open) {
+      node.close();
+    }
+    if (!dialog && !busy) {
+      const previous = returnFocus.current;
+      returnFocus.current = null;
+      trigger.current = null;
+      if (previous?.isConnected && !previous.matches(':disabled')) previous.focus();
+      else if (previous) document.getElementById('main')?.focus();
+    }
+  }, [dialog, busy]);
+
+  const reserved = dialog?.kind === 'overwrite' && dialog.destination?.kind === 'open'
+    ? dialog.destination.target.slotId : null;
+  const choices = (session.slots ?? []).flatMap(slot => {
+    if (slot.kind === 'empty' || slot.slotId === reserved) return [];
+    return [{ target: slotTarget(slot), name: slot.kind === 'occupied' ? slot.metadata.displayName : copy[slot.kind] }];
+  });
+  const current = choices.find(({ target }) =>
+    target.slotId === selection?.slotId && target.expectedRevision === selection.expectedRevision);
+  const title = dialog?.kind === 'guard'
+    ? dialog.destination.kind === 'open' ? copy.guardOpen : copy.guardReset
+    : dialog?.kind === 'delete' ? copy.deleteTitle : copy.overwriteTitle;
+
+  function dismiss() {
+    setSelection(null);
+    controller.cancel();
+  }
+
+  return (
+    <dialog ref={modal} aria-labelledby="persistence-dialog-title"
+      className="m-auto w-[min(92vw,32rem)] rounded-panel border border-chrome-silver bg-paper-white p-6 text-deep-ink backdrop:bg-black/50"
+      onCancel={event => { event.preventDefault(); dismiss(); }}>
+      {dialog && <>
+        <h2 id="persistence-dialog-title" className="mb-4 font-display text-lg font-semibold">{title}</h2>
+        {dialog.kind === 'overwrite' && <fieldset className="mb-4 grid gap-2">
+          <legend className="mb-2">{copy.overwriteBody}</legend>
+          {choices.map(({ target, name }) => <label key={target.slotId} className="flex items-center gap-2">
+            <input type="radio" name="overwrite-slot" checked={current?.target.slotId === target.slotId}
+              onChange={() => setSelection(target)} />
+            {replaceTemplate(copy.slotChoice, { slot: target.slotId, name })}
+          </label>)}
+        </fieldset>}
+        {dialog.kind === 'delete' && <p className="mb-4">{replaceTemplate(copy.deleteBody, { slot: dialog.target.slotId })}</p>}
+        {dialog.kind === 'guard' && !validName(session.displayName) && <p role="alert">{copy.nameError}</p>}
+        <div className="flex flex-wrap gap-2">
+          <button ref={cancel} type="button" className={button} onClick={dismiss}>{copy.cancel}</button>
+          {dialog.kind === 'guard' && <>
+            <button type="button" className={button} onClick={() => void onComplete(controller.guard('discard', options))}>{copy.discard}</button>
+            <button type="button" className={button} disabled={!validName(session.displayName)}
+              onClick={() => void onComplete(controller.guard('save', options))}>{copy.saveFirst}</button>
+          </>}
+          {dialog.kind === 'delete' && <button type="button" className={button}
+            onClick={() => void controller.confirmDelete()}>{copy.confirmDelete}</button>}
+          {dialog.kind === 'overwrite' && <button type="button" className={button} disabled={!current}
+            onClick={() => {
+              if (!current) return;
+              setSelection(null);
+              void onComplete(controller.overwrite(current.target, options));
+            }}>{copy.confirmOverwrite}</button>}
+        </div>
+      </>}
+    </dialog>
+  );
+}

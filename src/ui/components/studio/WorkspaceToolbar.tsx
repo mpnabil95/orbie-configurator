@@ -1,3 +1,5 @@
+import { validName } from '../../../persistence/designRepository';
+import type { StudioControllerHandle } from '../../studio/useStudioController';
 import type { ControlledIdentities } from '../../../domain/controlledData';
 import type { SiteCopy } from '../../i18n/id';
 import { replaceTemplate } from '../../format/display';
@@ -5,15 +7,14 @@ import { useLocale } from '../../i18n/localeContext';
 import { workspaceCopy } from '../../i18n/workspace';
 import { OrbieLogomark } from '../../layout/OrbieLogo';
 
-/**
- * Toolbar ruang kerja: judul konfigurator, tag katalog tervalidasi,
- * status jujur WP-6 pending, dan aksi Buka (navigasi) / Simpan (tanpa tulis).
- */
 export default function WorkspaceToolbar({
   copy,
   identities,
   onOpen,
   onSave,
+  session,
+  onName,
+  onReset,
   onUndo,
   onRedo,
   canUndo,
@@ -22,13 +23,18 @@ export default function WorkspaceToolbar({
   readonly copy: SiteCopy['studio']['toolbar'];
   readonly identities: ControlledIdentities;
   readonly onOpen: () => void;
-  readonly onSave: () => void;
+  readonly onSave: (mode: 'update' | 'new') => void;
+  readonly session: StudioControllerHandle['session'];
+  readonly onName: (name: string) => void;
+  readonly onReset: () => void;
   readonly onUndo: () => void;
   readonly onRedo: () => void;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
 }) {
-  const { locale } = useLocale();
+  const { locale, copy: { persistence } } = useLocale();
+  const nameValid = validName(session.displayName);
+  const locked = session.busy || !!session.dialog;
   const labels = workspaceCopy[locale];
   const catalogTag = replaceTemplate(copy.catalogTag, {
     catalogId: identities.catalogId,
@@ -57,11 +63,14 @@ export default function WorkspaceToolbar({
 
         <div className="flex flex-wrap items-center gap-2">
           <span
-            data-wp6-persistence-status="pending"
+            data-persistence-status={session.isDirty ? 'dirty' : session.linkedSlotId ? 'linked' : 'unsaved'}
             className="inline-flex items-center gap-2 rounded-pill border border-chrome-silver bg-paper-white px-3 py-2 text-xs font-medium text-deep-ink"
           >
             <span className="h-2 w-2 rounded-full bg-chrome-silver" aria-hidden="true" />
-            {copy.wp6Status}
+            {session.linkedSlotId
+              ? replaceTemplate(persistence.linked, { slot: session.linkedSlotId })
+              : persistence.unsaved}
+            {session.isDirty && ' · ' + persistence.dirty}
           </span>
 
           <button
@@ -72,17 +81,27 @@ export default function WorkspaceToolbar({
             {copy.openDesign}
           </button>
 
-          <button
-            type="button"
-            data-zero-write-save=""
-            onClick={onSave}
-            className="orbie-btn orbie-btn--blue px-4 py-2 text-sm"
-          >
-            {copy.saveDesign}
+          <label className="grid gap-1 text-xs">
+            {persistence.name}
+            <input className="rounded-card border border-chrome-silver px-2 py-1" value={session.displayName}
+              onChange={event => onName(event.target.value)} readOnly={locked}
+              aria-invalid={!nameValid} aria-describedby={!nameValid ? 'design-name-error' : undefined} />
+            {!nameValid && <span id="design-name-error" role="alert">{persistence.nameError}</span>}
+          </label>
+          <button type="button" disabled={locked || !nameValid || !session.linkedSlotId || !session.isDirty}
+            onClick={() => onSave('update')} className="orbie-btn orbie-btn--blue px-4 py-2 text-sm disabled:opacity-50">
+            {persistence.saveChanges}
           </button>
-
-          <button type="button" disabled={!canUndo} onClick={onUndo} className="rounded-pill border border-chrome-silver px-4 py-2 text-sm disabled:opacity-50">{labels.undo}</button>
-          <button type="button" disabled={!canRedo} onClick={onRedo} className="rounded-pill border border-chrome-silver px-4 py-2 text-sm disabled:opacity-50">{labels.redo}</button>
+          <button type="button" disabled={locked || !nameValid} data-persistence-trigger onClick={() => onSave('new')}
+            className="rounded-pill border border-chrome-silver px-4 py-2 text-sm disabled:opacity-50">
+            {persistence.saveNew}
+          </button>
+          <button type="button" disabled={locked} data-persistence-trigger onClick={onReset}
+            className="rounded-pill border border-chrome-silver px-4 py-2 text-sm disabled:opacity-50">
+            {persistence.resetStarter}
+          </button>
+          <button type="button" disabled={locked || !canUndo} onClick={onUndo} className="rounded-pill border border-chrome-silver px-4 py-2 text-sm disabled:opacity-50">{labels.undo}</button>
+          <button type="button" disabled={locked || !canRedo} onClick={onRedo} className="rounded-pill border border-chrome-silver px-4 py-2 text-sm disabled:opacity-50">{labels.redo}</button>
         </div>
       </div>
     </header>

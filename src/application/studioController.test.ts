@@ -171,8 +171,8 @@ describe('Studio controller with the Option B fixture', () => {
     expect(fixture.notice).toMatchObject({ category: 'fixture-compatibility', evaluation: { outcome: 'SUPPORTED_BY_THIS_REFERENCE_FIXTURE' } });
     const scope = run(fixture, { type: 'SHOW_UNSUPPORTED_SCOPE', capability: 'freeform-editing' });
     expect(scope.notice).toMatchObject({ category: 'demonstrator-scope', evaluation: { outcome: 'NOT_SUPPORTED_BY_THIS_DEMONSTRATOR' } });
-    const pending = run(scope, { type: 'SHOW_WP6_PENDING_NOTICE' });
-    expect(pending.notice?.category).toBe('wp6-persistence-pending');
-    expect(pending.history).toBe(state.history);
+    const dismissed = run(scope, { type: 'DISMISS_NOTICE' });
+    expect(dismissed.notice).toBeNull();
+    expect(dismissed.history).toBe(state.history);
   });
 });

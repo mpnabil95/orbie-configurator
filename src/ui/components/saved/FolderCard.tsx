@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import { PreviewSparkleIcon } from './icons';
 
 export interface FolderCardProps {
   /** Lebar bagian datar tab (nilai CSS), sebelum bahu melengkung turun. */
@@ -48,6 +49,23 @@ export default function FolderCard({
         />
       </svg>
       <div className="folder-card__content">{children}</div>
+    </div>
+  );
+}
+
+export function SlotPreview({ thumbnail, label, alt }: {
+  readonly thumbnail: string | null;
+  readonly label: string;
+  readonly alt: string;
+}) {
+  const [failed, setFailed] = useState<string | null>(null);
+  return (
+    <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-dashed border-chrome-silver bg-frost-white p-2">
+      {thumbnail && thumbnail !== failed
+        ? <img src={thumbnail} alt={alt} className="max-h-full max-w-full object-contain" onError={() => setFailed(thumbnail)} />
+        : <div className="grid place-items-center gap-2 text-center text-xs">
+          <PreviewSparkleIcon className="h-8 w-8" />{label}
+        </div>}
     </div>
   );
 }

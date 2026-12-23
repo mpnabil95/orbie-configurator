@@ -1,11 +1,14 @@
+import { slotTarget } from '../../application/studioPersistenceController';
+import { SLOT_IDS, type SlotTarget } from '../../persistence/designRepository';
+import { formatSimulatedIdr } from '../format/display';
+import type { StudioControllerHandle } from '../studio/useStudioController';
 import { Link } from 'react-router-dom';
-import FolderCard from '../components/saved/FolderCard';
+import FolderCard, { SlotPreview } from '../components/saved/FolderCard';
 import MoonOrbitEmblem from '../components/saved/MoonOrbitEmblem';
 import {
   ChromeStar,
   LockIcon,
   OpenIcon,
-  PreviewSparkleIcon,
   ShieldIcon,
   SlotFlowIcon,
   TrashIcon,
@@ -14,21 +17,21 @@ import { Sparkle } from '../components/shared/primitives';
 import { ROUTE_PATHS } from '../config/routes';
 import { useLocale } from '../i18n/localeContext';
 
-/** 5 slot tetap CR-SAVE-01/02. Tidak dibaca dari storage; semuanya kosong sampai WP-6. */
-const FIXED_SLOTS = [1, 2, 3, 4, 5] as const;
-
 const CTA_BASE =
   'inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-[13.5px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5263FF] focus-visible:ring-offset-2';
 
 const SLOT_ACTION =
-  'inline-flex cursor-not-allowed select-none items-center justify-center gap-1 rounded-[8px] border border-[#E2E6F3] bg-[#FAFBFD] px-2 py-1.5 text-[11.5px] font-medium text-[#A2A7BE] opacity-80';
+  'inline-flex items-center justify-center gap-1 rounded-lg border border-chrome-silver px-2 py-1.5 text-xs font-medium disabled:opacity-50';
 
-/**
- * /desain-tersimpan — tampilan jujur Pra-WP-6: tidak ada akses storage,
- * tidak ada data contoh, dan semua aksi slot nonaktif.
- */
-export default function DesainTersimpan() {
-  const { copy } = useLocale();
+export default function DesainTersimpan({ studio, onOpen }: {
+  readonly studio: StudioControllerHandle;
+  readonly onOpen: (target: SlotTarget) => void;
+}) {
+  const { copy, locale } = useLocale();
+  const labels = copy.persistence;
+  const { session, controller } = studio;
+  const count = session.slots?.filter(slot => slot.kind !== 'empty').length;
+  const locked = session.busy || !!session.dialog || session.loadError;
   const page = copy.savedPage;
 
   const infoItems = [
@@ -53,7 +56,7 @@ export default function DesainTersimpan() {
   ];
 
   return (
-    <div data-wp6-placeholder="" className="saved-page relative overflow-hidden text-[#25243A]">
+    <div data-saved-slots="" className="saved-page relative overflow-hidden text-[#25243A]">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -left-40 top-36 h-[420px] w-[420px] rounded-full"
@@ -92,7 +95,7 @@ export default function DesainTersimpan() {
             <div className="flex items-center justify-between gap-3">
               <p className="whitespace-nowrap">
                 <span className="font-display text-[18px] font-bold tabular-nums text-[#25243A]">
-                  0 / 5
+                  {count ?? '—'} / 5
                 </span>{' '}
                 <span className="ml-1 text-[13px] font-medium text-[#6B6B84]">
                   {page.capacityLabel}
@@ -105,15 +108,15 @@ export default function DesainTersimpan() {
             <div
               role="progressbar"
               aria-label={page.capacityAria}
-              aria-valuenow={0}
+              aria-valuenow={count}
               aria-valuemin={0}
               aria-valuemax={5}
               className="mt-3 grid grid-cols-5 gap-1.5"
             >
-              {FIXED_SLOTS.map((slot) => (
+              {SLOT_IDS.map((slot) => (
                 <span
                   key={slot}
-                  className="h-[7px] rounded-full border border-[#C6CEE2] bg-[#F4F6FC]"
+                  className={`h-[7px] rounded-full border border-[#C6CEE2] ${session.slots?.find(row => row.slotId === slot)?.kind !== 'empty' && session.slots ? 'bg-electric-blue' : 'bg-[#F4F6FC]'}`}
                 />
               ))}
             </div>
@@ -164,48 +167,43 @@ export default function DesainTersimpan() {
           <ChromeStar className="-bottom-1 left-5 h-3.5 w-3.5" />
         </section>
 
-        <ul
-          aria-label={page.slotsAria}
-          className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5"
-        >
-          {FIXED_SLOTS.map((slot) => {
-            const label = `${page.slotLabel} 0${slot}`;
+        {session.notice && <p role={session.notice === 'saved' || session.notice === 'deleted' ? 'status' : 'alert'} className="mb-4">
+          {labels.notices[session.notice]}
+        </p>}
+        {session.loadError && <button type="button" disabled={session.busy} className={CTA_BASE}
+          onClick={() => void controller.refresh()}>{labels.retry}</button>}
+        <ul aria-label={page.slotsAria} className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+          {SLOT_IDS.map(slotId => {
+            const slot = session.slots?.find(row => row.slotId === slotId);
+            const status = slot?.kind ?? (session.loadError ? 'unknown' : 'loading');
+            const label = `${page.slotLabel} 0${slotId}`;
+            const metadata = slot?.kind === 'occupied' ? slot.metadata : null;
+            const target = slot && slot.kind !== 'empty' ? slotTarget(slot) : null;
             return (
-              <li key={slot} data-empty-slot={slot}>
+              <li key={slotId} data-slot-id={slotId} data-slot-status={status}>
                 <FolderCard variant="slot" tabWidth="38%" className="h-full">
                   <div className="flex flex-1 flex-col p-3.5 pt-2.5">
-                    <h3 className="mb-2.5 text-[11px] font-bold uppercase leading-4 tracking-[0.06em] text-[#25243A]">
+                    <h3 className="mb-2.5 text-xs font-bold">
                       {label}
                     </h3>
-                    <div className="flex aspect-[1/0.95] w-full flex-col items-center justify-center rounded-[12px] border border-dashed border-[#D3D8EA] bg-[#F7F8FD] p-3 text-center">
-                      <PreviewSparkleIcon className="h-8 w-8 text-[#9BA2BC]" />
-                      <p className="mt-2.5 text-[11px] font-medium leading-tight text-[#7C809B]">
-                        {page.slotPreview}
-                      </p>
-                    </div>
-                    <p className="my-3 text-center text-[12px] font-medium text-[#7B7F99]">
-                      {page.slotStatus}
-                    </p>
+                    <SlotPreview thumbnail={metadata?.thumbnail ?? null} label={page.slotPreview} alt={labels.previewAlt} />
+                    <p className="my-2 text-sm font-medium break-all">{metadata?.displayName ?? labels[status]}</p>
+                    {metadata && slot?.kind === 'occupied' && <>
+                      <time className="text-xs" dateTime={metadata.lastSavedAt}>{new Intl.DateTimeFormat(
+                        locale === 'id' ? 'id-ID' : 'en', { dateStyle: 'medium', timeStyle: 'short' },
+                      ).format(new Date(metadata.lastSavedAt))}</time>
+                      <p className="mb-2 text-xs">{labels.simulatedPrice} · {formatSimulatedIdr(slot.price)}</p>
+                    </>}
                     <div className="mt-auto grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        disabled
-                        aria-disabled="true"
-                        aria-label={`${page.slotOpen} ${label}`}
-                        className={SLOT_ACTION}
-                      >
-                        <OpenIcon className="h-3 w-3" />
-                        {page.slotOpen}
+                      <button type="button" disabled={locked || slot?.kind !== 'occupied'}
+                        data-persistence-trigger aria-label={`${page.slotOpen} ${label}`} className={SLOT_ACTION}
+                        onClick={() => { if (target) onOpen(target); }}>
+                        <OpenIcon className="h-3 w-3" />{page.slotOpen}
                       </button>
-                      <button
-                        type="button"
-                        disabled
-                        aria-disabled="true"
-                        aria-label={`${page.slotDelete} ${label}`}
-                        className={SLOT_ACTION}
-                      >
-                        <TrashIcon className="h-3 w-3" />
-                        {page.slotDelete}
+                      <button type="button" disabled={locked || !target}
+                        data-persistence-trigger aria-label={`${page.slotDelete} ${label}`} className={SLOT_ACTION}
+                        onClick={() => { if (target) controller.askDelete(target); }}>
+                        <TrashIcon className="h-3 w-3" />{page.slotDelete}
                       </button>
                     </div>
                   </div>

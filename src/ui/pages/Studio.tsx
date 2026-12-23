@@ -1,4 +1,6 @@
-import { useEffect } from 'react';
+import type { SceneAdapterHandle } from '../../scene/SceneAdapter';
+import type { SaveOptions } from '../../application/studioPersistenceController';
+import { useEffect, type RefObject } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { historyShortcut, redoDesign } from '../../app/designHistory';
 import type { BridgeSize } from '../../application/studioController';
@@ -19,19 +21,22 @@ import type { StudioControllerHandle } from '../studio/useStudioController';
 
 const compactButton = 'rounded-pill border border-chrome-silver bg-paper-white px-3 py-2 text-xs font-semibold disabled:opacity-50';
 
-export default function Studio({ context, studio }: {
+export default function Studio({ context, studio, scene, options }: {
   readonly context: ValidatedReferenceContext;
   readonly studio: StudioControllerHandle;
+  readonly scene: RefObject<SceneAdapterHandle | null>;
+  readonly options: SaveOptions;
 }) {
   const { locale, copy } = useLocale();
   const labels = workspaceCopy[locale];
   const navigate = useNavigate();
-  const { state, derived, dispatch } = studio;
+  const { state, derived, dispatch, controller, session } = studio;
   const { catalog } = context;
   const { candidateProduct, bridgeAvailable } = derived;
 
   useEffect(() => {
     function keydown(event: KeyboardEvent) {
+      if (controller.getSnapshot().dialog || controller.getSnapshot().busy) return;
       if (event.defaultPrevented || event.isComposing) return;
       const action = historyShortcut(event, event.target instanceof HTMLElement ? event.target : null);
       if (!action) return;
@@ -40,7 +45,7 @@ export default function Studio({ context, studio }: {
     }
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
-  }, [dispatch]);
+  }, [controller, dispatch]);
 
   return (
     <div className="flex min-h-dvh flex-col bg-frost-white text-deep-ink xl:h-dvh xl:overflow-hidden">
@@ -50,13 +55,15 @@ export default function Studio({ context, studio }: {
       <Navbar />
       <WorkspaceToolbar
         copy={copy.studio.toolbar} identities={context.identities}
-        onOpen={() => navigate(ROUTE_PATHS.saved)} onSave={() => dispatch({ type: 'SHOW_WP6_PENDING_NOTICE' })}
+        onOpen={() => navigate(ROUTE_PATHS.saved)} session={session}
+        onName={controller.editName} onSave={mode => void controller.save(mode, options)}
+        onReset={() => void controller.reset()}
         canUndo={state.history.past.length > 0} canRedo={state.history.future.length > 0}
         onUndo={() => dispatch({ type: 'UNDO' })} onRedo={() => dispatch({ type: 'REDO' })}
       />
       <MvpBanner copy={copy.studio.banner} />
 
-      <main id="main" className="min-h-0 flex-1 px-4 pb-4 pt-4 sm:px-8">
+      <main id="main" tabIndex={-1} className="min-h-0 flex-1 px-4 pb-4 pt-4 sm:px-8">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:h-full xl:grid-cols-[minmax(0,25fr)_minmax(0,42fr)_minmax(0,33fr)]">
           <CatalogPanel
             copy={copy} locale={locale} catalog={catalog} designState={state.history.present}
@@ -104,7 +111,7 @@ export default function Studio({ context, studio }: {
             </section>
           </CatalogPanel>
 
-          <PreviewPanel catalog={catalog} state={state} derived={derived}
+          <PreviewPanel scene={scene} catalog={catalog} state={state} derived={derived}
             onSelectInstance={instanceId => dispatch({ type: 'SELECT_INSTANCE', instanceId })}
             onSelectPort={port => dispatch({ type: 'SELECT_PORT', port })} />
 
@@ -122,7 +129,8 @@ export default function Studio({ context, studio }: {
           </div>
         </div>
       </main>
-      <StudioNotice notice={state.notice} copy={copy.studio.notice} onDismiss={() => dispatch({ type: 'DISMISS_NOTICE' })} />
+      <StudioNotice notice={state.notice} persistenceNotice={session.notice} copy={copy.studio.notice}
+        onDismiss={() => session.notice ? controller.dismissNotice() : dispatch({ type: 'DISMISS_NOTICE' })} />
     </div>
   );
 }

@@ -44,7 +44,7 @@ const FAQ_CONTENT: Record<Locale, FaqContent> = {
       titleAccent: 'Coba langsung.',
       description:
         'Eksplor {count} komponen referensi di Studio 3D langsung dari browser tanpa daftar akun.',
-      pills: ['Tanpa Login', 'Menunggu WP-6'],
+      pills: ['Tanpa Login', 'Lima Slot Tetap'],
       cta: 'Buka Studio 3D ↗',
       barcodeLabel: 'ORBIÉ-V1',
     },
@@ -56,7 +56,7 @@ const FAQ_CONTENT: Record<Locale, FaqContent> = {
       },
       {
         q: 'Apakah desainku sudah bisa disimpan?',
-        a: 'Penyimpanan belum tersedia. WP-6 direncanakan menyediakan lima slot lokal di browser.',
+        a: 'Simpan secara manual ke lima slot IndexedDB di browser dan origin situs yang sama, tanpa akun, cloud, atau simpan otomatis.',
         meta: 'Hingga 5 Slot Lokal',
       },
       {
@@ -91,7 +91,7 @@ const FAQ_CONTENT: Record<Locale, FaqContent> = {
       titleAccent: 'Try it live.',
       description:
         'Explore {count} reference components in the 3D Studio directly from your browser, with no account sign-up.',
-      pills: ['No Login', 'WP-6 Pending'],
+      pills: ['No Login', 'Five Local Slots'],
       cta: 'Open 3D Studio ↗',
       barcodeLabel: 'ORBIÉ-V1',
     },
@@ -103,7 +103,7 @@ const FAQ_CONTENT: Record<Locale, FaqContent> = {
       },
       {
         q: 'Can I save my design yet?',
-        a: 'Saving is pending. WP-6 is planned to provide five local slots in the browser.',
+        a: 'Save manually to five IndexedDB slots in the same browser and site origin, with no account, cloud sync, or autosave.',
         meta: 'Up to 5 Local Slots',
       },
       {

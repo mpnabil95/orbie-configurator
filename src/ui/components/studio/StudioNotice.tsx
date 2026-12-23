@@ -1,3 +1,4 @@
+import type { PersistenceNotice } from '../../../application/studioPersistenceController';
 import type { StudioNotice as StudioNoticeState } from '../../../application/studioController';
 import { useLocale } from '../../i18n/localeContext';
 import { workspaceCopy } from '../../i18n/workspace';
@@ -10,15 +11,17 @@ import type { SiteCopy } from '../../i18n/id';
  */
 export default function StudioNotice({
   notice,
+  persistenceNotice,
   copy,
   onDismiss,
 }: {
+  readonly persistenceNotice: PersistenceNotice | null;
   readonly notice: StudioNoticeState | null;
   readonly copy: SiteCopy['studio']['notice'];
   readonly onDismiss: () => void;
 }) {
-  const { locale } = useLocale();
-  if (!notice) {
+  const { locale, copy: { persistence } } = useLocale();
+  if (!notice && !persistenceNotice) {
     return (
       <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
         <div role="status" aria-live="polite" className="sr-only" />
@@ -30,17 +33,18 @@ export default function StudioNotice({
   let body: string;
   let isError = false;
 
-  switch (notice.category) {
+  if (persistenceNotice) {
+    body = persistence.notices[persistenceNotice];
+    isError = persistenceNotice !== 'saved' && persistenceNotice !== 'deleted';
+  } else if (!notice) {
+    return null;
+  } else switch (notice.category) {
     case 'bridge-reset':
       body = workspaceCopy[locale].bridgeReset;
       break;
     case 'command-failure':
       body = replaceTemplate(copy.commandFailure, { message: notice.message });
       isError = true;
-      break;
-    case 'wp6-persistence-pending':
-      title = copy.wp6Title;
-      body = copy.wp6Body;
       break;
     case 'fixture-compatibility':
       title = copy.fixtureTitle;
@@ -55,7 +59,7 @@ export default function StudioNotice({
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
       <div
-        data-notice-category={notice.category}
+        data-notice-category={persistenceNotice ?? notice?.category}
         role={isError ? 'alert' : 'status'}
         aria-live={isError ? 'assertive' : 'polite'}
         className={`pointer-events-auto flex max-w-xl items-start gap-3 rounded-card border px-4 py-3 text-sm font-medium ${
