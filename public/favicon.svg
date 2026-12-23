@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Favicon ORBIÉ: logomark planet orbit + dua lintasan orbit + sparkle 4 sudut (palet resmi) -->
+  <defs>
+    <radialGradient id="orbie-orb" cx="35%" cy="28%" r="78%">
+      <stop offset="0%" stop-color="#83E7F2" />
+      <stop offset="45%" stop-color="#5263FF" />
+      <stop offset="100%" stop-color="#25243A" />
+    </radialGradient>
+  </defs>
+  <ellipse cx="24" cy="24" rx="21" ry="8" transform="rotate(-24 24 24)" fill="none" stroke="#B8C3D5" stroke-width="2" />
+  <ellipse cx="24" cy="24" rx="21" ry="8" transform="rotate(30 24 24)" fill="none" stroke="#BDA9FF" stroke-width="1.8" />
+  <circle cx="24" cy="24" r="11.5" fill="url(#orbie-orb)" />
+  <path d="M37 6.5 L38.3 10.2 L42 11.5 L38.3 12.8 L37 16.5 L35.7 12.8 L32 11.5 L35.7 10.2 Z" fill="#FFFFFF" stroke="#5263FF" stroke-width="0.8" />
+  <path d="M11.5 34 L12.2 36 L14.2 36.7 L12.2 37.4 L11.5 39.4 L10.8 37.4 L8.8 36.7 L10.8 36 Z" fill="#5263FF" />
+</svg>

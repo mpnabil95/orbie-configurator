@@ -1,0 +1,128 @@
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { historyShortcut, redoDesign } from '../../app/designHistory';
+import type { BridgeSize } from '../../application/studioController';
+import type { ValidatedReferenceContext } from '../../domain/controlledData';
+import CatalogPanel from '../components/studio/CatalogPanel';
+import CompositionSummary from '../components/studio/CompositionSummary';
+import InspectorPanel from '../components/studio/InspectorPanel';
+import MvpBanner from '../components/studio/MvpBanner';
+import PreviewPanel from '../components/studio/PreviewPanel';
+import StudioNotice from '../components/studio/StudioNotice';
+import WorkspaceToolbar from '../components/studio/WorkspaceToolbar';
+import { ROUTE_PATHS } from '../config/routes';
+import { localizeColorLabel } from '../format/display';
+import { useLocale } from '../i18n/localeContext';
+import { workspaceCopy } from '../i18n/workspace';
+import Navbar from '../layout/Navbar';
+import type { StudioControllerHandle } from '../studio/useStudioController';
+
+const compactButton = 'rounded-pill border border-chrome-silver bg-paper-white px-3 py-2 text-xs font-semibold disabled:opacity-50';
+
+export default function Studio({ context, studio }: {
+  readonly context: ValidatedReferenceContext;
+  readonly studio: StudioControllerHandle;
+}) {
+  const { locale, copy } = useLocale();
+  const labels = workspaceCopy[locale];
+  const navigate = useNavigate();
+  const { state, derived, dispatch } = studio;
+  const { catalog } = context;
+  const { candidateProduct, bridgeAvailable } = derived;
+
+  useEffect(() => {
+    function keydown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing) return;
+      const action = historyShortcut(event, event.target instanceof HTMLElement ? event.target : null);
+      if (!action) return;
+      event.preventDefault();
+      dispatch({ type: action === redoDesign ? 'REDO' : 'UNDO' });
+    }
+    window.addEventListener('keydown', keydown);
+    return () => window.removeEventListener('keydown', keydown);
+  }, [dispatch]);
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-frost-white text-deep-ink xl:h-dvh xl:overflow-hidden">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-pill focus:bg-paper-white focus:px-4 focus:py-2">
+        {locale === 'en' ? 'Skip to main content' : 'Lewati ke konten utama'}
+      </a>
+      <Navbar />
+      <WorkspaceToolbar
+        copy={copy.studio.toolbar} identities={context.identities}
+        onOpen={() => navigate(ROUTE_PATHS.saved)} onSave={() => dispatch({ type: 'SHOW_WP6_PENDING_NOTICE' })}
+        canUndo={state.history.past.length > 0} canRedo={state.history.future.length > 0}
+        onUndo={() => dispatch({ type: 'UNDO' })} onRedo={() => dispatch({ type: 'REDO' })}
+      />
+      <MvpBanner copy={copy.studio.banner} />
+
+      <main id="main" className="min-h-0 flex-1 px-4 pb-4 pt-4 sm:px-8">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:h-full xl:grid-cols-[minmax(0,25fr)_minmax(0,42fr)_minmax(0,33fr)]">
+          <CatalogPanel
+            copy={copy} locale={locale} catalog={catalog} designState={state.history.present}
+            activeTab={state.activeTab} candidateId={state.candidate?.productId}
+            onTabChange={tab => dispatch({ type: 'SET_ACTIVE_TAB', tab })}
+            onPick={product => dispatch({ type: 'PICK_PRODUCT', productId: product.id })}
+          >
+            <section className="grid shrink-0 gap-2 border-t border-chrome-silver/70 px-5 py-3 text-sm" aria-label={labels.attachment}>
+              {candidateProduct && state.candidate ? <>
+                <label className="grid gap-1">{candidateProduct.variantPaths ? labels.variant : labels.finish}
+                  <select className={compactButton} value={state.candidate.colorId}
+                    onChange={event => dispatch({ type: 'SET_CANDIDATE_COLOR', colorId: event.target.value })}>
+                    {candidateProduct.allowedColors.map(color => <option value={color.colorId} key={color.colorId}>
+                      {localizeColorLabel(color, locale)}
+                    </option>)}
+                  </select>
+                </label>
+                {candidateProduct.variantPaths && <p className="text-xs">{labels.resin}</p>}
+                {state.activeTab === 'base' ? (
+                  <button type="button" className={compactButton} disabled={!derived.canSwapBase} onClick={() => dispatch({ type: 'SWAP_BASE' })}>
+                    {labels.swapBase}
+                  </button>
+                ) : <>
+                  {derived.canBridge && <label className="grid gap-1">{labels.bridge}
+                    <select className={compactButton} value={state.bridgeSize}
+                      onChange={event => dispatch({ type: 'SET_BRIDGE_SIZE', size: event.target.value as BridgeSize })}>
+                      <option value="auto">{labels.auto}</option>
+                      <option value="10mm" disabled={!bridgeAvailable['10mm']}>10 mm</option>
+                      <option value="6mm" disabled={!bridgeAvailable['6mm']}>6 mm</option>
+                    </select>
+                  </label>}
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className={compactButton} disabled={!derived.directAvailable}
+                      aria-describedby={derived.requiresBridge ? 'bridge-required' : undefined}
+                      onClick={() => dispatch({ type: 'ATTACH', bridge: false })}>{labels.attach}</button>
+                    {derived.canBridge && <button type="button" className={compactButton} disabled={!bridgeAvailable[state.bridgeSize]}
+                      onClick={() => dispatch({ type: 'ATTACH', bridge: true })}>{labels.attachBridge}</button>}
+                    {derived.canSwapChain && <button type="button" className={compactButton}
+                      onClick={() => dispatch({ type: 'SWAP_CHAIN' })}>{labels.swapChain}</button>}
+                  </div>
+                  {derived.requiresBridge && <p id="bridge-required" className="text-xs">{labels.required}</p>}
+                  {!derived.ports.length && <p role="status" className="text-xs">{labels.noPorts}</p>}
+                </>}
+              </> : <p>{labels.none}</p>}
+            </section>
+          </CatalogPanel>
+
+          <PreviewPanel catalog={catalog} state={state} derived={derived}
+            onSelectInstance={instanceId => dispatch({ type: 'SELECT_INSTANCE', instanceId })}
+            onSelectPort={port => dispatch({ type: 'SELECT_PORT', port })} />
+
+          <div className="grid gap-4 md:col-span-2 md:grid-cols-2 xl:col-span-1 xl:flex xl:min-h-0 xl:flex-col xl:overflow-y-auto">
+            <InspectorPanel
+              selectedInstance={derived.selectedInstance} catalog={catalog} fixtureCompatibility={derived.fixtureCompatibility}
+              canRemove={derived.canRemove} onRemove={() => dispatch({ type: 'REMOVE_LEAF' })}
+              onColorChange={colorId => dispatch({ type: 'SET_INSTANCE_COLOR', colorId })}
+              onCheckCompatibility={() => dispatch({ type: 'CHECK_SELECTED_COMPATIBILITY' })}
+              onUnsupportedScope={() => dispatch({ type: 'SHOW_UNSUPPORTED_SCOPE', capability: 'freeform-editing' })}
+            />
+            <CompositionSummary copy={copy} locale={locale} catalog={catalog} designState={state.history.present}
+              chainOccupancies={derived.chainOccupancies} pricing={derived.pricing}
+              starterSimulatedPriceIdr={context.starterSimulatedPriceIdr} />
+          </div>
+        </div>
+      </main>
+      <StudioNotice notice={state.notice} copy={copy.studio.notice} onDismiss={() => dispatch({ type: 'DISMISS_NOTICE' })} />
+    </div>
+  );
+}

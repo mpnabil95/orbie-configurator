@@ -1,0 +1,178 @@
+import { describe, expect, it } from 'vitest';
+import { LARGE_RING, SMALL_RING } from '../domain/semanticGraph';
+import { wp5Context as context } from '../test/wp5Reference';
+import { createStudioState, reduceStudioState, selectStudioDerivedView, type StudioAction, type StudioState } from './studioController';
+
+const { catalog, starter } = context;
+const chain = 'instance-chain';
+const bottom = 'instance-connector-bottom';
+const root = 'instance-base';
+const k = 'charm-lichera-letter-k';
+const star = 'charm-03-mini-star';
+const splitRing = 'connector-03-split-ring';
+const violet = 'lichera-violet-allure';
+const mystic = 'lichera-mystic-veil';
+const shortChain = 'chain-01-metal-extender-4link';
+const longChain = 'chain-01-metal-extender-70mm';
+const plastic = 'chain-02-plastic-oval';
+
+const start = () => createStudioState(context);
+const derived = (state: StudioState) => selectStudioDerivedView(state, catalog);
+const run = (state: StudioState, ...actions: StudioAction[]) =>
+  actions.reduce((previous, action) => reduceStudioState(previous, catalog, action), state);
+const pick = (state: StudioState, tab: StudioState['activeTab'], productId: string) =>
+  run(state, { type: 'SET_ACTIVE_TAB', tab }, { type: 'PICK_PRODUCT', productId });
+const selectPort = (state: StudioState, instanceId: string, anchorId: string) =>
+  run(state, { type: 'SELECT_PORT', port: { instanceId, anchorId } });
+const select = (state: StudioState, instanceId: string) => run(state, { type: 'SELECT_INSTANCE', instanceId });
+const attach = (state: StudioState, bridge = false) => run(state, { type: 'ATTACH', bridge });
+
+describe('Studio controller with the Option B fixture', () => {
+  it('starts from the exact controlled starter with 0/19 occupancy and Rp 3.030', () => {
+    const state = start();
+    expect(state.history.present).toBe(starter);
+    expect(state.activeTab).toBe('base');
+    expect(derived(state)).toMatchObject({
+      chainOccupancies: [{ chainInstanceId: chain, occupancyCount: 0, capacity: 19 }],
+      pricing: { ok: true, totalIdr: 3030 },
+    });
+  });
+
+  it.each([
+    ['chain-01-metal-extender-50mm', 14], [longChain, 19], [plastic, 8], [shortChain, 4],
+  ])('uses manifest occupancy after swapping the selected chain to %s', (productId, capacity) => {
+    const state = run(pick(start(), 'chain', productId), { type: 'SWAP_CHAIN' });
+    expect(derived(state).chainOccupancies).toMatchObject([{ chainProductId: productId, capacity }]);
+  });
+
+  it('requires a bridge on every chain side slot, resolves Auto to 10 mm on upper metal and permits terminal 6 mm', () => {
+    let state = pick(start(), 'charm', k);
+    const chainPorts = derived(state).ports.filter(port => port.instanceId === chain && /^link-/.test(port.anchorId));
+    expect(chainPorts).toHaveLength(19);
+    expect(chainPorts.every(port => !port.canAttachDirectly && port.canAutoBridge)).toBe(true);
+
+    state = selectPort(state, chain, 'link-01');
+    expect(derived(state)).toMatchObject({ requiresBridge: true, directAvailable: false, bridgeAvailable: { auto: true, '10mm': true, '6mm': false } });
+    expect(attach(state).notice).toMatchObject({ category: 'command-failure', reasonCode: 'WP2-RULE-NOT-ALLOWED' });
+    const auto = attach(state, true);
+    expect(auto.history.present.instances.at(-2)?.productId).toBe(LARGE_RING);
+    expect(auto.history.present.instances.at(-1)).toMatchObject({ productId: k, colorId: mystic });
+    expect(auto.history.past).toEqual([starter]);
+
+    state = selectPort(state, chain, 'link-19');
+    expect(derived(state).bridgeAvailable['6mm']).toBe(true);
+    const terminal = attach(run(state, { type: 'SET_BRIDGE_SIZE', size: '6mm' }), true);
+    expect(terminal.history.present.instances.at(-2)?.productId).toBe(SMALL_RING);
+  });
+
+  it('offers direct placement on the starter bottom ring and removes the selected leaf without cascading', () => {
+    const target = selectPort(pick(start(), 'charm', star), bottom, 'outer');
+    expect(derived(target).directAvailable).toBe(true);
+    expect(derived(target).requiresBridge).toBe(false);
+    const placed = attach(target);
+    expect(placed.selectedInstanceId).toBe('instance-part-1');
+    expect(placed.history.present.attachments.at(-1)).toMatchObject({ parentInstance: bottom, childInstance: 'instance-part-1', rotationOffset: [0, 0, 0, 1] });
+    expect(derived(placed).canRemove).toBe(true);
+    expect(derived(select(placed, bottom)).canRemove).toBe(false);
+    expect(run(select(placed, bottom), { type: 'REMOVE_LEAF' }).history).toBe(placed.history);
+    const removed = run(placed, { type: 'REMOVE_LEAF' });
+    expect(removed.history.present).toEqual(starter);
+    expect(removed.selectedInstanceId).toBe(bottom);
+    expect(attach(selectPort(removed, bottom, 'outer')).selectedInstanceId).toBe('instance-part-1');
+    expect(derived(select(removed, root)).canRemove).toBe(false);
+  });
+
+  it('rechecks 6 mm when a K visual changes on Plastic Oval and keeps the rejected recolor atomic', () => {
+    const swapped = run(pick(start(), 'chain', plastic), { type: 'SWAP_CHAIN' });
+    const target = selectPort(pick(swapped, 'charm', k), chain, 'link-03-left');
+    expect(derived(target).bridgeAvailable['6mm']).toBe(false);
+    const small = run(target, { type: 'SET_CANDIDATE_COLOR', colorId: violet }, { type: 'SET_BRIDGE_SIZE', size: '6mm' });
+    expect(derived(small).bridgeAvailable['6mm']).toBe(true);
+    const reset = run(small, { type: 'SET_CANDIDATE_COLOR', colorId: mystic });
+    expect(reset).toMatchObject({ bridgeSize: 'auto', port: target.port, notice: { category: 'bridge-reset' } });
+    expect(attach(reset, true).history.present.instances.at(-2)?.productId).toBe(LARGE_RING);
+
+    const violetDesign = attach(small, true);
+    expect(violetDesign.history.present.instances.at(-2)?.productId).toBe(SMALL_RING);
+    const rejected = run(violetDesign, { type: 'SET_INSTANCE_COLOR', colorId: mystic });
+    expect(rejected.notice?.category).toBe('command-failure');
+    expect(rejected.history).toBe(violetDesign.history);
+  });
+
+  it('requires a bridge on both Flat Split Ring roles and Figure-8 and rejects an occupied root swap', () => {
+    const hub = run(pick(start(), 'base', splitRing), { type: 'SWAP_BASE' });
+    expect(hub.history.present.instances[0].productId).toBe(splitRing);
+    const hubTarget = selectPort(pick(hub, 'charm', star), root, 'left-eye');
+    expect(derived(hubTarget)).toMatchObject({ requiresBridge: true, directAvailable: false });
+    const attachedHub = attach(selectPort(pick(hub, 'connector', splitRing), root, 'left-eye'));
+    const attachedTarget = selectPort(pick(attachedHub, 'charm', star), attachedHub.selectedInstanceId!, 'right-eye');
+    expect(derived(attachedTarget)).toMatchObject({ requiresBridge: true, directAvailable: false });
+
+    const figure = attach(selectPort(pick(attachedHub, 'connector', 'connector-02-figure-8'), bottom, 'outer'));
+    const figureTarget = selectPort(pick(figure, 'charm', star), figure.selectedInstanceId!, 'outer');
+    expect(derived(figureTarget)).toMatchObject({ requiresBridge: true, directAvailable: false, bridgeAvailable: { auto: true } });
+    const rejected = run(pick(figure, 'base', 'base-01-star-ring'), { type: 'SWAP_BASE' });
+    expect(rejected.notice?.category).toBe('command-failure');
+    expect(rejected.history).toBe(figure.history);
+  });
+
+  it('swaps a selected branch chain in place and atomically rejects an incompatible branch remap', () => {
+    const branch = attach(selectPort(pick(start(), 'chain', shortChain), bottom, 'outer'));
+    const branchId = branch.selectedInstanceId!;
+    const expanded = run(pick(branch, 'chain', longChain), { type: 'SWAP_CHAIN' });
+    expect(derived(expanded).chainOccupancies).toMatchObject([
+      { chainInstanceId: chain, capacity: 19 }, { chainInstanceId: branchId, capacity: 19 },
+    ]);
+
+    const end = attach(run(selectPort(pick(branch, 'charm', k), branchId, 'link-04'),
+      { type: 'SET_BRIDGE_SIZE', size: '6mm' }), true);
+    const attempt = run(pick(select(end, branchId), 'chain', longChain), { type: 'SWAP_CHAIN' });
+    expect(attempt.notice?.category).toBe('command-failure');
+    expect(attempt.history).toBe(end.history);
+  });
+
+  it('undos a whole bridge and preserves Redo on failed and no-op mutations', () => {
+    const target = selectPort(pick(start(), 'charm', star), chain, 'link-01');
+    const placed = attach(target, true);
+    const undone = run(placed, { type: 'UNDO' });
+    expect(undone.history.present).toBe(starter);
+    expect(undone.selectedInstanceId).toBe(root);
+    expect(undone.port).toBeNull();
+    const pending = selectPort(undone, chain, 'link-01');
+    expect(pending.selectedInstanceId).toBe(chain);
+    expect(pending.port).toEqual({ instanceId: chain, anchorId: 'link-01' });
+    const failure = attach(pending);
+    expect(failure.history).toBe(undone.history);
+    const noOp = run(failure, { type: 'SET_INSTANCE_COLOR', colorId: 'silver' });
+    expect(noOp.history).toBe(undone.history);
+    const redone = run(noOp, { type: 'REDO' });
+    expect(redone.history.present).toBe(placed.history.present);
+    expect(redone.port).toBeNull();
+    expect(redone.selectedInstanceId).toBe(chain);
+  });
+
+  it('retains at most 50 semantic operations through repeated undo and redo', () => {
+    let state = select(start(), root);
+    for (let index = 0; index < 55; index++) {
+      state = run(state, { type: 'SET_INSTANCE_COLOR', colorId: index % 2 ? 'hitam' : 'putih' });
+    }
+    const latest = state.history.present;
+    expect(state.history.past).toHaveLength(50);
+    for (let index = 0; index < 51; index++) state = run(state, { type: 'UNDO' });
+    expect(state.history.past).toHaveLength(0);
+    expect(state.history.future).toHaveLength(50);
+    for (let index = 0; index < 51; index++) state = run(state, { type: 'REDO' });
+    expect(state.history.present).toBe(latest);
+  });
+
+  it('keeps fixture, demonstrator scope and WP-6 pending outcomes separate from state', () => {
+    const state = start();
+    const fixture = run(state, { type: 'CHECK_SELECTED_COMPATIBILITY' });
+    expect(fixture.notice).toMatchObject({ category: 'fixture-compatibility', evaluation: { outcome: 'SUPPORTED_BY_THIS_REFERENCE_FIXTURE' } });
+    const scope = run(fixture, { type: 'SHOW_UNSUPPORTED_SCOPE', capability: 'freeform-editing' });
+    expect(scope.notice).toMatchObject({ category: 'demonstrator-scope', evaluation: { outcome: 'NOT_SUPPORTED_BY_THIS_DEMONSTRATOR' } });
+    const pending = run(scope, { type: 'SHOW_WP6_PENDING_NOTICE' });
+    expect(pending.notice?.category).toBe('wp6-persistence-pending');
+    expect(pending.history).toBe(state.history);
+  });
+});

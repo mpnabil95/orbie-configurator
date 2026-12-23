@@ -1,0 +1,23 @@
+import { Outlet } from 'react-router-dom';
+import { useLocale } from '../i18n/localeContext';
+import Footer from './Footer';
+import Navbar from './Navbar';
+
+export default function SiteLayout({ componentCount }: { readonly componentCount: number }) {
+  const { locale } = useLocale();
+  return (
+    <div className="flex min-h-dvh flex-col bg-frost-white">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-pill focus:bg-paper-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-deep-ink"
+      >
+        {locale === 'en' ? 'Skip to main content' : 'Lewati ke konten utama'}
+      </a>
+      <Navbar />
+      <main id="main" className="flex-1">
+        <Outlet />
+      </main>
+      <Footer componentCount={componentCount} />
+    </div>
+  );
+}

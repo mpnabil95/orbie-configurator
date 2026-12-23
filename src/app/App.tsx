@@ -1,3 +1,5 @@
+import { BrowserRouter } from 'react-router-dom';
+import { LocaleProvider } from '../ui/i18n/LocaleProvider';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import type { BootstrapResult, ValidatedReferenceContext } from '../domain/controlledData';
 import { loadControlledData } from '../data/loaders/controlledDataLoader';
@@ -70,6 +72,7 @@ export function BootstrapView({ state }: { state: AppBootstrapState }) {
   );
 }
 
+const AppRoutes = lazy(() => import('../ui/AppShell').then(module => ({ default: module.AppRoutes })));
 const Wp4Preview = lazy(() => import('./Wp4Preview'));
 
 export function App() {
@@ -93,6 +96,15 @@ export function App() {
   if (state.kind === 'READY' && typeof window !== 'undefined' &&
       new URLSearchParams(window.location.search).get('wp4-preview') === '1') {
     return <Suspense fallback={<p>Loading preview…</p>}><Wp4Preview context={state.context} /></Suspense>;
+  }
+  if (state.kind === 'READY') {
+    return <Suspense fallback={<BootstrapView state={state} />}>
+      <LocaleProvider>
+        <BrowserRouter basename={import.meta.env.BASE_URL}>
+          <AppRoutes context={state.context} />
+        </BrowserRouter>
+      </LocaleProvider>
+    </Suspense>;
   }
   return <BootstrapView state={state} />;
 }

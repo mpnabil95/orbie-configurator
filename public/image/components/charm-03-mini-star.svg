@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="chrome" x1="28" y1="18" x2="92" y2="104" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="0.35" stop-color="#C7D0E0"/>
+      <stop offset="0.68" stop-color="#7E8AA3"/>
+      <stop offset="1" stop-color="#E9EEF8"/>
+    </linearGradient>
+    <linearGradient id="soft" x1="36" y1="30" x2="84" y2="92" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DCE4F4"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="24" r="5" fill="#FFFFFF" stroke="url(#chrome)" stroke-width="3"/>
+  <path d="M60 31 L68 50 L89 52 L73 66 L78 87 L60 76 L42 87 L47 66 L31 52 L52 50 Z"
+        fill="url(#soft)" stroke="url(#chrome)" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M52 55 L59 52" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="3" stroke-linecap="round"/>
+</svg>

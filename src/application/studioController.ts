@@ -1,0 +1,215 @@
+import {
+  commitDesign, createDesignHistory, reconcileSelection, redoDesign, undoDesign,
+  type DesignHistory,
+} from '../app/designHistory';
+import type { CatalogProjection, ProductRole, ValidatedReferenceContext } from '../domain/controlledData';
+import { evaluateDemonstratorScope, evaluateFixtureCompatibility, type DemonstratorCapability,
+  type DemonstratorScopeEvaluation, type FixtureCompatibilityEvaluation } from '../domain/d08Compatibility';
+import { evaluateChainOccupancy, listAvailableAnchors, type AvailableAnchor } from '../domain/occupancy';
+import { attachComponent, removeComponent, setInstanceColor, swapBase, swapChain } from '../domain/semanticCommands';
+import { canBeBase, LARGE_RING, requiresBridge, SMALL_RING } from '../domain/semanticGraph';
+import type { CommandResult, SemanticReasonCode } from '../domain/semanticState';
+import { calculateSimulatedPricing } from '../domain/simulatedPricing';
+
+export type StudioRoleTab = ProductRole;
+export type StudioPort = Pick<AvailableAnchor, 'instanceId' | 'anchorId'>;
+export type BridgeSize = 'auto' | '10mm' | '6mm';
+const bridgeIds = { auto: undefined, '10mm': LARGE_RING, '6mm': SMALL_RING } as const;
+
+export type StudioNotice =
+  | { readonly category: 'command-failure'; readonly reasonCode: SemanticReasonCode; readonly message: string }
+  | { readonly category: 'fixture-compatibility'; readonly evaluation: FixtureCompatibilityEvaluation }
+  | { readonly category: 'demonstrator-scope'; readonly evaluation: DemonstratorScopeEvaluation }
+  | { readonly category: 'wp6-persistence-pending' }
+  | { readonly category: 'bridge-reset' };
+
+export interface StudioState {
+  readonly history: DesignHistory;
+  readonly selectedInstanceId: string | null;
+  readonly port: StudioPort | null;
+  readonly activeTab: StudioRoleTab;
+  readonly candidate: { readonly productId: string; readonly colorId: string } | null;
+  readonly bridgeSize: BridgeSize;
+  readonly notice: StudioNotice | null;
+}
+
+export type StudioAction =
+  | { readonly type: 'SELECT_INSTANCE'; readonly instanceId: string }
+  | { readonly type: 'SELECT_PORT'; readonly port: StudioPort | null }
+  | { readonly type: 'SET_ACTIVE_TAB'; readonly tab: StudioRoleTab }
+  | { readonly type: 'PICK_PRODUCT'; readonly productId: string }
+  | { readonly type: 'SET_CANDIDATE_COLOR'; readonly colorId: string }
+  | { readonly type: 'SET_BRIDGE_SIZE'; readonly size: BridgeSize }
+  | { readonly type: 'ATTACH'; readonly bridge: boolean }
+  | { readonly type: 'SWAP_BASE' | 'SWAP_CHAIN' | 'REMOVE_LEAF' | 'UNDO' | 'REDO' }
+  | { readonly type: 'SET_INSTANCE_COLOR'; readonly colorId: string }
+  | { readonly type: 'SHOW_UNSUPPORTED_SCOPE'; readonly capability: DemonstratorCapability }
+  | { readonly type: 'CHECK_SELECTED_COMPATIBILITY' | 'SHOW_WP6_PENDING_NOTICE' | 'DISMISS_NOTICE' };
+
+export function createStudioState(context: ValidatedReferenceContext): StudioState {
+  return {
+    history: createDesignHistory(context.starter),
+    selectedInstanceId: context.catalog.decorativePlacementPolicy.targetInstanceId,
+    port: null,
+    activeTab: 'base',
+    candidate: null,
+    bridgeSize: 'auto',
+    notice: null,
+  };
+}
+
+function createInstanceId(existingIds: readonly string[]): string {
+  let index = 1;
+  while (existingIds.includes(`instance-part-${index}`)) index++;
+  return `instance-part-${index}`;
+}
+
+function matchesPort(candidate: StudioPort, port: StudioPort | null) {
+  return candidate.instanceId === port?.instanceId && candidate.anchorId === port.anchorId;
+}
+
+function placement(state: StudioState, catalog: CatalogProjection) {
+  const { candidate, history, port } = state;
+  const product = candidate && catalog.productById[candidate.productId];
+  const canBridge = product?.role === 'chain' || product?.role === 'charm';
+  const available = (size: BridgeSize) => candidate && state.activeTab !== 'base' && product?.role !== 'base'
+    ? listAvailableAnchors(history.present, catalog, candidate.productId, bridgeIds[size], candidate.colorId)
+    : [];
+  const ports = available('auto').filter(anchor => anchor.canAttachDirectly || canBridge);
+  const active = ports.find(anchor => matchesPort(anchor, port));
+  const bridgeAt = (size: BridgeSize) => canBridge && !!active && (size === 'auto'
+    ? active.canAutoBridge
+    : available(size).some(anchor => matchesPort(anchor, port) && anchor.canAutoBridge));
+  const parent = active && history.present.instances.find(instance => instance.id === active.instanceId);
+  const host = parent && catalog.productById[parent.productId];
+  const anchor = host?.anchors.find(item => item.id === active?.anchorId);
+  return {
+    ports, active, canBridge, bridgeAt,
+    requiresBridge: !!(host && anchor && product && requiresBridge(host, anchor, product)),
+  };
+}
+
+function fixtureCompatibility(state: StudioState, catalog: CatalogProjection) {
+  const design = state.history.present;
+  const edge = design.attachments.find(item => item.childInstance === state.selectedInstanceId);
+  const parent = design.instances.find(instance => instance.id === edge?.parentInstance);
+  const child = design.instances.find(instance => instance.id === edge?.childInstance);
+  return evaluateFixtureCompatibility(catalog, {
+    parentProductId: parent?.productId, parentAnchorId: edge?.parentAnchor,
+    childProductId: child?.productId, childAnchorId: edge?.childAnchor,
+  });
+}
+
+export function selectStudioDerivedView(state: StudioState, catalog: CatalogProjection) {
+  const design = state.history.present;
+  const selectedInstance = design.instances.find(instance => instance.id === state.selectedInstanceId) ?? null;
+  const selectedProduct = selectedInstance && catalog.productById[selectedInstance.productId];
+  const candidateProduct = state.candidate && catalog.productById[state.candidate.productId];
+  const options = placement(state, catalog);
+  return {
+    selectedInstance, candidateProduct,
+    chainOccupancies: design.instances
+      .filter(instance => catalog.productById[instance.productId].role === 'chain')
+      .flatMap(instance => {
+        const result = evaluateChainOccupancy(design, catalog, instance.id);
+        return result.ok ? [result.occupancy] : [];
+      }),
+    pricing: calculateSimulatedPricing(design, catalog),
+    fixtureCompatibility: fixtureCompatibility(state, catalog),
+    canRemove: !!selectedInstance && selectedInstance.id !== 'instance-base' &&
+      !design.attachments.some(edge => edge.parentInstance === selectedInstance.id),
+    canSwapBase: !!candidateProduct && canBeBase(candidateProduct) && state.activeTab === 'base',
+    canSwapChain: candidateProduct?.role === 'chain' && selectedProduct?.role === 'chain',
+    ports: options.ports,
+    directAvailable: options.active?.canAttachDirectly ?? false,
+    requiresBridge: options.requiresBridge,
+    bridgeAvailable: { auto: options.bridgeAt('auto'), '10mm': options.bridgeAt('10mm'), '6mm': options.bridgeAt('6mm') },
+    canBridge: options.canBridge,
+  };
+}
+
+export type StudioDerivedView = ReturnType<typeof selectStudioDerivedView>;
+
+function reconcile(state: StudioState, catalog: CatalogProjection): StudioState {
+  const options = placement(state, catalog);
+  const { selected, port } = reconcileSelection(state.history.present, state.selectedInstanceId, state.port, options.ports);
+  if (state.bridgeSize !== 'auto' && !options.bridgeAt(state.bridgeSize)) {
+    return { ...state, selectedInstanceId: selected, port, bridgeSize: 'auto', notice: { category: 'bridge-reset' } };
+  }
+  return { ...state, selectedInstanceId: port?.instanceId ?? selected, port };
+}
+
+function commit(state: StudioState, catalog: CatalogProjection, result: CommandResult): StudioState {
+  if (!result.ok) return { ...state, notice: { category: 'command-failure', reasonCode: result.reasonCode, message: result.message } };
+  const history = commitDesign(state.history, result);
+  if (history === state.history) return { ...state, notice: null };
+  const selectedInstanceId = history.present.instances.some(instance => instance.id === result.affectedInstanceId)
+    ? result.affectedInstanceId
+    : state.history.present.attachments.find(edge => edge.childInstance === result.affectedInstanceId)?.parentInstance ?? 'instance-base';
+  const stillSelected = selectedInstanceId === state.selectedInstanceId;
+  return reconcile({ ...state, history, selectedInstanceId,
+    port: stillSelected ? state.port : null,
+    bridgeSize: stillSelected ? state.bridgeSize : 'auto', notice: null }, catalog);
+}
+
+export function reduceStudioState(state: StudioState, catalog: CatalogProjection, action: StudioAction): StudioState {
+  const design = state.history.present;
+  const { candidate, selectedInstanceId, port } = state;
+  switch (action.type) {
+    case 'SELECT_INSTANCE':
+      if (!design.instances.some(instance => instance.id === action.instanceId)) return state;
+      return reconcile({ ...state, selectedInstanceId: action.instanceId,
+        port: port?.instanceId === action.instanceId ? port : null, notice: null }, catalog);
+    case 'SELECT_PORT':
+      if (action.port && !placement({ ...state, port: action.port }, catalog).active) return state;
+      return reconcile({ ...state, selectedInstanceId: action.port?.instanceId ?? selectedInstanceId,
+        port: action.port, notice: null }, catalog);
+    case 'SET_ACTIVE_TAB':
+      if (action.tab === state.activeTab) return state;
+      return { ...state, activeTab: action.tab, candidate: null, port: null, bridgeSize: 'auto', notice: null };
+    case 'PICK_PRODUCT': {
+      const product = catalog.productById[action.productId];
+      if (!product?.selectable || !(state.activeTab === 'base' ? canBeBase(product) : product.role === state.activeTab)) return state;
+      if (candidate?.productId === product.id) return state;
+      return reconcile({ ...state, candidate: { productId: product.id, colorId: product.defaultColorId }, notice: null }, catalog);
+    }
+    case 'SET_CANDIDATE_COLOR':
+      if (!candidate || !catalog.productById[candidate.productId].allowedColors.some(color => color.colorId === action.colorId)) return state;
+      return reconcile({ ...state, candidate: { ...candidate, colorId: action.colorId }, notice: null }, catalog);
+    case 'SET_BRIDGE_SIZE':
+      return action.size === 'auto' || placement(state, catalog).bridgeAt(action.size)
+        ? { ...state, bridgeSize: action.size, notice: null }
+        : state;
+    case 'ATTACH':
+      if (!candidate || !port) return state;
+      return commit(state, catalog, attachComponent(design, catalog, {
+        ...candidate, parentInstanceId: port.instanceId, parentAnchorId: port.anchorId,
+        bridgeWithConnector: action.bridge, bridgeProductId: action.bridge ? bridgeIds[state.bridgeSize] : undefined,
+        createInstanceId,
+      }));
+    case 'SWAP_BASE':
+      if (!candidate || state.activeTab !== 'base') return state;
+      return commit(state, catalog, swapBase(design, catalog, { targetProductId: candidate.productId, targetColorId: candidate.colorId }));
+    case 'SWAP_CHAIN':
+      if (!candidate || !selectedInstanceId || catalog.productById[candidate.productId].role !== 'chain' ||
+        !design.instances.some(instance => instance.id === selectedInstanceId && catalog.productById[instance.productId].role === 'chain')) return state;
+      return commit(state, catalog, swapChain(design, catalog, { instanceId: selectedInstanceId, targetProductId: candidate.productId, targetColorId: candidate.colorId }));
+    case 'REMOVE_LEAF':
+      return selectedInstanceId ? commit(state, catalog, removeComponent(design, catalog, { instanceId: selectedInstanceId })) : state;
+    case 'SET_INSTANCE_COLOR':
+      return selectedInstanceId ? commit(state, catalog, setInstanceColor(design, catalog, { instanceId: selectedInstanceId, targetColorId: action.colorId })) : state;
+    case 'UNDO':
+    case 'REDO': {
+      const history = action.type === 'UNDO' ? undoDesign(state.history) : redoDesign(state.history);
+      return history === state.history ? state : reconcile({ ...state, history, notice: null }, catalog);
+    }
+    case 'SHOW_UNSUPPORTED_SCOPE':
+      return { ...state, notice: { category: 'demonstrator-scope', evaluation: evaluateDemonstratorScope(action.capability) } };
+    case 'CHECK_SELECTED_COMPATIBILITY':
+      return { ...state, notice: { category: 'fixture-compatibility', evaluation: fixtureCompatibility(state, catalog) } };
+    case 'SHOW_WP6_PENDING_NOTICE':
+      return { ...state, notice: { category: 'wp6-persistence-pending' } };
+    case 'DISMISS_NOTICE':
+      return { ...state, notice: null };
+  }
+}
