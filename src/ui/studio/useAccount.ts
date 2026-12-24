@@ -35,7 +35,7 @@ export function useAccount(
       state: migration,
       offer: () => void mover.offer(),
       refresh: () => void mover.refresh(),
-      start: () => void mover.run().then(() => studioController.refresh()),
+      start: () => void mover.run().then(() => studioController.reload()),
       close: mover.close,
     },
   } : null, [cloud, controller, state, mover, migration, studioController]);

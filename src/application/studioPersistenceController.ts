@@ -296,6 +296,11 @@ export function createStudioPersistenceController(context: ValidatedReferenceCon
       if (!state.busy && !state.dialog) publish({ displayName });
     },
     refresh: () => state.busy ? Promise.resolve() : refreshSlots(),
+    /** Like refresh, but the current list is known to be outdated and must not stay visible. */
+    reload() {
+      publish({ slots: null });
+      return state.busy ? Promise.resolve() : refreshSlots();
+    },
     dismissNotice: () => publish({ notice: null }),
     cancel() { if (!state.busy) publish({ dialog: null }); },
     save(mode: 'update' | 'new', options: SaveOptions) {

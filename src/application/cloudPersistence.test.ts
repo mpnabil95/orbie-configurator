@@ -231,3 +231,11 @@ it('clears the Studio on leaving only when leaving worked', async () => {
   await a.controller.guard('discard', options);
   expect(a.state()).toMatchObject({ displayName: '', linkedSlotId: null, isDirty: false });
 });
+
+it('shows loading instead of the outdated list after an import', async () => {
+  const { a } = await setup();
+  const pending = a.controller.reload();
+  expect(a.state().slots).toBeNull();
+  await pending;
+  expect(a.state().slots).toHaveLength(1);
+});

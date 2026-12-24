@@ -16,6 +16,7 @@ import WorkspaceToolbar from '../components/studio/WorkspaceToolbar';
 import { ROUTE_PATHS } from '../config/routes';
 import { localizeColorLabel } from '../format/display';
 import { useLocale } from '../i18n/localeContext';
+import { useAccountHandle } from '../studio/accountContext';
 import { workspaceCopy } from '../i18n/workspace';
 import Navbar from '../layout/Navbar';
 import type { StudioControllerHandle } from '../studio/useStudioController';
@@ -32,6 +33,8 @@ export default function Studio({ context, studio, scene, options }: {
   const labels = workspaceCopy[locale];
   const navigate = useNavigate();
   const { state, derived, dispatch, controller, session } = studio;
+  // The account banner already says this, with the buttons to act on it.
+  const bannerShown = useAccountHandle()?.state.status === 'expired' && session.notice === 'unauthenticated';
   const { catalog } = context;
   const { candidateProduct, bridgeAvailable } = derived;
   const orderTrigger = useRef<HTMLButtonElement>(null);
@@ -149,7 +152,7 @@ export default function Studio({ context, studio, scene, options }: {
           </div>
         </div>
       </main>
-      <StudioNotice notice={state.notice} persistenceNotice={session.notice} copy={copy.studio.notice}
+      <StudioNotice notice={state.notice} persistenceNotice={bannerShown ? null : session.notice} copy={copy.studio.notice}
         onDismiss={() => session.notice ? controller.dismissNotice() : dispatch({ type: 'DISMISS_NOTICE' })} />
       <OrderSummaryDialog
         open={orderOpen}
