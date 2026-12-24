@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import type { AccountState } from '../application/accountController';
 import type { CloudServices } from '../application/cloudPorts';
@@ -18,6 +18,7 @@ import PersistenceDialogs from './components/saved/PersistenceDialogs';
 import { cloudCopy } from './i18n/cloud';
 import { LocaleProvider } from './i18n/LocaleProvider';
 import { AccountContext, type AccountHandle } from './studio/accountContext';
+import DesainBersama, { SharedDesignView, toSharedState } from './pages/DesainBersama';
 import type { StudioControllerHandle } from './studio/useStudioController';
 
 const user = { id: 'sari', name: 'Sari', email: 'sari@example.com' };
@@ -127,6 +128,46 @@ it('tells loading, empty and failed lists apart', () => {
   const failed = cloudPage({ slots: null, loadError: true, notice: 'network' });
   expect(failed).toContain('Coba lagi');
   expect(failed).not.toContain('Memuat desain');
+});
+
+const shared = (payload: unknown, displayName = 'Desain Sari') =>
+  toSharedState({ ok: true, value: { displayName, payload, lastSavedAt: '' } }, context);
+const sharedView = (state: ReturnType<typeof toSharedState>) =>
+  render(<SharedDesignView state={state} context={context} onRetry={() => {}} onCopy={() => {}} />);
+
+it('shows a shared design read-only with its parts and total', () => {
+  const html = sharedView(shared(context.starter, '<b>Sari</b>'));
+  expect(html).toContain('&lt;b&gt;Sari&lt;/b&gt;');
+  expect(html).toContain('data-scene-viewport');
+  expect(html).toContain('Rp 8.180');
+  expect(html).toContain('Salin &amp; Edit di Studio');
+  expect(html.match(/data-bom-line/g)!.length).toBeGreaterThan(2);
+  expect(html.match(/<button/g)).toHaveLength(3);
+  expect(html).not.toMatch(/<select|<input|<textarea/);
+});
+
+it('never renders a payload the domain guard refuses', () => {
+  for (const payload of [null, {}, { ...context.starter, catalogVersion: '9.9.9' }, { ...context.starter, attachments: [] }, { ...context.starter, extra: 1 }]) {
+    const state = shared(payload);
+    expect(state).toEqual({ kind: 'incompatible' });
+    const html = sharedView(state);
+    expect(html).toContain('tidak cocok');
+    expect(html).not.toMatch(/data-scene-viewport|Desain Sari|Salin/);
+  }
+});
+
+it('tells a revoked link from a connection problem', () => {
+  const gone = sharedView(toSharedState({ ok: false, code: 'gone' }, context));
+  expect(gone).toContain('sudah dicabut');
+  expect(gone).not.toContain('Coba lagi');
+  expect(sharedView(toSharedState({ ok: false, code: 'network' }, context))).toContain('Coba lagi');
+});
+
+it('answers the public route with and without a configured cloud', () => {
+  const route = (services: CloudServices | null) => renderToStaticMarkup(<LocaleProvider><MemoryRouter initialEntries={['/design/orb-1']}><Routes>
+    <Route path="/design/:shareCode" element={<DesainBersama context={context} cloud={services} onCopy={() => {}} />} /></Routes></MemoryRouter></LocaleProvider>);
+  expect(route(null)).toContain('data-shared-design="unavailable"');
+  expect(route(cloud)).toContain('data-shared-design="loading"');
 });
 
 it('keeps cloud copy in ID/EN parity', () => {

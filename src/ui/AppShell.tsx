@@ -15,6 +15,7 @@ import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import type { ValidatedReferenceContext } from '../domain/controlledData';
 import SiteLayout from './layout/SiteLayout';
 import Beranda from './pages/Beranda';
+import DesainBersama from './pages/DesainBersama';
 import DesainTersimpan from './pages/DesainTersimpan';
 import Katalog from './pages/Katalog';
 import NotFound from './pages/NotFound';
@@ -90,6 +91,8 @@ export function AppRoutes({ context, repository, cloud = null }: {
           <Route path="desain-tersimpan" element={account && studio.session.remote
             ? <CloudDesigns studio={studio} account={account} catalog={context.catalog} onOpen={target => void navigateOnOpen(controller.open(target))} />
             : <DesainTersimpan studio={studio} catalog={context.catalog} onOpen={target => void navigateOnOpen(controller.open(target))} />} />
+          <Route path={ROUTE_PATHS.shared} element={<DesainBersama context={context} cloud={cloud}
+            onCopy={(design, name) => void navigateOnOpen(controller.openCopy(design, name))} />} />
           <Route path="*" element={<NotFound />} />
         </Route>
         <Route path="studio" element={<Studio context={context} studio={studio} scene={scene} options={options} />} />
