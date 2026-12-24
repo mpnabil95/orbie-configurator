@@ -58,6 +58,22 @@ This authorization does not permit public deployment, backend/commerce work, or 
 
 Exact direct pins and engine constraints are recorded in `package.json`; the npm-generated dependency graph is recorded in `package-lock.json` (lockfile version 3, 180 package entries). Do not upgrade dependencies without Project Owner approval.
 
+## Cloud accounts (Gate 2B)
+
+Without configuration the app is local-only: five IndexedDB slots, no account controls, no API calls. To enable accounts, copy `.env.example` to `.env.local` and set:
+
+| Variable | Meaning |
+| :--- | :--- |
+| `VITE_API_BASE_URL` | Origin of the API without a path, for example `http://localhost:8000` |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth **web** client ID; must equal the API's `GOOGLE_CLIENT_ID`. Leave empty to hide the Google button |
+
+Both values end up in the public bundle, so never put a secret there. `npm run dev` also shows an email login for the API's development-only endpoint; production builds do not contain it.
+
+- **Local use:** open `http://localhost:5173`, not `http://127.0.0.1:5173`; the session cookie is tied to `localhost`.
+- **Domains:** the site and the API must share a parent domain (for example `app.example.id` and `api.example.id`), with `SESSION_DOMAIN=.example.id` on the API. Otherwise the browser hides the CSRF cookie and login fails.
+- **Hosting:** serve `index.html` for unknown paths so `/design/:shareCode` links open directly, and allow the site's origin in the CORS rules of the image bucket so saved pictures can be downloaded.
+- **Session:** the HttpOnly cookie is never readable by scripts. The app checks for a session only when the readable `XSRF-TOKEN` cookie exists, so guests cause no request.
+
 ## Dependency installation and verification
 
 For a fresh checkout:
@@ -80,11 +96,12 @@ public/
   assets/glb/          staged real-assets-v1 GLBs (10 files, byte-immutable)
 src/
   app/                 bootstrap gate (READY / BLOCKED) and composition root
-  application/         use-case orchestration (WP-5+; empty at WP-3)
+  application/         use-case orchestration: studio, persistence, account, local-to-cloud migration, neutral cloud ports
   domain/              pure WP-1–WP-3 modules (13): controlled-data contracts/validation/projection; semantic state/graph/occupancy/D08/5 atomic commands/pricing; Saved-Design v3 contract/parser/serializer/restore guard
   data/fixtures/       real-assets-v1 staged JSONs + detached checksums; source/ preserves FO-01 ZIP as provenance only
   data/integrity/      detached checksum contract validation
   data/loaders/        exact-byte fetch providers and fail-closed controlled-data loader
+  data/                cloud API client, cloud design repository, Google sign-in
   data/catalogs/       WP-4+ catalog adapter space
   scene/               transform resolver and R3F projection (WP-4)
   persistence/         DesignRepository port and IndexedDB adapter (WP-6)

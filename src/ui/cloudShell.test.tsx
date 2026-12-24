@@ -42,6 +42,15 @@ it('renders every guest page without account controls when no cloud is configure
   }
 });
 
+it('mentions cloud saving in the FAQ only where it exists', () => {
+  const home = (services: CloudServices | null) => renderToStaticMarkup(<LocaleProvider><MemoryRouter>
+    <AppRoutes context={context} cloud={services} /></MemoryRouter></LocaleProvider>);
+  const services = createCloudServices({ VITE_API_BASE_URL: 'http://api.test' }, { hostname: '', cookies: { read: () => '', write: () => {} } });
+  expect(home(null)).toContain('tanpa akun, cloud, atau simpan otomatis');
+  expect(home(services)).toContain('Dengan akun, desain tersimpan di cloud');
+  expect(home(services)).not.toContain('tanpa akun, cloud, atau simpan otomatis');
+});
+
 it('adds only a sign-in button for guests and sends nothing', () => {
   const browser = createFakeCloudApi().browser();
   const services = createCloudServices({ VITE_API_BASE_URL: 'http://api.test' }, { fetch: browser.fetch, cookies: browser.cookies, hostname: '' });

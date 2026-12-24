@@ -2,7 +2,9 @@ import type { CatalogProjection } from '../../../domain/controlledData';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ROUTE_PATHS } from '../../config/routes';
+import { cloudCopy } from '../../i18n/cloud';
 import { useLocale } from '../../i18n/localeContext';
+import { useAccountHandle } from '../../studio/accountContext';
 import type { Locale } from '../../i18n';
 import { CapsuleButton, Sparkle } from '../shared/primitives';
 
@@ -30,6 +32,9 @@ interface FaqContent {
   readonly noticeLabel: string;
   readonly noticeText: string;
 }
+
+/** Its answer depends on whether this site offers cloud accounts. */
+const SAVE_QUESTION = 1;
 
 const FAQ_CONTENT: Record<Locale, FaqContent> = {
   id: {
@@ -263,7 +268,11 @@ function ChamferedFrame({
  */
 export default function FaqAccordionSection({ catalog }: { readonly catalog: CatalogProjection }) {
   const { locale } = useLocale();
+  const hasCloud = useAccountHandle() !== null;
   const content = FAQ_CONTENT[locale];
+  const items = hasCloud
+    ? content.items.map((item, index) => index === SAVE_QUESTION ? { ...item, ...cloudCopy[locale].faqSave } : item)
+    : content.items;
   const facts = (text: string) => text.replace('{count}', String(catalog.selectableCards.length))
     .replace('{version}', catalog.identities.catalogVersion);
   const [openIndex, setOpenIndex] = useState<number | null>(0);
@@ -391,7 +400,7 @@ export default function FaqAccordionSection({ catalog }: { readonly catalog: Cat
 
           <div className="faq-right">
             <ul className="faq-list">
-              {content.items.map((item, index) => {
+              {items.map((item, index) => {
                 const open = openIndex === index;
                 const triggerId = `faq-trigger-${index}`;
                 const panelId = `faq-panel-${index}`;

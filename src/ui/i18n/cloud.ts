@@ -37,6 +37,10 @@ const id = {
   sharedReadOnly: 'Pratinjau hanya untuk dilihat. Putar atau perbesar untuk melihat detailnya.',
   parts: 'Komponen', total: 'Total simulasi', simulated: 'Harga simulasi, bukan penawaran.', copyEdit: 'Salin & Edit di Studio',
   copyHint: 'Kamu mengedit salinan. Desain aslinya tidak berubah.',
+  faqSave: {
+    a: 'Bisa. Tanpa akun, simpan secara manual ke lima slot di browser ini. Dengan akun, desain tersimpan di cloud dan bisa dibuka di perangkat lain.',
+    meta: '5 Slot Lokal • Cloud dengan Akun',
+  },
   errors: {
     unauthenticated: 'Sesi login berakhir. Masuk lagi.', network: 'Layanan cloud tidak bisa dihubungi. Coba lagi.',
     'rate-limited': 'Terlalu banyak permintaan. Coba lagi sebentar lagi.', rejected: 'Permintaan ditolak server.',
@@ -82,6 +86,10 @@ const en: typeof id = {
   sharedReadOnly: 'View-only preview. Rotate or zoom to see the details.',
   parts: 'Components', total: 'Simulated total', simulated: 'Simulated prices, not an offer.', copyEdit: 'Copy & Edit in Studio',
   copyHint: 'You edit a copy. The original design does not change.',
+  faqSave: {
+    a: 'Yes. Without an account, save manually to five slots in this browser. With an account, designs are saved in the cloud and open on other devices.',
+    meta: '5 Local Slots • Cloud with Account',
+  },
   errors: {
     unauthenticated: 'Your session ended. Sign in again.', network: 'The cloud service could not be reached. Try again.',
     'rate-limited': 'Too many requests. Try again in a moment.', rejected: 'The server refused the request.',
