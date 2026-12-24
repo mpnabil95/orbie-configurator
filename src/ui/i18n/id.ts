@@ -378,6 +378,7 @@ const idCopy = {
       "network": "Layanan cloud tidak bisa dihubungi. Draf Studio tetap ada. Periksa Desain Tersimpan sebelum menyimpan ulang sebagai desain baru.",
       "rate-limited": "Terlalu banyak permintaan. Coba lagi sebentar lagi.",
       "rejected": "Layanan cloud menolak desain ini.",
+      "cloud-changed": "Desain ini sudah berubah di tab atau perangkat lain. Tidak ada yang ditimpa.",
       "gone": "Desain cloud ini sudah dihapus. Draf Studio tetap ada. Gunakan Simpan sebagai Desain Baru bila diperlukan.",
     },
   },

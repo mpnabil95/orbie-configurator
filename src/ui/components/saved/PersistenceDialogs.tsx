@@ -1,7 +1,7 @@
 import { localizeProductName } from '../../format/display';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { slotTarget, type SaveOptions } from '../../../application/studioPersistenceController';
-import { validName, type SlotTarget } from '../../../persistence/designRepository';
+import { validName, type DesignId, type SlotTarget } from '../../../persistence/designRepository';
 import { replaceTemplate } from '../../format/display';
 import { useLocale } from '../../i18n/localeContext';
 import type { StudioControllerHandle } from '../../studio/useStudioController';
@@ -20,7 +20,7 @@ export default function PersistenceDialogs({ studio, options, onComplete }: {
   const cancel = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
-  const [selection, setSelection] = useState<SlotTarget | null>(null);
+  const [selection, setSelection] = useState<SlotTarget<DesignId> | null>(null);
 
   useLayoutEffect(() => {
     const rememberTrigger = (event: MouseEvent) => {

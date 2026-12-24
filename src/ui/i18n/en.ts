@@ -380,6 +380,7 @@ const enCopy: SiteCopy = {
       "network": "The cloud service could not be reached. Your Studio draft is intact. Check Saved Designs before saving again as a new design.",
       "rate-limited": "Too many requests. Try again in a moment.",
       "rejected": "The cloud service rejected this design.",
+      "cloud-changed": "This design changed in another tab or device. Nothing was overwritten.",
       "gone": "This cloud design was deleted. Your Studio draft is intact. Use Save as New Design if needed.",
     },
   },

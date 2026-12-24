@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { slotTarget } from '../../application/studioPersistenceController';
 import type { CatalogProjection } from '../../domain/controlledData';
 import type { SemanticDesignState } from '../../domain/semanticState';
-import { SLOT_IDS, type SlotId, type SlotTarget } from '../../persistence/designRepository';
+import { SLOT_IDS, type DesignId, type SlotTarget } from '../../persistence/designRepository';
 import { formatSimulatedIdr, replaceTemplate } from '../format/display';
 import type { StudioControllerHandle } from '../studio/useStudioController';
 import { Link } from 'react-router-dom';
@@ -28,7 +28,7 @@ const SLOT_ACTION =
   'inline-flex items-center justify-center gap-1 rounded-lg border border-chrome-silver px-2 py-1.5 text-xs font-medium disabled:opacity-50';
 
 interface OrderSlotTarget {
-  readonly slotId: SlotId;
+  readonly slotId: DesignId;
   readonly revisionToken: string;
   readonly design: SemanticDesignState;
   readonly displayName: string;
@@ -38,7 +38,7 @@ interface OrderSlotTarget {
 export default function DesainTersimpan({ studio, catalog, onOpen }: {
   readonly studio: StudioControllerHandle;
   readonly catalog: CatalogProjection;
-  readonly onOpen: (target: SlotTarget) => void;
+  readonly onOpen: (target: SlotTarget<DesignId>) => void;
 }) {
   const { copy, locale } = useLocale();
   const labels = copy.persistence;
