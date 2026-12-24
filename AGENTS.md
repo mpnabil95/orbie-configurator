@@ -4,13 +4,15 @@
 
 ## Authority
 
-The Project Owner controls scope and strategic decisions. Implement only the approved first-MVP scope (desktop-browser, local-first, backend-free demonstrator; Indonesian default / English toggle). Escalate changes to product scope, architecture, catalog identity, asset integrity, saved-design v3, CR-SAVE-01/02, D08 semantics, privacy/security or product claims.
+The Project Owner controls scope and strategic decisions. Implement only the approved scope (desktop-browser, local-first demonstrator plus the Gate 2B cloud features below; Indonesian default / English toggle). Escalate changes to product scope, architecture, catalog identity, asset integrity, saved-design v3, CR-SAVE-01/02, D08 semantics, privacy/security or product claims.
 
 ## Source precedence
 
 Latest explicit Project Owner decisions and Decision & Change Log (including `CR-ASSET-01`, `CR-SAVE-01/02`, `ASSET-STAGE-01`, `AGENT-STACK-01` / ADR-12 Amended, `WP0-REPO-01`) → 08D approved MVP baseline v0.2 + §14 `CR-ASSET-01` and 08E v0.2 (`CR-SAVE-01/02`) → 03A v0.2 and 03C accepted architecture v0.2 + §19 `CR-ASSET-01` and 03D (`CR-SAVE-02`) → authoritative controlled data contracts (`real-assets-v1_manifest.json`, `real-assets-v1_starter_v3.json`, detached SHA-256 inventory `detached-checksums-wp1.json`) → WP briefs with controlling addenda → 06L W09-AP-01–12 → 04A–04G handover. TP-01 is partial historical evidence only. Archived Build 0.1.0/0.1.1 is not the production baseline. The historical `FO-01` v1.0.0 ZIP in `src/data/fixtures/source/` is preserved strictly as audit provenance and is never loaded at runtime.
 
 ## Active controlled contracts
+
+- **Gate 2B (24 Dec 2026, Project Owner decision; supersedes the backend-free limits of the first MVP where they conflict):** accounts (Google login), cloud save, explicit local-to-cloud migration and `/design/:shareCode` are in scope, following `HANDOVER_FASE_2_3_SPEC.md` in the private `orbie-api` repository. Guest mode stays local-first: five IndexedDB slots, no account, no API calls except opening a shared link. Saved-Design v3 is unchanged. Auth uses HttpOnly session cookies; never store a token in the browser. The app layer reaches the backend only through the neutral ports in `src/application/cloudPorts.ts`.
 
 - **CR-ASSET-01 (16 Dec 2026, options 1B/2B/3B/4):** `catalogId: "real-assets-v1"`, `catalogVersion: "1.0.0"`, `starterId: "bag-charm-real-asset-starter"`, `fixtureVersion: "2.0.0"`, `designSchemaVersion: 3`. Supersedes procedural `FO-01`, `reference-a@0.1.0` and Saved-Design v2.
 - **Catalog structure:** 10 runtime products (3 base, 1 non-selectable structural connector `connector-01-jump-ring`, 3 chain, 3 charm) / 9 selectable customer cards; 16 unique `colorId` tokens / 44 product-color combinations (exact lowercase tokens preserved); 29 anchors (8 structural + 18 decorative chain slots + 3 charm `top-bail`); 2 digital rules (`RING_TO_RING`, `RING_TO_BAIL`); dynamic chain digital capacities (`50mm=6`, `70mm=8`, `plastic=4`); derived simulated IDR pricing (starter Rp 2.920) is never stored in v3.
@@ -40,8 +42,9 @@ Latest explicit Project Owner decisions and Decision & Change Log (including `CR
 - Preserve the exact seven-key saved-design v3 envelope and exact-match identity/version guard.
 - Fixture/catalog mismatch or invalid data fails closed; never substitute defaults silently.
 - Reference-only notice (`MVP-D06`); safe leaf decorative removal (`MVP-D07`); `MVP-D08` 4 fixture compatibility outcomes stay separate from the unsupported demonstrator response.
-- The first MVP is desktop-browser oriented, local-first and backend-free (no runtime DB/API).
-- No accounts, cloud sync, cross-device access, commerce, pricing, inventory, payments, orders, shipping, admin, physics or arbitrary freeform editing.
+- Guest mode is desktop-browser oriented, local-first and works without a backend. Accounts and cloud save exist only as defined by Gate 2B above.
+- A save conflict is never resolved by overwriting silently, and a local slot is never deleted before the server confirms its import.
+- No commerce, pricing, inventory, payments, orders, shipping, admin, physics or arbitrary freeform editing.
 - Controlled loaded data is exposed read-only / deeply immutable. Never claim physical fit, dimensions, strength, load capacity, manufacturing accuracy or DIY feasibility from digital reference data.
 
 ## Working method
