@@ -376,6 +376,11 @@ const enCopy: SiteCopy = {
       "incompatible": "The design version is incompatible with the active catalog.",
       "saved": "Design saved.",
       "deleted": "Design deleted.",
+      "unauthenticated": "Your session ended. Your Studio draft is intact. Sign in again to save to the cloud.",
+      "network": "The cloud service could not be reached. Your Studio draft is intact. Check Saved Designs before saving again as a new design.",
+      "rate-limited": "Too many requests. Try again in a moment.",
+      "rejected": "The cloud service rejected this design.",
+      "gone": "This cloud design was deleted. Your Studio draft is intact. Use Save as New Design if needed.",
     },
   },
   savedPage: {

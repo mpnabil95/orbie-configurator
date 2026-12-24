@@ -374,6 +374,11 @@ const idCopy = {
       "incompatible": "Versi desain tidak kompatibel dengan katalog aktif.",
       "saved": "Desain tersimpan.",
       "deleted": "Desain dihapus.",
+      "unauthenticated": "Sesi login berakhir. Draf Studio tetap ada. Masuk lagi untuk menyimpan ke cloud.",
+      "network": "Layanan cloud tidak bisa dihubungi. Draf Studio tetap ada. Periksa Desain Tersimpan sebelum menyimpan ulang sebagai desain baru.",
+      "rate-limited": "Terlalu banyak permintaan. Coba lagi sebentar lagi.",
+      "rejected": "Layanan cloud menolak desain ini.",
+      "gone": "Desain cloud ini sudah dihapus. Draf Studio tetap ada. Gunakan Simpan sebagai Desain Baru bila diperlukan.",
     },
   },
   savedPage: {
