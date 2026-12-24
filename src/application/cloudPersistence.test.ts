@@ -239,3 +239,11 @@ it('shows loading instead of the outdated list after an import', async () => {
   await pending;
   expect(a.state().slots).toHaveLength(1);
 });
+
+it('unlinks but keeps the draft when a refresh shows the design was deleted elsewhere', async () => {
+  const { api, a, design } = await setup();
+  a.controller.editName('Belum disimpan');
+  api.designs.delete(design.id);
+  await a.controller.refresh();
+  expect(a.state()).toMatchObject({ linkedSlotId: null, notice: 'gone', displayName: 'Belum disimpan', isDirty: true });
+});
