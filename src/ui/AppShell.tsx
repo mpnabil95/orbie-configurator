@@ -1,5 +1,8 @@
 import type { DesignRepository } from '../persistence/designRepository';
 import type { SceneAdapterHandle } from '../scene/SceneAdapter';
+import type { CloudServices } from '../application/cloudPorts';
+import AccountBanner from './components/account/AccountBanner';
+import LoginDialog from './components/account/LoginDialog';
 import PersistenceDialogs from './components/saved/PersistenceDialogs';
 import { ROUTE_PATHS } from './config/routes';
 import { useLocale } from './i18n/localeContext';
@@ -14,6 +17,9 @@ import DesainTersimpan from './pages/DesainTersimpan';
 import Katalog from './pages/Katalog';
 import NotFound from './pages/NotFound';
 import Studio from './pages/Studio';
+import { cloudCopy } from './i18n/cloud';
+import { AccountContext } from './studio/accountContext';
+import { useAccount } from './studio/useAccount';
 import { useStudioController } from './studio/useStudioController';
 
 function ScrollAndHashManager() {
@@ -41,19 +47,23 @@ function ScrollAndHashManager() {
  * Router-agnostic route tree. Exported separately so Node SSR tests can wrap it
  * in MemoryRouter without adding jsdom or Testing Library.
  */
-export function AppRoutes({ context, repository }: {
+export function AppRoutes({ context, repository, cloud = null }: {
   readonly context: ValidatedReferenceContext;
   readonly repository?: DesignRepository;
+  readonly cloud?: CloudServices | null;
 }) {
   const studio = useStudioController(context, repository);
   const { controller } = studio;
+  const account = useAccount(cloud, studio);
+  const accountController = account?.controller;
   const scene = useRef<SceneAdapterHandle>(null);
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { copy } = useLocale();
+  const { copy, locale } = useLocale();
   const prefix = copy.persistence.defaultName;
   const options: SaveOptions = {
     defaultNames: { 1: prefix + ' 1', 2: prefix + ' 2', 3: prefix + ' 3', 4: prefix + ' 4', 5: prefix + ' 5' },
+    fallbackName: cloudCopy[locale].fallbackName,
     capture: () => captureThumbnail(scene.current),
   };
   async function navigateOnOpen(action: Promise<boolean>) {
@@ -64,11 +74,12 @@ export function AppRoutes({ context, repository }: {
     if (pathname !== ROUTE_PATHS.saved && pathname !== ROUTE_PATHS.studio) return;
     const refresh = () => { void controller.refresh(); };
     refresh();
-    window.addEventListener('focus', refresh);
-    return () => window.removeEventListener('focus', refresh);
-  }, [pathname, controller]);
+    const onFocus = accountController ? () => { void accountController.verify().then(refresh); } : refresh;
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [pathname, controller, accountController]);
   return (
-    <>
+    <AccountContext value={account}>
       <ScrollAndHashManager />
       <Routes>
         <Route element={<SiteLayout componentCount={context.catalog.selectableCards.length} />}>
@@ -80,14 +91,20 @@ export function AppRoutes({ context, repository }: {
         <Route path="studio" element={<Studio context={context} studio={studio} scene={scene} options={options} />} />
       </Routes>
       <PersistenceDialogs studio={studio} options={options} onComplete={navigateOnOpen} />
-    </>
+      {account && <>
+        <LoginDialog account={account} />
+        <AccountBanner account={account} />
+      </>}
+    </AccountContext>
   );
 }
 
 export default function AppShell({
   context,
+  cloud,
 }: {
   readonly context: ValidatedReferenceContext;
+  readonly cloud?: CloudServices | null;
 }) {
-  return <AppRoutes context={context} />;
+  return <AppRoutes context={context} cloud={cloud} />;
 }

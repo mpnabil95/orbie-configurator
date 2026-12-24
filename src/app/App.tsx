@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import type { BootstrapResult, ValidatedReferenceContext } from '../domain/controlledData';
 import { loadControlledData } from '../data/loaders/controlledDataLoader';
 import { createBrowserByteProvider } from '../data/loaders/browserByteProvider';
+import { createCloudServices } from '../data/cloudServices';
 
 export type AppBootstrapState =
   | { readonly kind: 'pending' }
@@ -73,6 +74,7 @@ export function BootstrapView({ state }: { state: AppBootstrapState }) {
 }
 
 const AppRoutes = lazy(() => import('../ui/AppShell').then(module => ({ default: module.AppRoutes })));
+const cloud = createCloudServices();
 const Wp4Preview = lazy(() => import('./Wp4Preview'));
 
 export function App() {
@@ -101,7 +103,7 @@ export function App() {
     return <Suspense fallback={<BootstrapView state={state} />}>
       <LocaleProvider>
         <BrowserRouter basename={import.meta.env.BASE_URL}>
-          <AppRoutes context={state.context} />
+          <AppRoutes context={state.context} cloud={cloud} />
         </BrowserRouter>
       </LocaleProvider>
     </Suspense>;

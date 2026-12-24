@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { slotTarget, type SaveOptions } from '../../../application/studioPersistenceController';
 import { validName, type DesignId, type SlotTarget } from '../../../persistence/designRepository';
 import { replaceTemplate } from '../../format/display';
+import { cloudCopy } from '../../i18n/cloud';
 import { useLocale } from '../../i18n/localeContext';
 import type { StudioControllerHandle } from '../../studio/useStudioController';
 
@@ -15,6 +16,7 @@ export default function PersistenceDialogs({ studio, options, onComplete }: {
 }) {
   const { session, controller } = studio;
   const { locale, copy: { persistence: copy, studio: { inspector } } } = useLocale();
+  const cloud = cloudCopy[locale];
   const { dialog, busy } = session;
   const modal = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
@@ -61,7 +63,9 @@ export default function PersistenceDialogs({ studio, options, onComplete }: {
     target.slotId === selection?.slotId && target.expectedRevision === selection.expectedRevision);
   const component = dialog?.kind === 'delete-component' ? studio.derived.selectedProduct : null;
   const title = dialog?.kind === 'guard'
-    ? dialog.destination.kind === 'open' ? copy.guardOpen : copy.guardReset
+    ? dialog.destination.kind === 'reset' ? copy.guardReset
+      : dialog.destination.kind === 'leave' ? cloud.guardLeave : copy.guardOpen
+    : dialog?.kind === 'conflict' ? cloud.conflictTitle
     : dialog?.kind === 'delete-component' ? inspector.deleteComponent
       : dialog?.kind === 'delete' ? copy.deleteTitle : copy.overwriteTitle;
 
@@ -84,7 +88,14 @@ export default function PersistenceDialogs({ studio, options, onComplete }: {
             {replaceTemplate(copy.slotChoice, { slot: target.slotId, name })}
           </label>)}
         </fieldset>}
-        {dialog.kind === 'delete' && <p className="mb-4">{replaceTemplate(copy.deleteBody, { slot: dialog.target.slotId })}</p>}
+        {dialog.kind === 'delete' && <p className="mb-4 break-words">{session.remote
+          ? replaceTemplate(cloud.deleteBody, { name: choices.find(({ target }) => target.slotId === dialog.target.slotId)?.name ?? '' })
+          : replaceTemplate(copy.deleteBody, { slot: dialog.target.slotId })}</p>}
+        {dialog.kind === 'conflict' && <div className="mb-4 grid gap-2" data-conflict="">
+          <p>{replaceTemplate(cloud.conflictBody, { time: new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en',
+            { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(dialog.lastSavedAt)) })}</p>
+          <p className="text-sm">{cloud.conflictLoadHint}</p>
+        </div>}
         {dialog.kind === 'delete-component' && <p className="mb-4">{replaceTemplate(
           dialog.descendantCount === 1 ? inspector.deleteSingleDescendant : inspector.deleteDescendants,
           { name: component ? localizeProductName(component, locale) : dialog.instanceId, count: dialog.descendantCount },
@@ -96,6 +107,10 @@ export default function PersistenceDialogs({ studio, options, onComplete }: {
             <button type="button" className={button} onClick={() => void onComplete(controller.guard('discard', options))}>{copy.discard}</button>
             <button type="button" className={button} disabled={!validName(session.displayName)}
               onClick={() => void onComplete(controller.guard('save', options))}>{copy.saveFirst}</button>
+          </>}
+          {dialog.kind === 'conflict' && <>
+            <button type="button" className={button} onClick={() => void onComplete(controller.resolveConflict('load', options))}>{cloud.conflictLoad}</button>
+            <button type="button" className={button} onClick={() => void controller.resolveConflict('save-new', options)}>{cloud.conflictNew}</button>
           </>}
           {dialog.kind === 'delete' && <button type="button" className={button}
             onClick={() => void controller.confirmDelete()}>{copy.confirmDelete}</button>}

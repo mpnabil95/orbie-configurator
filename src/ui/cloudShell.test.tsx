@@ -1,0 +1,92 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { expect, it, vi } from 'vitest';
+import type { AccountState } from '../application/accountController';
+import type { CloudServices } from '../application/cloudPorts';
+import type { StudioPersistenceController } from '../application/studioPersistenceController';
+import { createCloudServices } from '../data/cloudServices';
+import { createFakeCloudApi } from '../test/fakeCloudApi';
+import { wp5Context as context } from '../test/wp5Reference';
+import { AppRoutes } from './AppShell';
+import AccountBanner from './components/account/AccountBanner';
+import AccountMenu from './components/account/AccountMenu';
+import LoginDialog from './components/account/LoginDialog';
+import PersistenceDialogs from './components/saved/PersistenceDialogs';
+import { cloudCopy } from './i18n/cloud';
+import { LocaleProvider } from './i18n/LocaleProvider';
+import { AccountContext, type AccountHandle } from './studio/accountContext';
+import type { StudioControllerHandle } from './studio/useStudioController';
+
+const user = { id: 'sari', name: 'Sari', email: 'sari@example.com' };
+const cloud = { mountGoogleButton: null } as CloudServices;
+
+function account(patch: Partial<AccountState>, services: CloudServices = cloud): AccountHandle {
+  return {
+    cloud: services, controller: {} as AccountHandle['controller'], signOut: () => {},
+    state: { status: 'guest', user: null, busy: false, loginOpen: false, error: null, switched: false, ...patch },
+  };
+}
+const render = (node: React.ReactNode) => renderToStaticMarkup(<LocaleProvider><MemoryRouter>{node}</MemoryRouter></LocaleProvider>);
+const menu = (handle: AccountHandle | null) => render(<AccountContext value={handle}><AccountMenu /></AccountContext>);
+
+it('renders every guest page without account controls when no cloud is configured', () => {
+  for (const path of ['/', '/studio', '/katalog', '/desain-tersimpan']) {
+    const html = renderToStaticMarkup(<LocaleProvider><MemoryRouter initialEntries={[path]}><AppRoutes context={context} /></MemoryRouter></LocaleProvider>);
+    expect(html, path).not.toMatch(/data-account|data-dev-login|login-title/);
+  }
+});
+
+it('adds only a sign-in button for guests and sends nothing', () => {
+  const browser = createFakeCloudApi().browser();
+  const services = createCloudServices({ VITE_API_BASE_URL: 'http://api.test' }, { fetch: browser.fetch, cookies: browser.cookies, hostname: '' });
+  const html = renderToStaticMarkup(<LocaleProvider><MemoryRouter initialEntries={['/desain-tersimpan']}>
+    <AppRoutes context={context} cloud={services} /></MemoryRouter></LocaleProvider>);
+  expect(html).toContain('data-account="guest"');
+  expect(html.match(/data-slot-status="loading"/g)).toHaveLength(5);
+  expect(browser.calls).toEqual([]);
+});
+
+it('shows the account state in the menu', () => {
+  expect(menu(null)).toBe('');
+  expect(menu(account({}))).toContain('>Masuk<');
+  expect(menu(account({ status: 'checking' }))).toContain('disabled=""');
+  expect(menu(account({ status: 'signed-in', user }))).toMatch(/Sari.*Keluar/s);
+  expect(menu(account({ status: 'expired', user }))).toContain('Masuk lagi');
+});
+
+it('offers a way forward for every account problem', () => {
+  const banner = (patch: Partial<AccountState>) => render(<AccountBanner account={account(patch)} />);
+  expect(banner({ status: 'signed-in', user })).toBe('');
+  expect(banner({ status: 'expired', user })).toMatch(/Draf Studio tetap ada.*Masuk lagi.*Lanjut sebagai tamu/s);
+  expect(banner({ status: 'expired', user, loginOpen: true })).toBe('');
+  expect(banner({ status: 'unreachable' })).toContain('Coba lagi');
+  expect(banner({ status: 'signed-in', user, error: 'network' })).toContain('Kamu masih masuk');
+  expect(banner({ status: 'signed-in', user, switched: true })).toContain('Sekarang masuk sebagai Sari');
+});
+
+it('explains a missing Google configuration and a refused login', () => {
+  const html = render(<LoginDialog account={account({ loginOpen: true, error: 'account-conflict' })} />);
+  expect(html).toContain('Login Google belum dikonfigurasi');
+  expect(html).toContain('sudah tertaut ke akun Google lain');
+  expect(html).not.toContain('data-dev-login');
+  expect(render(<LoginDialog account={account({ loginOpen: true }, { ...cloud, signInWithPassword: vi.fn() })} />)).toContain('data-dev-login');
+});
+
+it('offers loading or a new design on conflict, and no overwrite', () => {
+  const studio = {
+    session: { dialog: { kind: 'conflict', target: { slotId: 'x', expectedRevision: 'y' }, lastSavedAt: new Date(0).toISOString() },
+      busy: false, slots: [], remote: true, displayName: 'Draf' },
+    controller: {} as StudioPersistenceController, derived: {},
+  } as unknown as StudioControllerHandle;
+  const html = render(<PersistenceDialogs studio={studio} options={{ defaultNames: {} as never, capture: async () => null }} onComplete={async () => {}} />);
+  expect(html).toContain('data-conflict');
+  expect(html.match(/<button/g)).toHaveLength(3);
+  for (const label of ['Batal', 'Muat versi cloud', 'Simpan sebagai desain baru']) expect(html).toContain(label);
+  expect(html).not.toContain('Timpa');
+});
+
+it('keeps cloud copy in ID/EN parity', () => {
+  const keys = (value: object): string[] => Object.entries(value).flatMap(([key, entry]) =>
+    typeof entry === 'object' ? keys(entry).map(child => `${key}.${child}`) : [key]);
+  expect(keys(cloudCopy.en)).toEqual(keys(cloudCopy.id));
+});

@@ -8,6 +8,7 @@ import {
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useLocale } from '../i18n/localeContext';
 import { ROUTE_PATHS } from '../config/routes';
+import AccountMenu from '../components/account/AccountMenu';
 import { OrbieLogo } from './OrbieLogo';
 
 const NAV_ITEMS = [
@@ -164,6 +165,8 @@ export default function Navbar() {
                     )
                   })}
                 </div>
+
+                <AccountMenu />
 
                 <Link
                   to={ROUTE_PATHS.studio}

@@ -4,6 +4,7 @@ import type { ControlledIdentities } from '../../../domain/controlledData';
 import type { SiteCopy } from '../../i18n/id';
 import { replaceTemplate } from '../../format/display';
 import { useLocale } from '../../i18n/localeContext';
+import { cloudCopy } from '../../i18n/cloud';
 import { workspaceCopy } from '../../i18n/workspace';
 import { OrbieLogomark } from '../../layout/OrbieLogo';
 
@@ -68,7 +69,7 @@ export default function WorkspaceToolbar({
           >
             <span className="h-2 w-2 rounded-full bg-chrome-silver" aria-hidden="true" />
             {session.linkedSlotId
-              ? replaceTemplate(persistence.linked, { slot: session.linkedSlotId })
+              ? session.remote ? cloudCopy[locale].linked : replaceTemplate(persistence.linked, { slot: session.linkedSlotId })
               : persistence.unsaved}
             {session.isDirty && ' · ' + persistence.dirty}
           </span>
