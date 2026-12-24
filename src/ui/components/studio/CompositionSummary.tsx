@@ -18,6 +18,7 @@ export default function CompositionSummary({
   chainOccupancies,
   pricing,
   starterSimulatedPriceIdr,
+  onOrder,
 }: {
   readonly copy: SiteCopy;
   readonly locale: Locale;
@@ -26,6 +27,7 @@ export default function CompositionSummary({
   readonly chainOccupancies: readonly ChainOccupancy[];
   readonly pricing: SimulatedPricingResult;
   readonly starterSimulatedPriceIdr: number;
+  readonly onOrder: (trigger: HTMLButtonElement) => void;
 }) {
   const summaryCopy = copy.studio.summary;
 
@@ -127,6 +129,15 @@ export default function CompositionSummary({
           {summaryCopy.disclaimer}
         </p>
       </div>
+      <button
+        type="button"
+        data-order-trigger=""
+        disabled={!pricing.ok}
+        className="orbie-btn orbie-btn--blue mt-3 w-full px-4 py-2 text-sm disabled:opacity-50"
+        onClick={(event) => onOrder(event.currentTarget)}
+      >
+        {copy.order.trigger}
+      </button>
     </section>
   );
 }

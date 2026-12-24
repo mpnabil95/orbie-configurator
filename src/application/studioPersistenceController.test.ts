@@ -223,6 +223,21 @@ it('deletes leaves immediately and confirms an entire branch as one undoable ste
   expect(state().studio.history.present).toBe(removed);
 });
 
+it('exposes the WP-3-validated design only on occupied slot summaries', async () => {
+  const { controller, rows, state } = setup();
+  await controller.save('new', options);
+  const occupied = state().slots?.find(slot => slot.slotId === 1);
+  expect(occupied).toMatchObject({ kind: 'occupied', slotId: 1 });
+  if (occupied?.kind === 'occupied') expect(occupied.design).toEqual(wp5Context.starter);
+
+  const row = rows.get(1)!;
+  rows.set(1, { ...row, payload: { ...wp5Context.starter, fixtureVersion: '2.0.0' } });
+  await controller.refresh();
+  const rejected = state().slots?.find(slot => slot.slotId === 1);
+  expect(rejected?.kind).toBe('incompatible');
+  expect('design' in (rejected ?? {})).toBe(false);
+});
+
 it('lists the accepted WP-6 payload identity as incompatible', async () => {
   const { controller, rows, state } = setup();
   await controller.save('new', options);

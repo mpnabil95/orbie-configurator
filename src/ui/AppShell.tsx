@@ -74,7 +74,7 @@ export function AppRoutes({ context, repository }: {
         <Route element={<SiteLayout componentCount={context.catalog.selectableCards.length} />}>
           <Route index element={<Beranda context={context} />} />
           <Route path="katalog" element={<Katalog context={context} />} />
-          <Route path="desain-tersimpan" element={<DesainTersimpan studio={studio} onOpen={target => void navigateOnOpen(controller.open(target))} />} />
+          <Route path="desain-tersimpan" element={<DesainTersimpan studio={studio} catalog={context.catalog} onOpen={target => void navigateOnOpen(controller.open(target))} />} />
           <Route path="*" element={<NotFound />} />
         </Route>
         <Route path="studio" element={<Studio context={context} studio={studio} scene={scene} options={options} />} />

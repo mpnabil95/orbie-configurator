@@ -1,8 +1,12 @@
+import { useEffect, useRef, useState } from 'react';
 import { slotTarget } from '../../application/studioPersistenceController';
-import { SLOT_IDS, type SlotTarget } from '../../persistence/designRepository';
-import { formatSimulatedIdr } from '../format/display';
+import type { CatalogProjection } from '../../domain/controlledData';
+import type { SemanticDesignState } from '../../domain/semanticState';
+import { SLOT_IDS, type SlotId, type SlotTarget } from '../../persistence/designRepository';
+import { formatSimulatedIdr, replaceTemplate } from '../format/display';
 import type { StudioControllerHandle } from '../studio/useStudioController';
 import { Link } from 'react-router-dom';
+import OrderSummaryDialog from '../components/order/OrderSummaryDialog';
 import FolderCard, { SlotPreview } from '../components/saved/FolderCard';
 import MoonOrbitEmblem from '../components/saved/MoonOrbitEmblem';
 import {
@@ -23,16 +27,36 @@ const CTA_BASE =
 const SLOT_ACTION =
   'inline-flex items-center justify-center gap-1 rounded-lg border border-chrome-silver px-2 py-1.5 text-xs font-medium disabled:opacity-50';
 
-export default function DesainTersimpan({ studio, onOpen }: {
+interface OrderSlotTarget {
+  readonly slotId: SlotId;
+  readonly revisionToken: string;
+  readonly design: SemanticDesignState;
+  readonly displayName: string;
+  readonly thumbnail: string | null;
+}
+
+export default function DesainTersimpan({ studio, catalog, onOpen }: {
   readonly studio: StudioControllerHandle;
+  readonly catalog: CatalogProjection;
   readonly onOpen: (target: SlotTarget) => void;
 }) {
   const { copy, locale } = useLocale();
   const labels = copy.persistence;
   const { session, controller } = studio;
+  const orderTrigger = useRef<HTMLButtonElement>(null);
+  const [orderTarget, setOrderTarget] = useState<OrderSlotTarget | null>(null);
+  const [orderOpen, setOrderOpen] = useState(false);
   const count = session.slots?.filter(slot => slot.kind !== 'empty').length;
   const locked = session.busy || !!session.dialog || session.loadError;
   const page = copy.savedPage;
+
+  useEffect(() => {
+    if (!orderOpen || !orderTarget || !session.slots) return;
+    const current = session.slots.find(slot => slot.slotId === orderTarget.slotId);
+    if (current?.kind !== 'occupied' || current.metadata.revisionToken !== orderTarget.revisionToken) {
+      setOrderOpen(false);
+    }
+  }, [session.slots, orderOpen, orderTarget]);
 
   const infoItems = [
     {
@@ -205,6 +229,28 @@ export default function DesainTersimpan({ studio, onOpen }: {
                         onClick={() => { if (target) controller.askDelete(target); }}>
                         <TrashIcon className="h-3 w-3" />{page.slotDelete}
                       </button>
+                      {slot?.kind === 'occupied' && (
+                        <button
+                          type="button"
+                          data-order-trigger=""
+                          disabled={locked}
+                          aria-label={replaceTemplate(copy.order.slotActionAria, { slot: label })}
+                          className={`${SLOT_ACTION} col-span-2`}
+                          onClick={(event) => {
+                            orderTrigger.current = event.currentTarget;
+                            setOrderTarget({
+                              slotId: slot.slotId,
+                              revisionToken: slot.metadata.revisionToken,
+                              design: slot.design,
+                              displayName: slot.metadata.displayName,
+                              thumbnail: slot.metadata.thumbnail,
+                            });
+                            setOrderOpen(true);
+                          }}
+                        >
+                          {copy.order.slotAction}
+                        </button>
+                      )}
                     </div>
                   </div>
                 </FolderCard>
@@ -234,6 +280,17 @@ export default function DesainTersimpan({ studio, onOpen }: {
 
         <p className="text-center text-[11.5px] text-[#8B8EA8]">{page.disclaimer}</p>
       </div>
+      {orderTarget && (
+        <OrderSummaryDialog
+          open={orderOpen}
+          designState={orderTarget.design}
+          catalog={catalog}
+          displayName={orderTarget.displayName}
+          pngSource={{ kind: 'stored', thumbnail: orderTarget.thumbnail }}
+          returnFocusTo={orderTrigger}
+          onClose={() => setOrderOpen(false)}
+        />
+      )}
     </div>
   );
 }

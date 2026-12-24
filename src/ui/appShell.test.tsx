@@ -1,14 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { createRef } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { BootstrapView } from '../app/App';
+import type { SlotSummary } from '../application/studioPersistenceController';
 import type { ValidatedReferenceContext } from '../domain/controlledData';
 import { wp5Context as context } from '../test/wp5Reference';
 import { AppRoutes } from './AppShell';
+import OrderSummaryDialog from './components/order/OrderSummaryDialog';
 import { getCopy } from './i18n';
 import { LocaleProvider } from './i18n/LocaleProvider';
+import DesainTersimpan from './pages/DesainTersimpan';
+import type { StudioControllerHandle } from './studio/useStudioController';
 
 function renderRoute(path: string, ctx: ValidatedReferenceContext = context): string {
   return renderToStaticMarkup(
@@ -235,6 +240,11 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(html).toContain('Simpan sebagai Desain Baru');
     expect(html).toContain('Kembali ke Desain Starter');
     expect(html).not.toContain('data-saved-design=');
+    expect(html).toContain('data-order-trigger');
+    expect(html).toContain('Order / Salin Ringkasan');
+    expect(html).toContain('data-order-summary-dialog');
+    expect(html).toContain('Ringkasan Pesanan');
+    expect(html).toContain('SUSUNAN RAKITAN');
   });
 
   it('keeps bilingual WP-6 persistence copy and starter bundle references', () => {
@@ -244,6 +254,9 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
       expect(Object.keys(copy.persistence.notices)).toEqual(Object.keys(getCopy('id').persistence.notices));
       expect(copy.home.pricing.connectorDescription).toContain('10 mm');
       expect(copy.home.pricing.connectorDescription).toContain('6 mm');
+      expect(Object.keys(copy.order)).toEqual(Object.keys(getCopy('id').order));
+      expect(copy.order.trigger).toBeTruthy();
+      expect(copy.order.whatsapp).toBeTruthy();
     }
   });
 
@@ -293,6 +306,70 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(html).toContain('Halaman ini belum ada di orbit.');
     expect(html).toContain('href="/studio"');
     expect(html).toContain('href="/katalog"');
+  });
+
+  it('renders the order action on valid occupied Saved Designs slots only', () => {
+    const slots: readonly SlotSummary[] = [
+      {
+        kind: 'occupied',
+        slotId: 1,
+        price: 8180,
+        design: context.starter,
+        metadata: {
+          slotId: 1,
+          displayName: 'Gold Starter',
+          thumbnail: null,
+          lastSavedAt: new Date(0).toISOString(),
+          revisionToken: 'rev-1',
+        },
+      },
+      { kind: 'empty', slotId: 2 },
+      { kind: 'corrupt', slotId: 3, target: { slotId: 3, expectedRevision: 'rev-3' } },
+      { kind: 'incompatible', slotId: 4, target: { slotId: 4, expectedRevision: 'rev-4' } },
+      { kind: 'empty', slotId: 5 },
+    ];
+    const studio = {
+      session: { slots, busy: false, dialog: null, loadError: false },
+      controller: { askDelete: () => {}, refresh: () => Promise.resolve() },
+    } as unknown as StudioControllerHandle;
+    const html = renderToStaticMarkup(
+      <LocaleProvider>
+        <MemoryRouter>
+          <DesainTersimpan studio={studio} catalog={context.catalog} onOpen={() => {}} />
+        </MemoryRouter>
+      </LocaleProvider>,
+    );
+    expect(html.match(/data-order-trigger=/g)).toHaveLength(1);
+    expect(html).toContain('Order WA / Salin');
+    expect(html).not.toContain('data-order-summary-dialog');
+    for (const slotId of [2, 3, 4, 5]) {
+      const start = html.indexOf(`data-slot-id="${slotId}"`);
+      const end = html.indexOf('</li>', start);
+      expect(html.slice(start, end)).not.toContain('data-order-trigger');
+    }
+  });
+
+  it('renders the order dialog summary in SSR and disables stored PNG download when thumbnail is null', () => {
+    const html = renderToStaticMarkup(
+      <LocaleProvider>
+        <OrderSummaryDialog
+          open
+          designState={context.starter}
+          catalog={context.catalog}
+          displayName=""
+          pngSource={{ kind: 'stored', thumbnail: null }}
+          returnFocusTo={createRef<HTMLElement>()}
+          onClose={() => {}}
+        />
+      </LocaleProvider>,
+    );
+    expect(html).toContain('data-order-summary-dialog');
+    expect(html).toContain('Rp 8.180');
+    expect(html).toContain('SUSUNAN RAKITAN');
+    expect(html).toContain('Desain tersimpan ini tidak memiliki foto pratinjau PNG.');
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Unduh Foto Desain \(PNG\)<\/button>/);
+    expect(html).toContain('Salin Ringkasan');
+    expect(html).toContain('Order via WhatsApp');
   });
 });
 

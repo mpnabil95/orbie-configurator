@@ -3,6 +3,7 @@ import { equalDesign } from '../app/designHistory';
 import type { ValidatedReferenceContext } from '../domain/controlledData';
 import { restoreSavedDesignV3 } from '../domain/savedDesignRestore';
 import { serializeSavedDesignV3 } from '../domain/savedDesignSerializer';
+import type { SemanticDesignState } from '../domain/semanticState';
 import { calculateSimulatedPricing } from '../domain/simulatedPricing';
 import {
   isThumbnail, validName, type DesignRepository, type RepoError, type SaveDraft,
@@ -12,7 +13,13 @@ import { createStudioState, reduceStudioState, type StudioAction, type StudioSta
 
 export type SlotSummary =
   | { kind: 'empty'; slotId: SlotId }
-  | { kind: 'occupied'; slotId: SlotId; metadata: SlotMetadata; price: number }
+  | {
+      kind: 'occupied';
+      slotId: SlotId;
+      metadata: SlotMetadata;
+      price: number;
+      design: SemanticDesignState;
+    }
   | { kind: 'corrupt' | 'incompatible'; slotId: SlotId; target: SlotTarget };
 
 type Destination = { kind: 'reset' } | { kind: 'open'; target: SlotTarget };
@@ -79,7 +86,13 @@ export function createStudioPersistenceController(context: ValidatedReferenceCon
     };
     const price = calculateSimulatedPricing(restored.design, catalog);
     return price.ok
-      ? { kind: 'occupied', slotId: metadata.slotId, metadata, price: price.totalIdr }
+      ? {
+          kind: 'occupied',
+          slotId: metadata.slotId,
+          metadata,
+          price: price.totalIdr,
+          design: restored.design,
+        }
       : { kind: 'corrupt', slotId: metadata.slotId, target };
   }
 

@@ -1,10 +1,11 @@
 import type { SceneAdapterHandle } from '../../scene/SceneAdapter';
 import type { SaveOptions } from '../../application/studioPersistenceController';
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { historyShortcut, redoDesign } from '../../app/designHistory';
 import type { BridgeSize } from '../../application/studioController';
 import type { ValidatedReferenceContext } from '../../domain/controlledData';
+import OrderSummaryDialog from '../components/order/OrderSummaryDialog';
 import CatalogPanel from '../components/studio/CatalogPanel';
 import CompositionSummary from '../components/studio/CompositionSummary';
 import InspectorPanel from '../components/studio/InspectorPanel';
@@ -33,10 +34,20 @@ export default function Studio({ context, studio, scene, options }: {
   const { state, derived, dispatch, controller, session } = studio;
   const { catalog } = context;
   const { candidateProduct, bridgeAvailable } = derived;
+  const orderTrigger = useRef<HTMLButtonElement>(null);
+  const [orderOpen, setOrderOpen] = useState(false);
+
+  async function openOrder(trigger: HTMLButtonElement) {
+    orderTrigger.current = trigger;
+    if (typeof document !== 'undefined' && document.fullscreenElement) {
+      await document.exitFullscreen().catch(() => {});
+    }
+    setOrderOpen(true);
+  }
 
   useEffect(() => {
     function keydown(event: KeyboardEvent) {
-      if (controller.getSnapshot().dialog || controller.getSnapshot().busy) return;
+      if (orderOpen || controller.getSnapshot().dialog || controller.getSnapshot().busy) return;
       if (event.defaultPrevented || event.isComposing) return;
       if (event.key === 'Delete' || event.key === 'Backspace') {
         if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
@@ -53,7 +64,7 @@ export default function Studio({ context, studio, scene, options }: {
     }
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
-  }, [controller, dispatch]);
+  }, [controller, dispatch, orderOpen]);
 
   return (
     <div className="flex min-h-dvh flex-col bg-frost-white text-deep-ink xl:h-dvh xl:overflow-hidden">
@@ -133,12 +144,25 @@ export default function Studio({ context, studio, scene, options }: {
             />
             <CompositionSummary copy={copy} locale={locale} catalog={catalog} designState={state.history.present}
               chainOccupancies={derived.chainOccupancies} pricing={derived.pricing}
-              starterSimulatedPriceIdr={context.starterSimulatedPriceIdr} />
+              starterSimulatedPriceIdr={context.starterSimulatedPriceIdr}
+              onOrder={(trigger) => void openOrder(trigger)} />
           </div>
         </div>
       </main>
       <StudioNotice notice={state.notice} persistenceNotice={session.notice} copy={copy.studio.notice}
         onDismiss={() => session.notice ? controller.dismissNotice() : dispatch({ type: 'DISMISS_NOTICE' })} />
+      <OrderSummaryDialog
+        open={orderOpen}
+        designState={state.history.present}
+        catalog={catalog}
+        displayName={session.displayName}
+        pngSource={{
+          kind: 'studio',
+          capture: () => scene.current?.capturePreview({ useDefaultView: true }) ?? null,
+        }}
+        returnFocusTo={orderTrigger}
+        onClose={() => setOrderOpen(false)}
+      />
     </div>
   );
 }
