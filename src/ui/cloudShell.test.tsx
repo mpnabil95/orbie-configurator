@@ -11,6 +11,7 @@ import { AppRoutes } from './AppShell';
 import AccountBanner from './components/account/AccountBanner';
 import AccountMenu from './components/account/AccountMenu';
 import LoginDialog from './components/account/LoginDialog';
+import CloudDesigns from './components/saved/CloudDesigns';
 import PersistenceDialogs from './components/saved/PersistenceDialogs';
 import { cloudCopy } from './i18n/cloud';
 import { LocaleProvider } from './i18n/LocaleProvider';
@@ -83,6 +84,32 @@ it('offers loading or a new design on conflict, and no overwrite', () => {
   expect(html.match(/<button/g)).toHaveLength(3);
   for (const label of ['Batal', 'Muat versi cloud', 'Simpan sebagai desain baru']) expect(html).toContain(label);
   expect(html).not.toContain('Timpa');
+});
+
+function cloudPage(session: object) {
+  const studio = { session: { busy: false, dialog: null, loadError: false, notice: null, remote: true, ...session }, controller: {} } as unknown as StudioControllerHandle;
+  return render(<CloudDesigns studio={studio} account={account({ status: 'signed-in', user })} catalog={context.catalog} onOpen={() => {}} />);
+}
+
+it('lists any number of cloud designs with sharing controls', () => {
+  const row = (n: number, shareCode: string | null) => ({ kind: 'occupied', slotId: `id-${n}`, price: 8180, design: context.starter,
+    metadata: { slotId: `id-${n}`, displayName: `Desain ${n}`, thumbnail: 'https://r2.example/x', lastSavedAt: new Date(0).toISOString(), revisionToken: 'r', shareCode } });
+  const html = cloudPage({ slots: [...[1, 2, 3, 4, 5, 6].map(n => row(n, null)), row(7, 'orb-7'),
+    { kind: 'incompatible', slotId: 'id-8', target: { slotId: 'id-8', expectedRevision: 'r' } }] });
+  expect(html.match(/data-cloud-design="occupied"/g)).toHaveLength(7);
+  expect(html.match(/>Bagikan</g)).toHaveLength(6);
+  expect(html.match(/>Cabut tautan</g)).toHaveLength(1);
+  expect(html.match(/data-order-trigger/g)).toHaveLength(7);
+  expect(html).not.toContain('/ 5');
+  expect(html.slice(html.indexOf('data-cloud-design="incompatible"'))).not.toMatch(/Bagikan|data-order-trigger/);
+});
+
+it('tells loading, empty and failed lists apart', () => {
+  expect(cloudPage({ slots: null })).toContain('Memuat desain');
+  expect(cloudPage({ slots: [] })).toContain('Belum ada desain di cloud');
+  const failed = cloudPage({ slots: null, loadError: true, notice: 'network' });
+  expect(failed).toContain('Coba lagi');
+  expect(failed).not.toContain('Memuat desain');
 });
 
 it('keeps cloud copy in ID/EN parity', () => {

@@ -9,10 +9,13 @@ import type { CatalogProjection } from '../../../domain/controlledData';
 import type { SemanticDesignState } from '../../../domain/semanticState';
 import { formatSimulatedIdr, replaceTemplate } from '../../format/display';
 import { useLocale } from '../../i18n/localeContext';
+import { copyText } from '../../studio/copyText';
 
 export type OrderPngSource =
   | { readonly kind: 'studio'; readonly capture: () => string | null }
-  | { readonly kind: 'stored'; readonly thumbnail: string | null };
+  | { readonly kind: 'stored'; readonly thumbnail: string | null }
+  /** Cloud picture, fetched only when the download is requested. */
+  | { readonly kind: 'remote'; readonly thumbnail: string | null; readonly load: (url: string) => Promise<string | null> };
 
 export interface OrderSummaryDialogProps {
   readonly open: boolean;
@@ -59,35 +62,6 @@ function downloadPngDataUrl(dataUrl: string, filename: string) {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-}
-
-async function copyText(text: string): Promise<boolean> {
-  try {
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Fall through to the temporary-textarea fallback.
-  }
-  if (typeof document === 'undefined') return false;
-  const textarea = document.createElement('textarea');
-  textarea.value = text;
-  textarea.setAttribute('readonly', '');
-  textarea.style.position = 'fixed';
-  textarea.style.opacity = '0';
-  const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  document.body.appendChild(textarea);
-  textarea.select();
-  let copied: boolean;
-  try {
-    copied = document.execCommand('copy');
-  } catch {
-    copied = false;
-  }
-  textarea.remove();
-  active?.focus();
-  return copied;
 }
 
 export default function OrderSummaryDialog({
@@ -167,10 +141,12 @@ export default function OrderSummaryDialog({
     );
   }
 
-  function handleDownload() {
+  async function handleDownload() {
     const dataUrl = pngSource.kind === 'studio'
       ? pngSource.capture()
-      : pngSource.thumbnail;
+      : pngSource.kind === 'remote' && pngSource.thumbnail
+        ? await pngSource.load(pngSource.thumbnail)
+        : pngSource.thumbnail;
     if (!isPngDataUrl(dataUrl)) {
       setStatus('download-failed');
       return;
@@ -193,7 +169,7 @@ export default function OrderSummaryDialog({
     window.open(whatsapp.url, '_blank', 'noopener,noreferrer');
   }
 
-  const downloadUnavailable = pngSource.kind === 'stored' && pngSource.thumbnail === null;
+  const downloadUnavailable = pngSource.kind !== 'studio' && pngSource.thumbnail === null;
   const noteCount = Array.from(customerNote).length;
   const statusMessage = status === 'copied'
     ? labels.copied
@@ -312,7 +288,7 @@ export default function OrderSummaryDialog({
         <div className="flex flex-wrap gap-2 border-t border-chrome-silver/60 pt-4">
           <button type="button" className={ACTION} disabled={downloadUnavailable}
             title={downloadUnavailable ? labels.downloadUnavailable : undefined}
-            onClick={handleDownload}>
+            onClick={() => void handleDownload()}>
             {labels.download}
           </button>
           <button type="button" className={ACTION} disabled={!summary.ok}

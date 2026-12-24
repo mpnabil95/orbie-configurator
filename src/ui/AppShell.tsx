@@ -3,6 +3,7 @@ import type { SceneAdapterHandle } from '../scene/SceneAdapter';
 import type { CloudServices } from '../application/cloudPorts';
 import AccountBanner from './components/account/AccountBanner';
 import LoginDialog from './components/account/LoginDialog';
+import CloudDesigns from './components/saved/CloudDesigns';
 import PersistenceDialogs from './components/saved/PersistenceDialogs';
 import { ROUTE_PATHS } from './config/routes';
 import { useLocale } from './i18n/localeContext';
@@ -85,7 +86,9 @@ export function AppRoutes({ context, repository, cloud = null }: {
         <Route element={<SiteLayout componentCount={context.catalog.selectableCards.length} />}>
           <Route index element={<Beranda context={context} />} />
           <Route path="katalog" element={<Katalog context={context} />} />
-          <Route path="desain-tersimpan" element={<DesainTersimpan studio={studio} catalog={context.catalog} onOpen={target => void navigateOnOpen(controller.open(target))} />} />
+          <Route path="desain-tersimpan" element={account && studio.session.remote
+            ? <CloudDesigns studio={studio} account={account} catalog={context.catalog} onOpen={target => void navigateOnOpen(controller.open(target))} />
+            : <DesainTersimpan studio={studio} catalog={context.catalog} onOpen={target => void navigateOnOpen(controller.open(target))} />} />
           <Route path="*" element={<NotFound />} />
         </Route>
         <Route path="studio" element={<Studio context={context} studio={studio} scene={scene} options={options} />} />
