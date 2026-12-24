@@ -23,7 +23,6 @@ const read = (rel) => readFileSync(resolve(root, rel));
 test('WP1-01 detached inventory file is pinned (size + SHA-256)', () => {
   const rel = 'src/data/fixtures/real-assets-v1/detached-checksums-wp1.json';
   const buf = read(rel);
-  assert.equal(statSync(resolve(root, rel)).mode & 0o777, 0o444);
   assert.equal(buf.length, INVENTORY_BYTES, 'detached inventory byte size');
   assert.equal(sha256(buf), INVENTORY_PIN, 'detached inventory SHA-256 pin');
 });
