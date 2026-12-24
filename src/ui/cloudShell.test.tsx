@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import type { AccountState } from '../application/accountController';
 import type { CloudServices } from '../application/cloudPorts';
+import type { MigrationState } from '../application/localMigration';
 import type { StudioPersistenceController } from '../application/studioPersistenceController';
 import { createCloudServices } from '../data/cloudServices';
 import { createFakeCloudApi } from '../test/fakeCloudApi';
@@ -11,6 +12,7 @@ import { AppRoutes } from './AppShell';
 import AccountBanner from './components/account/AccountBanner';
 import AccountMenu from './components/account/AccountMenu';
 import LoginDialog from './components/account/LoginDialog';
+import MigrationDialog from './components/account/MigrationDialog';
 import CloudDesigns from './components/saved/CloudDesigns';
 import PersistenceDialogs from './components/saved/PersistenceDialogs';
 import { cloudCopy } from './i18n/cloud';
@@ -21,10 +23,12 @@ import type { StudioControllerHandle } from './studio/useStudioController';
 const user = { id: 'sari', name: 'Sari', email: 'sari@example.com' };
 const cloud = { mountGoogleButton: null } as CloudServices;
 
-function account(patch: Partial<AccountState>, services: CloudServices = cloud): AccountHandle {
+function account(patch: Partial<AccountState>, services: CloudServices = cloud, migration: Partial<MigrationState> = {}): AccountHandle {
   return {
     cloud: services, controller: {} as AccountHandle['controller'], signOut: () => {},
     state: { status: 'guest', user: null, busy: false, loginOpen: false, error: null, switched: false, ...patch },
+    migration: { state: { phase: 'closed', count: 0, skipped: 0, rows: [], error: null, ...migration },
+      offer: () => {}, refresh: () => {}, start: () => {}, close: () => {} },
   };
 }
 const render = (node: React.ReactNode) => renderToStaticMarkup(<LocaleProvider><MemoryRouter>{node}</MemoryRouter></LocaleProvider>);
@@ -84,6 +88,19 @@ it('offers loading or a new design on conflict, and no overwrite', () => {
   expect(html.match(/<button/g)).toHaveLength(3);
   for (const label of ['Batal', 'Muat versi cloud', 'Simpan sebagai desain baru']) expect(html).toContain(label);
   expect(html).not.toContain('Timpa');
+});
+
+it('shows the migration offer and the result of every slot', () => {
+  const dialog = (migration: Partial<MigrationState>) => render(<MigrationDialog account={account({ status: 'signed-in', user }, cloud, migration)} />);
+  expect(dialog({ count: 2 })).not.toContain('Pindahkan');
+  const offer = dialog({ phase: 'offer', count: 2, skipped: 1 });
+  expect(offer).toMatch(/2 desain tersimpan.*1 slot rusak.*Pindahkan ke Cloud.*Biarkan di Browser/s);
+  expect(dialog({ phase: 'running', count: 2 }).match(/disabled=""/g)).toHaveLength(2);
+  const row = (slotId: 1 | 2, result: 'moved' | 'rejected' | 'failed') => ({ slotId, name: `Lokal ${slotId}`, result });
+  const partial = dialog({ phase: 'done', rows: [row(1, 'moved'), row(2, 'rejected')] });
+  expect(partial).toMatch(/Lokal 1.*Dipindahkan.*Lokal 2.*tetap di browser/s);
+  expect(partial).not.toContain('Coba lagi');
+  expect(dialog({ phase: 'done', error: 'network', rows: [row(1, 'failed')] })).toContain('>Coba lagi<');
 });
 
 function cloudPage(session: object) {

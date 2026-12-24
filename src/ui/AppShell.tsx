@@ -4,6 +4,7 @@ import type { CloudServices } from '../application/cloudPorts';
 import AccountBanner from './components/account/AccountBanner';
 import LoginDialog from './components/account/LoginDialog';
 import CloudDesigns from './components/saved/CloudDesigns';
+import MigrationDialog from './components/account/MigrationDialog';
 import PersistenceDialogs from './components/saved/PersistenceDialogs';
 import { ROUTE_PATHS } from './config/routes';
 import { useLocale } from './i18n/localeContext';
@@ -55,7 +56,7 @@ export function AppRoutes({ context, repository, cloud = null }: {
 }) {
   const studio = useStudioController(context, repository);
   const { controller } = studio;
-  const account = useAccount(cloud, studio);
+  const account = useAccount(cloud, studio, context);
   const accountController = account?.controller;
   const scene = useRef<SceneAdapterHandle>(null);
   const { pathname } = useLocation();
@@ -96,6 +97,7 @@ export function AppRoutes({ context, repository, cloud = null }: {
       <PersistenceDialogs studio={studio} options={options} onComplete={navigateOnOpen} />
       {account && <>
         <LoginDialog account={account} />
+        <MigrationDialog account={account} />
         <AccountBanner account={account} />
       </>}
     </AccountContext>

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { CloudResult } from '../../../application/cloudPorts';
 import { slotTarget, type SlotSummary } from '../../../application/studioPersistenceController';
@@ -27,7 +27,9 @@ export default function CloudDesigns({ studio, account, catalog, onOpen }: {
   const { locale, copy } = useLocale();
   const labels = cloudCopy[locale];
   const { session, controller } = studio;
-  const { cloud } = account;
+  const { cloud, migration } = account;
+  const refreshLocal = useRef(migration.refresh);
+  useEffect(() => refreshLocal.current(), []);
   const [sharing, setSharing] = useState<DesignId | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const orderTrigger = useRef<HTMLButtonElement>(null);
@@ -59,6 +61,10 @@ export default function CloudDesigns({ studio, account, catalog, onOpen }: {
         <p className="mt-2 text-[15px] text-deep-ink/75">{labels.pageBody}</p>
       </header>
 
+      {migration.state.count > 0 && <aside data-local-designs="" className="mb-6 flex flex-wrap items-center gap-3 rounded-card border border-lilac bg-paper-white px-4 py-3 text-sm">
+        <p className="flex-1 basis-48">{replaceTemplate(labels.localTitle, { count: migration.state.count })}</p>
+        <button type="button" className={`${ACTION} px-4 py-2`} disabled={locked} onClick={migration.offer}>{labels.localOpen}</button>
+      </aside>}
       {session.notice && <p role={session.notice === 'saved' || session.notice === 'deleted' ? 'status' : 'alert'} className="mb-4">
         {copy.persistence.notices[session.notice]}</p>}
       {message && <p role={message.error ? 'alert' : 'status'} className="mb-4 break-all">{message.text}</p>}
