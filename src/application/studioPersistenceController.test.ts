@@ -246,3 +246,28 @@ it('lists the accepted WP-6 payload identity as incompatible', async () => {
   await controller.refresh();
   expect(state().slots?.[0]).toMatchObject({ kind: 'incompatible', slotId: 1 });
 });
+
+it('takes new prices without touching the draft, its history, its name or its unsaved state', async () => {
+  const { controller, state } = setup();
+  controller.editName('Favorit');
+  await controller.save('new', options);
+  const base = wp5Context.catalog.productById[wp5Context.starter.instances[0].productId];
+  const color = base.allowedColors.find(item => item.colorId !== wp5Context.starter.instances[0].colorId)!;
+  controller.dispatch({ type: 'SELECT_INSTANCE', instanceId: 'instance-base' });
+  controller.dispatch({ type: 'SET_INSTANCE_COLOR', colorId: color.colorId });
+  const before = state();
+  const products = wp5Context.catalog.products.map(product => ({ ...product, unitPriceIdr: product.unitPriceIdr + 1000 }));
+  controller.updateContext({ ...wp5Context, catalog: {
+    ...wp5Context.catalog, products, productById: Object.fromEntries(products.map(product => [product.id, product])),
+  } });
+  const after = state();
+  expect(after.studio).toBe(before.studio);
+  expect(after).toMatchObject({ isDirty: true, displayName: 'Favorit', linkedSlotId: before.linkedSlotId });
+  const price = (session: typeof after) => session.slots!.flatMap(slot => slot.kind === 'occupied' ? [slot.price] : []);
+  expect(price(before)).toEqual([8180]);
+  expect(price(after)).toEqual([8180 + 1000 * wp5Context.starter.instances.length]);
+  controller.dispatch({ type: 'UNDO' });
+  expect(state().isDirty).toBe(false);
+  controller.dispatch({ type: 'REDO' });
+  expect(state().studio.history.present).toEqual(before.studio.history.present);
+});

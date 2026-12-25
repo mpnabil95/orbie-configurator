@@ -20,6 +20,13 @@ export interface ApiClientOptions {
   readonly timeoutMs?: number;
 }
 
+export interface RequestOptions {
+  /** Anonymous requests neither send nor receive cookies. */
+  readonly anonymous?: boolean;
+  readonly cache?: RequestCache;
+  readonly timeoutMs?: number;
+}
+
 export type ApiClient = ReturnType<typeof createApiClient>;
 
 const XSRF = 'XSRF-TOKEN';
@@ -59,7 +66,8 @@ export function createApiClient({
     }
   }
 
-  async function attempt(method: string, path: string, body: unknown, anonymous: boolean): Promise<ApiResult> {
+  async function attempt(method: string, path: string, body: unknown,
+    { anonymous = false, cache, timeoutMs: limit = timeoutMs }: RequestOptions): Promise<ApiResult> {
     const headers: Record<string, string> = { Accept: 'application/json' };
     const token = anonymous || method === 'GET' ? null : xsrfToken();
     if (token) headers['X-XSRF-TOKEN'] = token;
@@ -67,7 +75,8 @@ export function createApiClient({
     try {
       const response = await send(`${root}/api/v1${path}`, {
         method, headers, credentials: anonymous ? 'omit' : 'include',
-        body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs),
+        body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(limit),
+        ...(cache ? { cache } : {}),
       });
       if (response.status === 204) return { ok: true, body: null };
       const json: unknown = await response.json().catch(() => undefined);
@@ -86,15 +95,15 @@ export function createApiClient({
       listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
-    /** Anonymous requests neither send nor receive cookies. */
-    async request(method: string, path: string, body?: unknown, { anonymous = false } = {}): Promise<ApiResult> {
+    async request(method: string, path: string, body?: unknown, options: RequestOptions = {}): Promise<ApiResult> {
+      const { anonymous = false } = options;
       const guarded = !anonymous && method !== 'GET';
       if (guarded && !xsrfToken() && !await refreshXsrf()) return unreachable;
-      let result = await attempt(method, path, body, anonymous);
+      let result = await attempt(method, path, body, options);
       // A 419 is refused before any work is done, so repeating it once is safe. Nothing else is repeated.
       if (guarded && !result.ok && result.status === 419) {
         if (!await refreshXsrf()) return unreachable;
-        result = await attempt(method, path, body, anonymous);
+        result = await attempt(method, path, body, options);
       }
       if (!anonymous && !result.ok && result.code === 'UNAUTHENTICATED') {
         forgetSession();

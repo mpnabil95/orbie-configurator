@@ -1,4 +1,4 @@
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { ValidatedReferenceContext } from '../../domain/controlledData';
 import { selectStudioDerivedView } from '../../application/studioController';
 import { createStudioPersistenceController } from '../../application/studioPersistenceController';
@@ -9,6 +9,7 @@ export function useStudioController(context: ValidatedReferenceContext, reposito
   const [local] = useState<DesignRepository>(() => repository ?? new IndexedDbDesignRepository(context.catalog));
   const [controller] = useState(() => createStudioPersistenceController(context, local));
   const session = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  useEffect(() => controller.updateContext(context), [controller, context]);
   const state = session.studio;
   const derived = useMemo(() => selectStudioDerivedView(state, context.catalog), [state, context]);
   return { state, derived, dispatch: controller.dispatch, session, controller, local };

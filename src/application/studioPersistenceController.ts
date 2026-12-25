@@ -70,12 +70,14 @@ export function slotTarget(slot: Exclude<SlotSummary, { kind: 'empty' }>): SlotT
     : slot.target;
 }
 
-export function createStudioPersistenceController(context: ValidatedReferenceContext, initial: AnyDesignRepository) {
+export function createStudioPersistenceController(initialContext: ValidatedReferenceContext, initial: AnyDesignRepository) {
+  let context = initialContext;
+  let { catalog } = context;
   let repository = initial as DesignRepository<DesignId>;
   let queuedSwitch: (() => void) | null = null;
   /** Browser slot the draft came from, remembered across a login so an import can re-link it. */
   let localOrigin: SlotTarget | null = null;
-  const { catalog, starter } = context;
+  const { starter } = context;
   let baseline = { design: starter, name: '' };
   let state: Session = {
     studio: createStudioState(context), displayName: '', linkedSlotId: null, linkedRevisionToken: null,
@@ -266,6 +268,20 @@ export function createStudioPersistenceController(context: ValidatedReferenceCon
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
+    },
+    /** New names and prices for the same catalog structure. The draft, its history and its name stay as they are. */
+    updateContext(next: ValidatedReferenceContext) {
+      if (next === context) return;
+      context = next;
+      catalog = next.catalog;
+      if (!state.slots) return;
+      publish({
+        slots: state.slots.map(slot => {
+          if (slot.kind !== 'occupied') return slot;
+          const price = calculateSimulatedPricing(slot.design, catalog);
+          return price.ok ? { ...slot, price: price.totalIdr } : slot;
+        }),
+      });
     },
     dispatch(action: StudioAction) {
       if (!state.busy && !state.dialog) publish({ studio: reduceStudioState(state.studio, catalog, action) });

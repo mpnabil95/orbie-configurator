@@ -1,3 +1,4 @@
+import ArchivedNotice from '../../catalog/ArchivedNotice';
 import type { CatalogProjection } from '../../../domain/controlledData';
 import type { ChainOccupancy } from '../../../domain/occupancy';
 import type { SimulatedPricingResult } from '../../../domain/simulatedPricing';
@@ -129,6 +130,7 @@ export default function CompositionSummary({
           {summaryCopy.disclaimer}
         </p>
       </div>
+      <ArchivedNotice design={designState} catalog={catalog} />
       <button
         type="button"
         data-order-trigger=""

@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react';
 import type { AllowedColor, CatalogProjection, Product, ProductRole } from '../../../domain/controlledData';
+import { useSceneCatalog } from '../../catalog/catalogContext';
 import { productVisualPath } from '../catalog/catalogView';
 import PartGlyph from '../shared/PartGlyph';
 
@@ -22,6 +23,7 @@ export default function AnatomyPreviewHost({ catalog, product, color, role, prev
   readonly loadingLabel: string;
   readonly fallbackLabel: string;
 }) {
+  const sceneCatalog = useSceneCatalog(catalog);
   const image = product && productVisualPath(product);
   const placeholder = (label: string, failed = false) => (
     <div data-anatomy-preview={failed ? 'fallback' : 'placeholder'} className="absolute inset-0 grid content-center justify-items-center gap-3 p-4 text-center">
@@ -33,7 +35,7 @@ export default function AnatomyPreviewHost({ catalog, product, color, role, prev
   if (!product || !color) return placeholder(fallbackLabel, true);
   return <PreviewBoundary fallback={placeholder(fallbackLabel, true)}>
     <Suspense fallback={placeholder(loadingLabel)}>
-      <AnatomyGlbPreview catalog={catalog} product={product} color={color} previewAria={previewAria}
+      <AnatomyGlbPreview catalog={sceneCatalog} product={product} color={color} previewAria={previewAria}
         loadingLabel={loadingLabel} fallbackLabel={fallbackLabel} fallbackImage={productVisualPath(product)} />
     </Suspense>
   </PreviewBoundary>;

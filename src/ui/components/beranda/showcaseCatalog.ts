@@ -26,9 +26,10 @@ export function buildShowcaseProducts(
   starter: SavedDesignV3,
 ): Product[] {
   const orderedIds: string[] = [];
+  const offered = new Set(catalog.selectableCards.map((product) => product.id));
 
   const pushId = (productId: string) => {
-    if (catalog.productById[productId]?.selectable && !orderedIds.includes(productId)) {
+    if (offered.has(productId) && !orderedIds.includes(productId)) {
       orderedIds.push(productId);
     }
   };

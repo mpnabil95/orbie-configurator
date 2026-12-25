@@ -3,8 +3,11 @@ import type { SaveOptions } from '../../application/studioPersistenceController'
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { historyShortcut, redoDesign } from '../../app/designHistory';
+import { isArchived, isColorArchived, offeredColors } from '../../application/catalogAvailability';
 import type { BridgeSize } from '../../application/studioController';
 import type { ValidatedReferenceContext } from '../../domain/controlledData';
+import { useAvailability } from '../catalog/catalogContext';
+import CatalogNotice from '../catalog/CatalogNotice';
 import OrderSummaryDialog from '../components/order/OrderSummaryDialog';
 import CatalogPanel from '../components/studio/CatalogPanel';
 import CompositionSummary from '../components/studio/CompositionSummary';
@@ -14,7 +17,8 @@ import PreviewPanel from '../components/studio/PreviewPanel';
 import StudioNotice from '../components/studio/StudioNotice';
 import WorkspaceToolbar from '../components/studio/WorkspaceToolbar';
 import { ROUTE_PATHS } from '../config/routes';
-import { localizeColorLabel } from '../format/display';
+import { localizeColorLabel, localizeProductName, replaceTemplate } from '../format/display';
+import { catalogCopy } from '../i18n/catalog';
 import { useLocale } from '../i18n/localeContext';
 import { useAccountHandle } from '../studio/accountContext';
 import { workspaceCopy } from '../i18n/workspace';
@@ -37,7 +41,19 @@ export default function Studio({ context, studio, scene, options }: {
   // The account banner already says this, with the buttons to act on it.
   const bannerShown = useAccountHandle()?.state.status === 'expired' && session.notice === 'unauthenticated';
   const { catalog } = context;
-  const { candidateProduct, bridgeAvailable } = derived;
+  const { candidateProduct, bridgeAvailable, bridgeRings } = derived;
+  const availability = useAvailability();
+  // Archived while it was picked: still shown, but it cannot be added any more.
+  const choiceArchived = !!candidateProduct && !!state.candidate && (isArchived(availability, candidateProduct.id) ||
+    isColorArchived(availability, candidateProduct.id, state.candidate.colorId));
+  const ringArchived = (size: BridgeSize) => {
+    const ring = bridgeRings[size];
+    return ring !== null && isArchived(availability, ring);
+  };
+  const ringName = (size: BridgeSize) => {
+    const ring = bridgeRings[size];
+    return ring === null ? '' : localizeProductName(catalog.productById[ring], locale);
+  };
   const orderTrigger = useRef<HTMLButtonElement>(null);
   const [orderOpen, setOrderOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
@@ -78,6 +94,7 @@ export default function Studio({ context, studio, scene, options }: {
         {locale === 'en' ? 'Skip to main content' : 'Lewati ke konten utama'}
       </a>
       <Navbar />
+      <CatalogNotice />
       <WorkspaceToolbar
         copy={copy.studio.toolbar} identities={context.identities}
         onOpen={() => navigate(ROUTE_PATHS.saved)} session={session}
@@ -101,14 +118,15 @@ export default function Studio({ context, studio, scene, options }: {
                 <label className="grid gap-1">{candidateProduct.variantPaths ? labels.variant : labels.finish}
                   <select className={compactButton} value={state.candidate.colorId}
                     onChange={event => dispatch({ type: 'SET_CANDIDATE_COLOR', colorId: event.target.value })}>
-                    {candidateProduct.allowedColors.map(color => <option value={color.colorId} key={color.colorId}>
+                    {offeredColors(candidateProduct, availability, state.candidate.colorId).map(color => <option value={color.colorId} key={color.colorId}>
                       {localizeColorLabel(color, locale)}
                     </option>)}
                   </select>
                 </label>
+                {choiceArchived && <p role="status" className="text-xs">{catalogCopy[locale].archivedChoice}</p>}
                 {candidateProduct.variantPaths && <p className="text-xs">{labels.resin}</p>}
                 {state.activeTab === 'base' ? (
-                  <button type="button" className={compactButton} disabled={!derived.canSwapBase} onClick={() => dispatch({ type: 'SWAP_BASE' })}>
+                  <button type="button" className={compactButton} disabled={!derived.canSwapBase || choiceArchived} onClick={() => dispatch({ type: 'SWAP_BASE' })}>
                     {labels.swapBase}
                   </button>
                 ) : <>
@@ -116,20 +134,23 @@ export default function Studio({ context, studio, scene, options }: {
                     <select className={compactButton} value={state.bridgeSize}
                       onChange={event => dispatch({ type: 'SET_BRIDGE_SIZE', size: event.target.value as BridgeSize })}>
                       <option value="auto">{labels.auto}</option>
-                      <option value="10mm" disabled={!bridgeAvailable['10mm']}>10 mm</option>
-                      <option value="6mm" disabled={!bridgeAvailable['6mm']}>6 mm</option>
+                      <option value="10mm" disabled={!bridgeAvailable['10mm'] || ringArchived('10mm')}>{ringName('10mm')}</option>
+                      <option value="6mm" disabled={!bridgeAvailable['6mm'] || ringArchived('6mm')}>{ringName('6mm')}</option>
                     </select>
                   </label>}
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" className={compactButton} disabled={!derived.directAvailable}
+                    <button type="button" className={compactButton} disabled={!derived.directAvailable || choiceArchived}
                       aria-describedby={derived.requiresBridge ? 'bridge-required' : undefined}
                       onClick={() => dispatch({ type: 'ATTACH', bridge: false })}>{labels.attach}</button>
-                    {derived.canBridge && <button type="button" className={compactButton} disabled={!bridgeAvailable[state.bridgeSize]}
+                    {derived.canBridge && <button type="button" className={compactButton} disabled={!bridgeAvailable[state.bridgeSize] || choiceArchived || ringArchived(state.bridgeSize)}
                       onClick={() => dispatch({ type: 'ATTACH', bridge: true })}>{labels.attachBridge}</button>}
-                    {derived.canSwapChain && <button type="button" className={compactButton}
+                    {derived.canSwapChain && <button type="button" className={compactButton} disabled={choiceArchived}
                       onClick={() => dispatch({ type: 'SWAP_CHAIN' })}>{labels.swapChain}</button>}
                   </div>
                   {derived.requiresBridge && <p id="bridge-required" className="text-xs">{derived.resinSiblingBridge ? copy.studio.preview.resinSiblingBridge : labels.required}</p>}
+                  {derived.canBridge && bridgeAvailable[state.bridgeSize] && ringArchived(state.bridgeSize) && <p role="status" className="text-xs">
+                    {replaceTemplate(catalogCopy[locale].archivedRing, { name: ringName(state.bridgeSize) })}
+                  </p>}
                   {!derived.ports.length && <p role="status" className="text-xs">{labels.noPorts}</p>}
                 </>}
               </> : <p>{labels.none}</p>}

@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import CatalogNotice from '../catalog/CatalogNotice';
 import { useLocale } from '../i18n/localeContext';
 import Footer from './Footer';
 import Navbar from './Navbar';
@@ -19,6 +20,7 @@ export default function SiteLayout({ componentCount }: { readonly componentCount
         {locale === 'en' ? 'Skip to main content' : 'Lewati ke konten utama'}
       </a>
       <Navbar />
+      <CatalogNotice />
       <main id="main" tabIndex={-1} className="flex-1">
         <Outlet />
       </main>

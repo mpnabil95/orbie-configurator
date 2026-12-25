@@ -206,7 +206,7 @@ const enCopy: SiteCopy = {
       headline: ['Choose your base.', 'Build your orbit style.', 'One bag, many styles.'],
       asideTitle: 'Free to create, still guided.',
       asideBody:
-        'Start with the Gold design. Swap the base, add a chain, and try catalog colors in 3D.',
+        'Start with the {baseColor} design. Swap the base, add a chain, and try catalog colors in 3D.',
       asideCta: 'See how the flow works ↓',
       stepsPill: 'ORBIÉ QUICK FLOW',
       stepsTitle: 'Three steps. No hassle.',
@@ -221,7 +221,7 @@ const enCopy: SiteCopy = {
           num: '01',
           tab: 'Choose Base & Chain',
           title: 'Choose Base & Chain.',
-          desc: 'Start with a Gold Lobster Clasp and a LICHÉRA F Dark Galaxy charm. Add a chain from the catalog if you like.',
+          desc: 'Start with a {baseColor} {base} and a {charm} {charmColor} charm. Add a chain from the catalog if you like.',
           specs: ['{base} Base Options', '{chain} Chain Variants', 'Starter Ready to Build'],
           cta: 'Open 3D Studio ↗',
         },
@@ -305,7 +305,7 @@ const enCopy: SiteCopy = {
     titleAccent: 'components.',
     desc: 'Explore validated catalog components with simulated IDR prices.',
     notice:
-      'Reference Demo Only — 3D models, dimensions, color variations, and IDR estimates are digital simulations, not physical stock or an official offer.',
+      'Reference Demo Only — 3D models, dimensions, color variations, and IDR estimates are digital simulations, not an official offer. Any stock shown is confirmed again when you order.',
     tabsAria: 'Filter component types',
     tabs: { all: 'All', base: 'Base', connector: 'Connector', chain: 'Chain', charm: 'Charm' },
     count: '{count} items',

@@ -5,6 +5,8 @@ import { buildOrderSummaryText } from '../../application/orderSummary';
 import type { ValidatedReferenceContext } from '../../domain/controlledData';
 import { restoreSavedDesignV3 } from '../../domain/savedDesignRestore';
 import type { SemanticDesignState } from '../../domain/semanticState';
+import ArchivedNotice from '../catalog/ArchivedNotice';
+import { useSceneCatalog } from '../catalog/catalogContext';
 import { previewBackgrounds, SceneAdapter, type SceneAdapterHandle } from '../../scene/SceneAdapter';
 import { usePreviewFullscreen } from '../components/shared/usePreviewFullscreen';
 import { ROUTE_PATHS } from '../config/routes';
@@ -34,14 +36,17 @@ export default function DesainBersama({ context, cloud, onCopy }: {
   const { shareCode = '' } = useParams();
   const [state, setState] = useState<SharedState>({ kind: cloud ? 'loading' : 'unavailable' });
   const request = useRef(0);
+  // Read when the answer arrives: a new price must not load the shared design again.
+  const latest = useRef(context);
+  useEffect(() => { latest.current = context; }, [context]);
 
   const load = useCallback(async () => {
     if (!cloud) return;
     const id = ++request.current;
     setState({ kind: 'loading' });
     const result = await cloud.shared(shareCode);
-    if (id === request.current) setState(toSharedState(result, context));
-  }, [cloud, shareCode, context]);
+    if (id === request.current) setState(toSharedState(result, latest.current));
+  }, [cloud, shareCode]);
 
   useEffect(() => {
     void load();
@@ -88,6 +93,7 @@ function ReadOnlyDesign({ name, design, context: { catalog }, onCopy }: {
   const { locale, copy } = useLocale();
   const labels = cloudCopy[locale];
   const scene = useRef<SceneAdapterHandle>(null);
+  const sceneCatalog = useSceneCatalog(catalog);
   // This part mounts after the server answered, so the layout's own reveal has already run.
   const page = useRef<HTMLDivElement>(null);
   useScrollReveal(page, name);
@@ -113,7 +119,7 @@ function ReadOnlyDesign({ name, design, context: { catalog }, onCopy }: {
           </div>
           <div data-scene-viewport="" className="studio-preview-stage rounded-card text-white" style={{ background: previewBackgrounds.Dark }}>
             <div className="absolute inset-0">
-              <SceneAdapter ref={scene} catalog={catalog} designState={design} selectedInstanceId={null} onSelectInstance={ignoreSelection} />
+              <SceneAdapter ref={scene} catalog={sceneCatalog} designState={design} selectedInstanceId={null} onSelectInstance={ignoreSelection} />
             </div>
           </div>
         </div>
@@ -131,6 +137,7 @@ function ReadOnlyDesign({ name, design, context: { catalog }, onCopy }: {
             </p>
             <p className="mt-1 text-xs text-deep-ink/70">{labels.simulated}</p>
           </>}
+          <ArchivedNotice design={design} catalog={catalog} />
           <button type="button" data-persistence-trigger className="orbie-btn orbie-btn--pink mt-4 w-full px-4 py-2.5 text-sm" onClick={() => onCopy(design, name)}>{labels.copyEdit}</button>
           <p className="mt-2 text-xs text-deep-ink/70">{labels.copyHint}</p>
         </section>

@@ -6,6 +6,8 @@ import LoginDialog from './components/account/LoginDialog';
 import CloudDesigns from './components/saved/CloudDesigns';
 import MigrationDialog from './components/account/MigrationDialog';
 import PersistenceDialogs from './components/saved/PersistenceDialogs';
+import { visibleProducts } from '../application/catalogAvailability';
+import { useAvailability } from './catalog/catalogContext';
 import { ROUTE_PATHS } from './config/routes';
 import { useLocale } from './i18n/localeContext';
 import { captureThumbnail } from './studio/captureThumbnail';
@@ -57,6 +59,7 @@ export function AppRoutes({ context, repository, cloud = null }: {
 }) {
   const studio = useStudioController(context, repository);
   const { controller } = studio;
+  const componentCount = visibleProducts(context.catalog, useAvailability()).length;
   const account = useAccount(cloud, studio, context);
   const accountController = account?.controller;
   const scene = useRef<SceneAdapterHandle>(null);
@@ -85,7 +88,7 @@ export function AppRoutes({ context, repository, cloud = null }: {
     <AccountContext value={account}>
       <ScrollAndHashManager />
       <Routes>
-        <Route element={<SiteLayout componentCount={context.catalog.selectableCards.length} />}>
+        <Route element={<SiteLayout componentCount={componentCount} />}>
           <Route index element={<Beranda context={context} />} />
           <Route path="katalog" element={<Katalog context={context} />} />
           <Route path="desain-tersimpan" element={account && studio.session.remote

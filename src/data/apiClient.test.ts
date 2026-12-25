@@ -74,3 +74,13 @@ it('clears the hint on this host and its parent domains', () => {
     'XSRF-TOKEN=; Max-Age=0; Path=/', 'XSRF-TOKEN=; Max-Age=0; Path=/; Domain=.app.orbie.test', 'XSRF-TOKEN=; Max-Age=0; Path=/; Domain=.orbie.test',
   ]);
 });
+
+it('adds the cache mode only to requests that ask for it', async () => {
+  const send = vi.fn(async () => new Response('{}'));
+  const client = createApiClient({ baseUrl: 'http://api.test', fetch: send as unknown as typeof fetch, cookies: { read: () => '', write: () => {} }, hostname: '' });
+  await client.request('GET', '/designs');
+  await client.request('GET', '/catalog/active', undefined, { anonymous: true, cache: 'no-cache', timeoutMs: 5 });
+  const inits = (send.mock.calls as unknown as [string, RequestInit][]).map(call => call[1]);
+  expect(Object.keys(inits[0]).sort()).toEqual(['body', 'credentials', 'headers', 'method', 'signal']);
+  expect(inits[1]).toMatchObject({ cache: 'no-cache', credentials: 'omit' });
+});

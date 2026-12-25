@@ -3,6 +3,7 @@ import type { StudioDerivedView, StudioPort, StudioState } from '../../../applic
 import type { CatalogProjection } from '../../../domain/controlledData';
 import { previewBackgrounds, SceneAdapter, type SceneAdapterHandle } from '../../../scene/SceneAdapter';
 import { localizeProductName } from '../../format/display';
+import { useSceneCatalog } from '../../catalog/catalogContext';
 import { useLocale } from '../../i18n/localeContext';
 import { workspaceCopy } from '../../i18n/workspace';
 import { usePreviewFullscreen } from '../shared/usePreviewFullscreen';
@@ -18,6 +19,7 @@ export default function PreviewPanel({ scene, catalog, state, derived, onSelectI
   readonly onSelectPort: (port: StudioPort | null) => void;
 }) {
   const { locale, copy } = useLocale();
+  const sceneCatalog = useSceneCatalog(catalog);
   const labels = workspaceCopy[locale];
   const [mode, setMode] = useState<'orbit' | 'pan'>('orbit');
   const [background, setBackground] = useState<keyof typeof previewBackgrounds>('Dark');
@@ -52,7 +54,7 @@ export default function PreviewPanel({ scene, catalog, state, derived, onSelectI
         <div data-scene-viewport="" className="studio-preview-stage rounded-card text-white" style={{ background: previewBackgrounds[background] }}>
           <div className="absolute inset-0">
             <SceneAdapter
-              ref={scene} catalog={catalog} designState={state.history.present} background={background}
+              ref={scene} catalog={sceneCatalog} designState={state.history.present} background={background}
               cameraInteractionMode={mode} selectedInstanceId={selectedInstanceId} onSelectInstance={onSelectInstance}
               availableAnchors={visible} selectedAnchor={port}
               onSelectAnchor={(instanceId, anchorId) => onSelectPort({ instanceId, anchorId })}

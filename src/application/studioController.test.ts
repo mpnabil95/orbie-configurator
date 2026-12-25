@@ -220,3 +220,19 @@ it.each(['outer','outer-2'])('keeps the sibling port available through a bridge 
     parentInstance: top, parentAnchor: other, childAnchor: 'inner',
   }));
 });
+
+it('reports the ring that Auto would really add', () => {
+  let state = createStudioState(context);
+  expect(selectStudioDerivedView(state, context.catalog).bridgeRings.auto).toBeNull();
+  state = reduceStudioState(state, context.catalog, { type: 'SET_ACTIVE_TAB', tab: 'charm' });
+  state = reduceStudioState(state, context.catalog, { type: 'PICK_PRODUCT', productId: 'charm-03-mini-star' });
+  const ports = selectStudioDerivedView(state, context.catalog).ports.filter(port => port.canAutoBridge);
+  expect(ports.length).toBeGreaterThan(0);
+  for (const port of ports) {
+    const selected = reduceStudioState(state, context.catalog, { type: 'SELECT_PORT', port });
+    const { bridgeRings } = selectStudioDerivedView(selected, context.catalog);
+    const attached = reduceStudioState(selected, context.catalog, { type: 'ATTACH', bridge: true });
+    const added = attached.history.present.instances.slice(context.starter.instances.length);
+    expect(added.map(instance => instance.productId)).toEqual([bridgeRings.auto, 'charm-03-mini-star']);
+  }
+});

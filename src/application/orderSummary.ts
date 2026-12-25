@@ -1,4 +1,5 @@
 import type { CatalogProjection, Product } from '../domain/controlledData';
+import type { StockShortage } from './catalogAvailability';
 import type { SemanticDesignState } from '../domain/semanticState';
 import { calculateSimulatedPricing } from '../domain/simulatedPricing';
 
@@ -16,6 +17,8 @@ export interface OrderSummaryInput {
   readonly displayName?: string;
   readonly fulfillmentMode: FulfillmentMode;
   readonly customerNote?: string;
+  /** Products ordered in a larger quantity than the counted stock. */
+  readonly shortages?: readonly StockShortage[];
 }
 
 export interface OrderBomLine {
@@ -83,6 +86,9 @@ const copy = {
     compactNotice:
       'Susunan rakitan lengkap tidak disertakan karena batas panjang tautan. Tempel susunan dari ringkasan lengkap atau lampirkan foto desain PNG di chat WhatsApp ini.',
     omittedNotice: '… +{count} komponen lainnya — lihat foto PNG.',
+    stockNote: 'STOK PERLU DIKONFIRMASI',
+    stockItem: '{name} (butuh {needed}, stok {stock})',
+    compactStock: '{count} produk melebihi stok',
   },
   en: {
     unnamed: 'Starter Design (Unsaved)',
@@ -104,6 +110,9 @@ const copy = {
     compactNotice:
       'The full assembly tree is omitted because of the link-length limit. Paste the tree from the full summary or attach the PNG design photo in this WhatsApp chat.',
     omittedNotice: '… +{count} more components — see the PNG photo.',
+    stockNote: 'STOCK MUST BE CONFIRMED',
+    stockItem: '{name} (needs {needed}, stock {stock})',
+    compactStock: '{count} product(s) exceed stock',
   },
 } as const;
 
@@ -256,11 +265,19 @@ export function buildOrderSummaryText(input: OrderSummaryInput): OrderSummaryRes
 
   const totalLabel = `${labels.total}: ${formatIdr(pricing.totalIdr)}`;
   const modeLabel = localizeFulfillmentMode(fulfillmentMode, locale);
+  const shortages = input.shortages ?? [];
+  const shortageItems = shortages.map(({ productId, needed, stockQty }) => {
+    const product = productFor(productId);
+    return labels.stockItem.replace('{needed}', String(needed)).replace('{stock}', String(stockQty))
+      .replace('{name}', () => product ? localizeProductName(product, locale) : productId);
+  });
+  const stockLine = (detail: string) => shortages.length ? [`${labels.stockNote}: ${detail}`] : [];
   const fullLines = [
     labels.fullTitle,
     `${labels.design}: ${displayName}`,
     `${labels.mode}: ${modeLabel}`,
     `${labels.itemCount}: ${designState.instances.length}`,
+    ...stockLine(shortageItems.join(', ')),
     '',
     labels.bomTitle,
     ...bomLines,
@@ -280,6 +297,8 @@ export function buildOrderSummaryText(input: OrderSummaryInput): OrderSummaryRes
       `${labels.design}: ${displayName}`,
       `${labels.mode}: ${modeLabel}`,
       `${labels.itemCount}: ${designState.instances.length}`,
+      // Short and near the top: it must survive the length limit.
+      ...stockLine(labels.compactStock.replace('{count}', String(shortages.length))),
       '',
       labels.bomTitle,
     ].join('\n'),

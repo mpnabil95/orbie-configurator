@@ -1,0 +1,155 @@
+import { createRef } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { expect, it } from 'vitest';
+import { App } from '../app/App';
+import type { ReadyCatalog } from '../application/catalogStore';
+import { decodeCatalog } from '../data/catalogSource';
+import type { SemanticDesignState } from '../domain/semanticState';
+import { catalogBody, editedCatalog, type CatalogBody } from '../test/catalogApi';
+import { wp5Context } from '../test/wp5Reference';
+import { AppRoutes } from './AppShell';
+import CatalogProvider from './catalog/CatalogProvider';
+import OrderSummaryDialog from './components/order/OrderSummaryDialog';
+import { formatSimulatedIdr } from './format/display';
+import { LocaleProvider } from './i18n/LocaleProvider';
+import { SharedDesignView } from './pages/DesainBersama';
+
+function fromApi(body: CatalogBody = catalogBody()): ReadyCatalog {
+  const { context, availability } = decodeCatalog(body);
+  return { phase: 'ready', origin: 'api', context, sceneContext: context, availability, staleSince: null, canOrder: true };
+}
+const fallback: ReadyCatalog = {
+  phase: 'ready', origin: 'fallback', context: wp5Context, sceneContext: wp5Context, availability: null, staleSince: null, canOrder: false,
+};
+
+function provide(catalog: ReadyCatalog, children: React.ReactNode) {
+  return renderToStaticMarkup(
+    <LocaleProvider><MemoryRouter initialEntries={['/']}>
+      <CatalogProvider catalog={catalog} refresh={async () => true}>{children}</CatalogProvider>
+    </MemoryRouter></LocaleProvider>,
+  );
+}
+const page = (path: string, catalog: ReadyCatalog) => renderToStaticMarkup(
+  <LocaleProvider><MemoryRouter initialEntries={[path]}>
+    <CatalogProvider catalog={catalog} refresh={async () => true}><AppRoutes context={catalog.context} /></CatalogProvider>
+  </MemoryRouter></LocaleProvider>,
+);
+const order = (catalog: ReadyCatalog, design: SemanticDesignState = catalog.context.starter) => provide(catalog,
+  <OrderSummaryDialog open designState={design} catalog={catalog.context.catalog} displayName="" onClose={() => {}}
+    pngSource={{ kind: 'stored', thumbnail: null }} returnFocusTo={createRef<HTMLElement>()} />);
+
+it('shows server names and prices everywhere and no bundled price', () => {
+  const body = editedCatalog(data => data.manifest.products.forEach((product, index) => {
+    Object.assign(product, { unitPriceIdr: 71_001 + index, nameId: `Produk Baru ${index}`, nameEn: `New Product ${index}` });
+  }));
+  const catalog = fromApi(body);
+  const { products, productById } = catalog.context.catalog;
+  const total = catalog.context.starter.instances.reduce((sum, { productId }) => sum + productById[productId].unitPriceIdr, 0);
+  const bundled = new Set([...wp5Context.catalog.products.map(product => product.unitPriceIdr), wp5Context.starterSimulatedPriceIdr]
+    .map(formatSimulatedIdr));
+  const pages = { home: page('/', catalog), catalog: page('/katalog', catalog), studio: page('/studio', catalog), order: order(catalog) };
+  for (const [name, html] of Object.entries(pages)) {
+    expect(html, name).toContain('Produk Baru');
+    for (const price of bundled) expect(html, `${name} ${price}`).not.toMatch(new RegExp(`${price.replace('.', '\\.')}(?![\\d.])`));
+    for (const { nameId } of wp5Context.catalog.products) expect(html, name).not.toContain(`>${nameId}<`);
+  }
+  for (const product of products) expect(pages.catalog).toContain(formatSimulatedIdr(product.unitPriceIdr));
+  for (const html of [pages.home, pages.studio, pages.order]) expect(html).toContain(formatSimulatedIdr(total));
+  // Step 1 and the connector guide used to name the products themselves.
+  expect(pages.home).not.toContain('Lobster Clasp');
+  expect(pages.catalog).not.toContain('Flat Split Ring');
+});
+
+it('shows a loading message for customers before the first answer', () => {
+  const html = renderToStaticMarkup(<App />);
+  expect(html).toContain('data-catalog-loading');
+  expect(html).not.toContain('ENGINEERING');
+});
+
+it.each(['/', '/katalog', '/studio', '/desain-tersimpan'])('explains temporary data on %s and shows no stock', path => {
+  const html = page(path, fallback);
+  expect(html).toContain('data-catalog-notice="fallback"');
+  expect(html).toContain('Anda melihat data sementara');
+  expect(html).toContain('Coba lagi');
+  expect(html).not.toContain('data-stock=');
+  expect(page(path, fromApi())).not.toContain('data-catalog-notice');
+});
+
+it('says when the shown server data was last confirmed', () => {
+  const html = page('/katalog', { ...fromApi(), canOrder: false, staleSince: new Date(2026, 11, 25, 10, 5).getTime() });
+  expect(html).toContain('Koneksi terputus. Data terakhir diperbarui pukul 10.05.');
+});
+
+it('never offers WhatsApp or the summary text before prices are confirmed', () => {
+  for (const catalog of [fallback, fromApi()]) {
+    const html = order(catalog);
+    expect(html).toContain('data-order-readiness="checking"');
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Order via WhatsApp<\/button>/);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Salin Ringkasan<\/button>/);
+  }
+});
+
+it('hides archived products and colors from new choices and updates the counts', () => {
+  const catalog = fromApi(editedCatalog(data => {
+    data.products['base-01-star-ring'].status = 'archived';
+    data.products['base-04-lobster-clasp'].status = 'archived';
+    data.products['base-02-round-spring-ring'].archivedColorIds = ['pink'];
+  }));
+  const list = page('/katalog', catalog);
+  expect(list).not.toContain('data-selectable-card="base-01-star-ring"');
+  expect(list).toContain('16 komponen');
+  const card = (html: string) => html.split('data-selectable-card="base-02-round-spring-ring"')[1].split('</article>')[0];
+  expect(card(page('/katalog', fromApi()))).toContain('data-color-id="pink"');
+  expect(card(list)).not.toContain('data-color-id="pink"');
+  const studio = page('/studio', catalog);
+  expect(studio).not.toContain('data-product-card="base-01-star-ring"');
+  expect(studio).toContain('data-product-card="base-02-round-spring-ring"');
+  const home = page('/', catalog);
+  expect(home).toContain('data-catalog-count="16"');
+  const cards = home.split('id="harga"')[1].split('pricing-receipt-stack')[0];
+  expect(cards).toContain('Base Ring Kait Bulat');
+  expect(cards).not.toContain('Base Ring Bintang');
+});
+
+it('still opens a design with archived parts and names them, but does not let it be ordered', () => {
+  const catalog = fromApi(editedCatalog(data => {
+    data.products['base-04-lobster-clasp'].status = 'archived';
+    data.products['connector-02-figure-8'].archivedColorIds = ['gold'];
+  }));
+  expect(page('/studio', catalog)).toContain('Tidak lagi dijual: Lobster Clasp, Figure-8 (Gold).');
+  const shared = provide(catalog, <SharedDesignView context={catalog.context} onRetry={() => {}} onCopy={() => {}}
+    state={{ kind: 'ready', name: 'Lama', design: catalog.context.starter }} />);
+  expect(shared).toContain('data-shared-design="ready"');
+  expect(shared).toContain('Tidak lagi dijual: Lobster Clasp');
+  const dialog = order(catalog);
+  expect(dialog).toContain('Komponen ini tidak lagi dijual: Lobster Clasp, Figure-8 (Gold).');
+  expect(dialog).toMatch(/<button[^>]*disabled=""[^>]*>Order via WhatsApp<\/button>/);
+});
+
+it('keeps an archived color visible where the design uses it', () => {
+  const color = wp5Context.starter.instances[0].colorId;
+  const catalog = fromApi(editedCatalog(data => { data.products['base-04-lobster-clasp'].archivedColorIds = [color]; }));
+  expect(page('/studio', catalog)).toContain(`data-color-id="${color}" aria-pressed="true"`);
+});
+
+it('shows stock on catalog cards and in the Studio picker', () => {
+  const catalog = fromApi(editedCatalog(data => {
+    data.products['base-01-star-ring'].stockQty = 7;
+    data.products['base-02-round-spring-ring'].stockQty = 0;
+    Object.assign(data.products['base-03-heart-carabiner'], { fulfillmentType: 'preorder_resin', stockQty: 0, poLeadTimeDays: 14 });
+  }));
+  for (const html of [page('/katalog', catalog), page('/studio', catalog)]) {
+    expect(html).toContain('Stok: 7');
+    expect(html.match(/Stok habis/g)).toHaveLength(1);
+    expect(html).toContain('Pre-order 14 hari');
+    expect(html.match(/data-stock=/g)).toHaveLength(3);
+  }
+});
+
+it('warns about a quantity above the stock in the dialog and in the message', () => {
+  const html = order(fromApi(editedCatalog(data => { data.products['base-04-lobster-clasp'].stockQty = 0; })));
+  expect(html).toContain('data-stock-shortage');
+  expect(html).toContain('Jumlah melebihi stok: Lobster Clasp (butuh 1, stok 0).');
+  expect(html).toContain('STOK PERLU DIKONFIRMASI: Lobster Clasp (butuh 1, stok 0)');
+});

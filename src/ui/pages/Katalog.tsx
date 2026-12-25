@@ -6,6 +6,8 @@ import type {
   ProductRole,
   ValidatedReferenceContext,
 } from '../../domain/controlledData';
+import { visibleProducts } from '../../application/catalogAvailability';
+import { useAvailability } from '../catalog/catalogContext';
 import CatalogConnectorSpotlight from '../components/catalog/CatalogConnectorSpotlight';
 import CatalogInspectDialog from '../components/catalog/CatalogInspectDialog';
 import CatalogProductCard from '../components/catalog/CatalogProductCard';
@@ -63,6 +65,10 @@ export default function Katalog({
   const { hash } = useLocation();
   const anchor = hash.replace('#', '');
 
+  const availability = useAvailability();
+  const catalog = useMemo(() => ({ ...context.catalog, selectableCards: visibleProducts(context.catalog, availability) }),
+    [context, availability]);
+
   const starterProductIds = useMemo(
     () =>
       new Set(
@@ -75,7 +81,7 @@ export default function Katalog({
     <KatalogView
       key={anchor}
       anchor={anchor}
-      catalog={context.catalog}
+      catalog={catalog}
       starterProductIds={starterProductIds}
     />
   );
@@ -95,7 +101,7 @@ function KatalogView({
   const [filter, setFilter] = useState<CatalogFilter>(
     () => ANCHOR_TO_FILTER[anchor] ?? 'all',
   );
-  const [inspectedProduct, setInspectedProduct] = useState<{ product: Product; colorId: string } | null>(
+  const [inspectedProduct, setInspectedProduct] = useState<{ productId: string; colorId: string } | null>(
     null,
   );
 
@@ -266,7 +272,7 @@ function KatalogView({
                           <CatalogProductCard
                             product={product}
                             isStarter={starterProductIds.has(product.id)}
-                            onInspect={(product, colorId) => setInspectedProduct({ product, colorId })}
+                            onInspect={(product, colorId) => setInspectedProduct({ productId: product.id, colorId })}
                           />
                         </li>
                       ))}
@@ -276,7 +282,7 @@ function KatalogView({
               );
             })}
 
-            {(filter === 'all' || filter === 'connector') && <CatalogConnectorSpotlight />}
+            {(filter === 'all' || filter === 'connector') && <CatalogConnectorSpotlight catalog={catalog} />}
           </div>
 
           <div data-aos="up" className="mt-12 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[#D7DDEB] bg-paper-white px-6 py-4 shadow-[0_10px_30px_rgba(37,36,58,0.06)] sm:flex-row">
@@ -294,7 +300,7 @@ function KatalogView({
           </div>
 
           <CatalogInspectDialog catalog={catalog}
-            product={inspectedProduct?.product ?? null}
+            product={inspectedProduct && catalog.productById[inspectedProduct.productId]}
         initialColorId={inspectedProduct?.colorId}
             onClose={closeInspection}
           />

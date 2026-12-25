@@ -1,4 +1,7 @@
+import { useMemo } from 'react';
+import { visibleProducts } from '../../application/catalogAvailability';
 import type { ValidatedReferenceContext } from '../../domain/controlledData';
+import { useAvailability, useSceneContext } from '../catalog/catalogContext';
 import AnatomySection from '../components/beranda/AnatomySection';
 import ComponentCarouselSection from '../components/beranda/ComponentCarouselSection';
 import CtaBannerSection from '../components/beranda/CtaBannerSection';
@@ -13,21 +16,26 @@ export default function Beranda({
 }: {
   readonly context: ValidatedReferenceContext;
 }) {
+  const availability = useAvailability();
+  const sceneContext = useSceneContext(context);
+  // What is on sale now. The anatomy section keeps its example products.
+  const sold = useMemo(() => ({ ...context.catalog, selectableCards: visibleProducts(context.catalog, availability) }),
+    [context, availability]);
   return (
     <>
       <div className="relative overflow-hidden bg-orbie-hero-flow">
-        <HeroSection context={context} />
-        <ComponentCarouselSection catalog={context.catalog} starter={context.starter} />
+        <HeroSection context={sceneContext} />
+        <ComponentCarouselSection catalog={sold} starter={context.starter} />
       </div>
       <AnatomySection catalog={context.catalog} />
-      <ManifestoStepsSection catalog={context.catalog} />
+      <ManifestoStepsSection catalog={sold} starter={context.starter} />
       <PricingSimulationSection
-        catalog={context.catalog}
+        catalog={sold}
         starter={context.starter}
         starterSimulatedPriceIdr={context.starterSimulatedPriceIdr}
       />
-      <FaqAccordionSection catalog={context.catalog} />
-      <CtaBannerSection catalog={context.catalog} />
+      <FaqAccordionSection catalog={sold} />
+      <CtaBannerSection catalog={sold} />
     </>
   );
 }

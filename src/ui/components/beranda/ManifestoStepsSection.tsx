@@ -1,11 +1,12 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { ROUTE_PATHS } from '../../config/routes';
-import type { CatalogProjection } from '../../../domain/controlledData';
+import type { CatalogProjection, SavedDesignV3 } from '../../../domain/controlledData';
 import { useLocale } from '../../i18n/localeContext';
 import { replaceTemplate } from '../../format/display';
 import { CapsuleButton, Pill, SectionShell, Sparkle } from '../shared/primitives';
 import {
   deriveManifestoFacts,
+  describeStarter,
   formatStepCounter,
   getNextStepIndex,
 } from './manifestoStepsModel';
@@ -61,16 +62,19 @@ function InfoIcon() {
  */
 export default function ManifestoStepsSection({
   catalog,
+  starter,
 }: {
   readonly catalog: CatalogProjection;
+  readonly starter: SavedDesignV3;
 }) {
-  const { copy } = useLocale();
+  const { copy, locale } = useLocale();
   const manifesto = copy.home.manifesto;
   const steps = manifesto.steps;
   const [activeId, setActiveId] = useState(steps[0].num);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const facts = deriveManifestoFacts(catalog);
+  const facts = deriveManifestoFacts({ products: catalog.selectableCards });
+  const starterNames = describeStarter(catalog, starter, locale);
   const specValues = {
     base: facts.baseCount,
     chain: facts.chainCount,
@@ -202,7 +206,7 @@ export default function ManifestoStepsSection({
                 {manifesto.asideTitle}
               </h3>
               <p className="mt-4 text-base leading-relaxed text-ink-muted">
-                {manifesto.asideBody}
+                {replaceTemplate(manifesto.asideBody, starterNames)}
               </p>
               <CapsuleButton
                 href="#alur"
@@ -526,7 +530,7 @@ export default function ManifestoStepsSection({
                   {activeStep.title}
                 </h4>
                 <p className="manifesto-step-desc mt-3 text-[15px] leading-relaxed text-ink-muted">
-                  {activeStep.desc}
+                  {replaceTemplate(activeStep.desc, starterNames)}
                 </p>
 
                 <div className="manifesto-spec-row mt-5 flex flex-wrap gap-2">
