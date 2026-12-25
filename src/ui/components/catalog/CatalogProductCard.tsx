@@ -1,5 +1,8 @@
 import { useId, useState } from "react";
+import { offeredColors } from "../../../application/catalogAvailability";
 import type { Product } from "../../../domain/controlledData";
+import { useAvailability } from "../../catalog/catalogContext";
+import StockLabel from "../../catalog/StockLabel";
 import { formatSimulatedIdr, localizeColorLabel } from "../../format/display";
 import { useLocale } from "../../i18n/localeContext";
 import {
@@ -89,13 +92,15 @@ export default function CatalogProductCard({
   const slots = countDecorativeSlots(product);
   const roleLabel = copy.studio.roles[product.role];
 
-  const colors = product.allowedColors;
+  const colors = offeredColors(product, useAvailability());
   const visibleColors = colors.slice(0, VISIBLE_SWATCH_LIMIT);
   const remainingColors = colors.slice(VISIBLE_SWATCH_LIMIT);
 
-  const [selectedColorId, setSelectedColorId] = useState(
-    product.defaultColorId,
-  );
+  const [chosenColorId, setSelectedColorId] = useState(product.defaultColorId);
+  // The chosen color may have been archived since.
+  const selectedColorId = colors.some((color) => color.colorId === chosenColorId)
+    ? chosenColorId
+    : product.defaultColorId;
   const [previewColorId, setPreviewColorId] = useState<string | null>(null);
   const [colorsExpanded, setColorsExpanded] = useState(false);
 
@@ -281,6 +286,7 @@ export default function CatalogProductCard({
             <span className="font-display text-lg font-bold tabular-nums text-[#5263FF]">
               {formatSimulatedIdr(product.unitPriceIdr)}
             </span>
+            <StockLabel productId={product.id} />
             <button
               type="button"
               onClick={() => onInspect(product, selectedColorId)}

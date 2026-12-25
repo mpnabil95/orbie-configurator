@@ -260,3 +260,25 @@ describe('CR-STUDIO-02 WhatsApp URL builder and fallback guarantees', () => {
     expect(link.url.startsWith('https://wa.me/6285786879706?text=')).toBe(true);
   });
 });
+
+describe('Gate 3 stock note', () => {
+  const shortages = context.starter.instances.map(({ productId }) => ({ productId, needed: 12, stockQty: 3 }));
+
+  it('names every short product in the full message and nothing without shortages', () => {
+    expect(success({ shortages: shortages.slice(0, 1) }).text)
+      .toContain('Jumlah komponen: 6\nSTOK PERLU DIKONFIRMASI: Lobster Clasp (butuh 12, stok 3)\n');
+    expect(success({ shortages: shortages.slice(0, 1), locale: 'en' }).text)
+      .toContain('STOCK MUST BE CONFIRMED: Lobster Clasp (needs 12, stock 3)');
+    expect(success({ shortages: [] }).text).toBe(success().text);
+  });
+
+  it('survives the compact message and its length limit', () => {
+    for (const customerNote of ['', 'x'.repeat(240), '✨'.repeat(240)]) {
+      const result = success({ shortages, customerNote, displayName: 'Desain '.repeat(8) });
+      const link = buildWhatsAppOrderUrl(`${result.text}${'panjang '.repeat(300)}`, result.fallback);
+      expect(link.isTruncatedFallback).toBe(true);
+      expect(link.url.length).toBeLessThanOrEqual(WHATSAPP_URL_LIMIT);
+      expect(decodeURIComponent(link.url.split('?text=')[1])).toContain('STOK PERLU DIKONFIRMASI: 6 produk melebihi stok');
+    }
+  });
+});

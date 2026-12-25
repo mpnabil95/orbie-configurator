@@ -1,9 +1,14 @@
 import { BrowserRouter } from 'react-router-dom';
 import { LocaleProvider } from '../ui/i18n/LocaleProvider';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import type { BootstrapResult, ValidatedReferenceContext } from '../domain/controlledData';
-import { loadControlledData } from '../data/loaders/controlledDataLoader';
-import { createBrowserByteProvider } from '../data/loaders/browserByteProvider';
+import { createCatalogStore } from '../application/catalogStore';
+import { createCatalogSource } from '../data/catalogSource';
+import { createModelOverrides } from '../data/modelOverrides';
+import CatalogLoading from '../ui/catalog/CatalogLoading';
+import CatalogProvider from '../ui/catalog/CatalogProvider';
+import { useCatalogStore } from '../ui/catalog/useCatalogStore';
+import { createCloudServices } from '../data/cloudServices';
 
 export type AppBootstrapState =
   | { readonly kind: 'pending' }
@@ -73,38 +78,27 @@ export function BootstrapView({ state }: { state: AppBootstrapState }) {
 }
 
 const AppRoutes = lazy(() => import('../ui/AppShell').then(module => ({ default: module.AppRoutes })));
+const cloud = createCloudServices();
+const catalogStore = createCatalogStore({ source: createCatalogSource(), models: createModelOverrides() });
 const Wp4Preview = lazy(() => import('./Wp4Preview'));
 
 export function App() {
-  const [state, setState] = useState<AppBootstrapState>({ kind: 'pending' });
+  const catalog = useCatalogStore(catalogStore);
 
-  useEffect(() => {
-    let cancelled = false;
-    void loadControlledData(createBrowserByteProvider()).then((result) => {
-      if (cancelled) return;
-      setState(
-        result.status === 'READY'
-          ? { kind: 'READY', context: result.context }
-          : { kind: 'BLOCKED', result },
-      );
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  if (state.kind === 'READY' && typeof window !== 'undefined' &&
+  if (catalog.phase === 'blocked') {
+    return <BootstrapView state={{ kind: 'BLOCKED', result: { status: 'BLOCKED', diagnostics: catalog.diagnostics } }} />;
+  }
+  if (catalog.phase === 'ready' && typeof window !== 'undefined' &&
       new URLSearchParams(window.location.search).get('wp4-preview') === '1') {
-    return <Suspense fallback={<p>Loading preview…</p>}><Wp4Preview context={state.context} /></Suspense>;
+    return <Suspense fallback={<p>Loading preview…</p>}><Wp4Preview context={catalog.sceneContext} /></Suspense>;
   }
-  if (state.kind === 'READY') {
-    return <Suspense fallback={<BootstrapView state={state} />}>
-      <LocaleProvider>
+  return <LocaleProvider>
+    {catalog.phase === 'loading' ? <CatalogLoading /> : <Suspense fallback={<CatalogLoading />}>
+      <CatalogProvider catalog={catalog} refresh={catalogStore.refresh}>
         <BrowserRouter basename={import.meta.env.BASE_URL}>
-          <AppRoutes context={state.context} />
+          <AppRoutes context={catalog.context} cloud={cloud} />
         </BrowserRouter>
-      </LocaleProvider>
-    </Suspense>;
-  }
-  return <BootstrapView state={state} />;
+      </CatalogProvider>
+    </Suspense>}
+  </LocaleProvider>;
 }

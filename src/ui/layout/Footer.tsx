@@ -275,7 +275,7 @@ function FooterChamferedCard({
   } as const;
 
   return (
-    <div ref={frameRef} className={`footer-card ${className}`.trim()}>
+    <div data-aos="up" ref={frameRef} className={`footer-card ${className}`.trim()}>
       {path ? (
         <svg className="footer-card-fill" {...svgProps}>
           <path d={path} fill="#FFFFFF" />
@@ -354,7 +354,7 @@ export default function Footer({ componentCount }: { readonly componentCount: nu
 
       <div className="footer-main">
         <div className="footer-container footer-grid">
-          <section className="footer-brand">
+          <section data-aos="up" className="footer-brand">
             <div className="footer-brand-row">
               <OrbieLogo src={logoSrc} className="footer-brand-logo" />
               <span className="footer-brand-badge">{content.brandBadge}</span>
@@ -375,7 +375,7 @@ export default function Footer({ componentCount }: { readonly componentCount: nu
             </div>
           </section>
 
-          <nav className="footer-explore" aria-label={content.exploreTitle}>
+          <nav data-aos="up" className="footer-explore" aria-label={content.exploreTitle}>
             <h2 className="footer-explore-title">
               <Sparkle className="footer-explore-sparkle" />
               {content.exploreTitle}

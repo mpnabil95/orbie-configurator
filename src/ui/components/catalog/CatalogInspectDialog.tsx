@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { offeredColors } from '../../../application/catalogAvailability';
 import type { CatalogProjection, Product } from '../../../domain/controlledData';
 import { formatSimulatedIdr, localizeColorLabel } from '../../format/display';
 import { useLocale } from '../../i18n/localeContext';
@@ -8,6 +9,8 @@ import {
 } from '../beranda/anatomyCatalog';
 import { showcaseProductName } from '../beranda/showcaseCatalog';
 import AnatomyPreviewHost from '../beranda/AnatomyPreviewHost';
+import { useAvailability } from '../../catalog/catalogContext';
+import StockLabel from '../../catalog/StockLabel';
 import { workspaceCopy } from '../../i18n/workspace';
 
 export interface CatalogInspectDialogProps {
@@ -24,6 +27,7 @@ export default function CatalogInspectDialog({ catalog, product, initialColorId,
 function InspectProduct({ catalog, product, initialColorId, onClose }: CatalogInspectDialogProps & { readonly product: Product }) {
   const { locale, copy } = useLocale();
   const page = copy.catalogPage;
+  const availability = useAvailability();
   const labels = workspaceCopy[locale];
   const [colorId, setColorId] = useState(initialColorId ?? product.defaultColorId);
   const color = product.allowedColors.find(option => option.colorId === colorId);
@@ -52,7 +56,7 @@ function InspectProduct({ catalog, product, initialColorId, onClose }: CatalogIn
       document.body.style.overflow = previousOverflow;
       previousFocus?.focus();
     };
-  }, [product, onClose]);
+  }, [product.id, onClose]);
 
   const productName = showcaseProductName(product, locale);
   const dimensions = formatReferenceDimensions(product);
@@ -114,7 +118,7 @@ function InspectProduct({ catalog, product, initialColorId, onClose }: CatalogIn
           {product.variantPaths ? labels.variant : labels.finish}
           <select value={colorId} onChange={event => setColorId(event.target.value)}
             className="rounded-card border border-chrome-silver bg-paper-white px-3 py-2">
-            {product.allowedColors.map(option => <option value={option.colorId} key={option.colorId}>
+            {offeredColors(product, availability, colorId).map(option => <option value={option.colorId} key={option.colorId}>
               {localizeColorLabel(option, locale)}
             </option>)}
           </select>
@@ -128,6 +132,7 @@ function InspectProduct({ catalog, product, initialColorId, onClose }: CatalogIn
           <span className="font-display text-lg font-bold tabular-nums text-[#5263FF]">
             {formatSimulatedIdr(product.unitPriceIdr)}
           </span>
+          <StockLabel productId={product.id} />
           <button
             type="button"
             onClick={onClose}

@@ -17,7 +17,7 @@ export default function NotFound() {
         style={{ background: 'radial-gradient(closest-side, rgb(189 169 255 / 0.22), transparent)' }}
       />
 
-      <section className="relative mx-auto flex w-full max-w-[1240px] flex-col items-center px-4 py-20 text-center sm:px-6 md:py-28 lg:px-8">
+      <section data-aos="up" className="relative mx-auto flex w-full max-w-[1240px] flex-col items-center px-4 py-20 text-center sm:px-6 md:py-28 lg:px-8">
         <Pill tone="lilac" className="font-display">
           {page.eyebrow}
         </Pill>

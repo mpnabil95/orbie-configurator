@@ -108,6 +108,13 @@ export function selectStudioDerivedView(state: StudioState, catalog: CatalogProj
   const selectedProduct = selectedInstance && catalog.productById[selectedInstance.productId];
   const candidateProduct = state.candidate && catalog.productById[state.candidate.productId];
   const options = placement(state, catalog);
+  // The domain picks the ring for Auto, so ask it which one a real attachment would use.
+  const automatic = state.candidate && options.active && options.bridgeAt('auto')
+    ? attachComponent(design, catalog, { ...state.candidate, parentInstanceId: options.active.instanceId,
+        parentAnchorId: options.active.anchorId, bridgeWithConnector: true, createInstanceId })
+    : null;
+  const automaticRing = automatic?.ok
+    ? automatic.nextState.instances.find(instance => instance.id === automatic.bridgeInstanceId)?.productId ?? null : null;
   return {
     selectedInstance, selectedProduct, candidateProduct,
     chainOccupancies: design.instances
@@ -127,6 +134,8 @@ export function selectStudioDerivedView(state: StudioState, catalog: CatalogProj
     resinSiblingBridge: options.resinSiblingBridge,
     bridgeAvailable: { auto: options.bridgeAt('auto'), '10mm': options.bridgeAt('10mm'), '6mm': options.bridgeAt('6mm') },
     canBridge: options.canBridge,
+    /** Ring each size would add; null when Auto has nothing to add. */
+    bridgeRings: { auto: automaticRing, '10mm': LARGE_RING, '6mm': SMALL_RING },
   };
 }
 

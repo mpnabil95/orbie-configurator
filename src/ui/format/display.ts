@@ -20,7 +20,7 @@ export function replaceTemplate(
   values: Readonly<Record<string, string | number>>,
 ): string {
   return Object.entries(values).reduce(
-    (result, [key, value]) => result.replace(`{${key}}`, String(value)),
+    (result, [key, value]) => result.replace(`{${key}}`, () => String(value)),
     template,
   );
 }

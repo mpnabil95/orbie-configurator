@@ -210,7 +210,7 @@ export default function PricingSimulationSection({
       </div>
 
       <div className="pricing-content-shell">
-        <header className="pricing-header">
+        <header data-aos="up" className="pricing-header">
           <span className="pricing-eyebrow-badge">
             <Sparkle className="pricing-eyebrow-sparkle" />
             {pillText}
@@ -227,7 +227,7 @@ export default function PricingSimulationSection({
             {ROLE_ORDER.map((role, roleIndex) => {
               const products = productsForRole(catalog, starter, role);
               return (
-                <article
+                <article data-aos="up"
                   key={role}
                   className={`pricing-component-card pricing-component-card--${role}`}
                   aria-labelledby={`pricing-card-${role}`}
@@ -338,7 +338,7 @@ export default function PricingSimulationSection({
             })}
           </div>
 
-          <aside className="pricing-receipt-stack" aria-labelledby="pricing-receipt-title">
+          <aside data-aos="up" className="pricing-receipt-stack" aria-labelledby="pricing-receipt-title">
             <div className="pricing-receipt-frame">
               <div className="pricing-receipt-folder" aria-hidden="true">
                 <svg viewBox="0 0 300 120" preserveAspectRatio="none" focusable="false">
@@ -498,7 +498,7 @@ export default function PricingSimulationSection({
           </aside>
         </div>
 
-        <footer className="pricing-footer">
+        <footer data-aos="fade" className="pricing-footer">
           <Pill tone="warning" className="pricing-disclaimer-pill">
             <svg
               className="pricing-disclaimer-icon"

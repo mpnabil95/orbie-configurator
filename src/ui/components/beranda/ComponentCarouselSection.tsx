@@ -146,7 +146,7 @@ export default function ComponentCarouselSection({
       className="relative scroll-mt-60 overflow-hidden bg-transparent text-deep-ink sm:scroll-mt-40 lg:scroll-mt-24"
     >
       <div className="relative mx-auto w-full max-w-[1240px] px-4 py-16 sm:px-6 md:py-24 lg:px-8 lg:py-28">
-        <div className="relative flex flex-wrap items-end justify-between gap-6">
+        <div data-aos="up" className="relative flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
               {section.eyebrow}
@@ -208,7 +208,7 @@ export default function ComponentCarouselSection({
             const isActive = activeProductId === product.id;
 
             return (
-              <li key={product.id} className="relative h-full">
+              <li data-aos="up" key={product.id} className="relative h-full">
                 <article
                   data-showcase-card={product.id}
                   data-product-id={product.id}
@@ -326,7 +326,7 @@ export default function ComponentCarouselSection({
           })}
         </ul>
 
-        <div className="mt-8 flex flex-col gap-3 rounded-[12px] bg-[#FFF0CC] px-5 py-4 text-deep-ink sm:flex-row sm:items-center sm:justify-between">
+        <div data-aos="up" className="mt-8 flex flex-col gap-3 rounded-[12px] bg-[#FFF0CC] px-5 py-4 text-deep-ink sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-start gap-2 text-xs leading-relaxed sm:items-center sm:text-sm">
             <InfoIcon />
             {section.disclaimer}

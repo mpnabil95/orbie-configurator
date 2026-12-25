@@ -1,3 +1,5 @@
+import { offeredColors } from '../../../application/catalogAvailability';
+import { useAvailability } from '../../catalog/catalogContext';
 import type { CatalogProjection } from '../../../domain/controlledData';
 import type { FixtureCompatibilityEvaluation } from '../../../domain/d08Compatibility';
 import type { SemanticInstance } from '../../../domain/semanticState';
@@ -37,6 +39,7 @@ export default function InspectorPanel({
 }: InspectorPanelProps) {
   const { locale, copy } = useLocale();
   const inspectorCopy = copy.studio.inspector;
+  const availability = useAvailability();
   const product = selectedInstance
     ? catalog.productById[selectedInstance.productId]
     : undefined;
@@ -95,7 +98,7 @@ export default function InspectorPanel({
             aria-label={inspectorCopy.colorGroup}
             className="mt-4 flex flex-wrap gap-2"
           >
-            {product.allowedColors.map((color) => {
+            {offeredColors(product, availability, selectedInstance.colorId).map((color) => {
               const active = color.colorId === selectedInstance.colorId;
               return (
                 <button

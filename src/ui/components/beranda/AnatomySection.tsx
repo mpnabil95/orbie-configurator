@@ -285,7 +285,7 @@ export default function AnatomySection({
       <AnatomyCelestialBackground />
 
       <div className="relative z-[1] mx-auto max-w-[1240px] px-4 py-16 sm:px-6 md:py-24 lg:px-8 lg:py-28">
-        <header className="max-w-3xl">
+        <header data-aos="up" className="max-w-3xl">
           <span data-anatomy-badge="true" className="anatomy-eyebrow-badge">
             <Sparkle className="anatomy-badge-sparkle" />
             <span className="anatomy-eyebrow-text">
@@ -312,7 +312,7 @@ export default function AnatomySection({
           </h2>
         </header>
 
-        <div className="mt-10 rounded-[24px] bg-[linear-gradient(135deg,#B8C3D5,#83E7F2_45%,#BDA9FF)] p-px shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
+        <div data-aos="fade" className="mt-10 rounded-[24px] bg-[linear-gradient(135deg,#B8C3D5,#83E7F2_45%,#BDA9FF)] p-px shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
           <div className="grid overflow-hidden rounded-[23px] bg-paper-white lg:grid-cols-2">
             {/* Panel kiri — Y2K holographic orbital stage */}
             <div className="relative flex min-h-[420px] flex-col overflow-hidden bg-[linear-gradient(135deg,#FFE4F1_0%,#F6F7FC_38%,#83E7F2_72%,#BDA9FF_100%)] p-4 sm:min-h-[500px] sm:p-5">

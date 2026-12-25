@@ -5,14 +5,22 @@ import {
   ORDER_NOTE_LIMIT,
   type FulfillmentMode,
 } from '../../../application/orderSummary';
+import { archivedParts, orderReadiness, stockShortages } from '../../../application/catalogAvailability';
+import ArchivedNotice from '../../catalog/ArchivedNotice';
+import { useCatalogHandle } from '../../catalog/catalogContext';
+import RetryButton from '../../catalog/RetryButton';
 import type { CatalogProjection } from '../../../domain/controlledData';
 import type { SemanticDesignState } from '../../../domain/semanticState';
-import { formatSimulatedIdr, replaceTemplate } from '../../format/display';
+import { formatSimulatedIdr, localizeProductName, replaceTemplate } from '../../format/display';
+import { catalogCopy } from '../../i18n/catalog';
 import { useLocale } from '../../i18n/localeContext';
+import { copyText } from '../../studio/copyText';
 
 export type OrderPngSource =
   | { readonly kind: 'studio'; readonly capture: () => string | null }
-  | { readonly kind: 'stored'; readonly thumbnail: string | null };
+  | { readonly kind: 'stored'; readonly thumbnail: string | null }
+  /** Cloud picture, fetched only when the download is requested. */
+  | { readonly kind: 'remote'; readonly thumbnail: string | null; readonly load: (url: string) => Promise<string | null> };
 
 export interface OrderSummaryDialogProps {
   readonly open: boolean;
@@ -61,35 +69,6 @@ function downloadPngDataUrl(dataUrl: string, filename: string) {
   anchor.remove();
 }
 
-async function copyText(text: string): Promise<boolean> {
-  try {
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Fall through to the temporary-textarea fallback.
-  }
-  if (typeof document === 'undefined') return false;
-  const textarea = document.createElement('textarea');
-  textarea.value = text;
-  textarea.setAttribute('readonly', '');
-  textarea.style.position = 'fixed';
-  textarea.style.opacity = '0';
-  const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  document.body.appendChild(textarea);
-  textarea.select();
-  let copied: boolean;
-  try {
-    copied = document.execCommand('copy');
-  } catch {
-    copied = false;
-  }
-  textarea.remove();
-  active?.focus();
-  return copied;
-}
-
 export default function OrderSummaryDialog({
   open,
   designState,
@@ -107,6 +86,19 @@ export default function OrderSummaryDialog({
   const [fulfillmentMode, setFulfillmentMode] = useState<FulfillmentMode>('assemble-for-me');
   const [customerNote, setCustomerNote] = useState('');
   const [status, setStatus] = useState<ActionStatus>('idle');
+  const source = useCatalogHandle();
+  const refresh = source?.refresh;
+  const availability = source?.availability ?? null;
+  const stockCopy = catalogCopy[locale];
+  /** The server was asked since the dialog opened; `canOrder` holds its answer. */
+  const [checked, setChecked] = useState(!source);
+  const [openedTotal, setOpenedTotal] = useState<number | null>(null);
+  const shortages = useMemo(() => stockShortages(designState, availability), [designState, availability]);
+  const readiness = orderReadiness({
+    checked, canOrder: source?.canOrder ?? true, archivedCount: archivedParts(designState, availability).length,
+  });
+  /** Without confirmed prices the summary must not leave this page in any form. */
+  const confirmed = readiness === 'ready' || readiness === 'archived';
 
   const summary = useMemo(
     () => buildOrderSummaryText({
@@ -116,8 +108,9 @@ export default function OrderSummaryDialog({
       displayName,
       fulfillmentMode,
       customerNote,
+      shortages,
     }),
-    [designState, catalog, locale, displayName, fulfillmentMode, customerNote],
+    [designState, catalog, locale, displayName, fulfillmentMode, customerNote, shortages],
   );
   const whatsapp = useMemo(
     () => summary.ok ? buildWhatsAppOrderUrl(summary.text, summary.fallback) : null,
@@ -129,7 +122,19 @@ export default function OrderSummaryDialog({
     setFulfillmentMode('assemble-for-me');
     setCustomerNote('');
     setStatus('idle');
+    // Later price changes are compared with the total seen first.
+    setOpenedTotal(summary.ok ? summary.totalIdr : null);
   }, [open, designState, displayName]);
+
+  useEffect(() => {
+    if (!open || !refresh) return;
+    let current = true;
+    void refresh().finally(() => { if (current) setChecked(true); });
+    return () => {
+      current = false;
+      setChecked(false);
+    };
+  }, [open, refresh]);
 
   useEffect(() => {
     const node = modal.current;
@@ -167,10 +172,12 @@ export default function OrderSummaryDialog({
     );
   }
 
-  function handleDownload() {
+  async function handleDownload() {
     const dataUrl = pngSource.kind === 'studio'
       ? pngSource.capture()
-      : pngSource.thumbnail;
+      : pngSource.kind === 'remote' && pngSource.thumbnail
+        ? await pngSource.load(pngSource.thumbnail)
+        : pngSource.thumbnail;
     if (!isPngDataUrl(dataUrl)) {
       setStatus('download-failed');
       return;
@@ -184,16 +191,16 @@ export default function OrderSummaryDialog({
   }
 
   async function handleCopy() {
-    if (!summary.ok) return;
+    if (!summary.ok || !confirmed) return;
     setStatus(await copyText(summary.text) ? 'copied' : 'copy-failed');
   }
 
   function handleWhatsApp() {
-    if (!whatsapp || typeof window === 'undefined') return;
+    if (!whatsapp || readiness !== 'ready' || typeof window === 'undefined') return;
     window.open(whatsapp.url, '_blank', 'noopener,noreferrer');
   }
 
-  const downloadUnavailable = pngSource.kind === 'stored' && pngSource.thumbnail === null;
+  const downloadUnavailable = pngSource.kind !== 'studio' && pngSource.thumbnail === null;
   const noteCount = Array.from(customerNote).length;
   const statusMessage = status === 'copied'
     ? labels.copied
@@ -246,6 +253,14 @@ export default function OrderSummaryDialog({
               })
             : '—'}
         </p>
+
+        {summary.ok && openedTotal !== null && summary.totalIdr !== openedTotal && (
+          <p role="status" data-price-changed="" className="rounded-card border border-[#F1D582] bg-[#FFF3CD] px-3 py-2 text-sm font-medium text-[#6B541E]">
+            {replaceTemplate(stockCopy.orderPriceChanged, {
+              from: formatSimulatedIdr(openedTotal), to: formatSimulatedIdr(summary.totalIdr),
+            })}
+          </p>
+        )}
 
         {!summary.ok && <p role="alert" className="text-sm font-medium">{labels.summaryError}</p>}
 
@@ -309,18 +324,35 @@ export default function OrderSummaryDialog({
           </p>
         )}
 
+        {shortages.length > 0 && (
+          <p role="status" data-stock-shortage="" className="rounded-card border border-[#F1D582] bg-[#FFF3CD] px-3 py-2 text-xs leading-relaxed text-[#6B541E]">
+            {replaceTemplate(stockCopy.orderShortage, {
+              items: shortages.map(({ productId, needed, stockQty }) => replaceTemplate(stockCopy.shortageItem, {
+                name: localizeProductName(catalog.productById[productId], locale), needed, stock: stockQty,
+              })).join(', '),
+            })}
+          </p>
+        )}
+        <ArchivedNotice order design={designState} catalog={catalog} />
+        {!confirmed && (
+          <div data-order-readiness={readiness} className="flex flex-wrap items-center gap-3 text-sm font-medium">
+            <p role="status">{readiness === 'checking' ? stockCopy.orderChecking : stockCopy.orderUnconfirmed}</p>
+            {readiness === 'unconfirmed' && refresh && <RetryButton onRetry={refresh} />}
+          </div>
+        )}
+
         <div className="flex flex-wrap gap-2 border-t border-chrome-silver/60 pt-4">
           <button type="button" className={ACTION} disabled={downloadUnavailable}
             title={downloadUnavailable ? labels.downloadUnavailable : undefined}
-            onClick={handleDownload}>
+            onClick={() => void handleDownload()}>
             {labels.download}
           </button>
-          <button type="button" className={ACTION} disabled={!summary.ok}
+          <button type="button" className={ACTION} disabled={!summary.ok || !confirmed}
             onClick={() => void handleCopy()}>
             {labels.copy}
           </button>
           <button type="button" className="orbie-btn orbie-btn--blue px-4 py-2 text-sm disabled:opacity-50"
-            disabled={!summary.ok || !whatsapp} onClick={handleWhatsApp}>
+            disabled={!summary.ok || !whatsapp || readiness !== 'ready'} onClick={handleWhatsApp}>
             {labels.whatsapp}
           </button>
         </div>

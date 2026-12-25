@@ -1,9 +1,10 @@
-/** Approved MVP routes: Beranda, Studio 3D, Katalog, and Desain Tersimpan. */
+/** Beranda, Studio 3D, Katalog, Desain Tersimpan, and the public page of a shared design. */
 export const ROUTE_PATHS = {
   home: '/',
   studio: '/studio',
   catalog: '/katalog',
   saved: '/desain-tersimpan',
+  shared: '/design/:shareCode',
 } as const;
 
 export const HOME_ANCHORS = {
@@ -12,3 +13,9 @@ export const HOME_ANCHORS = {
   pricing: '/#harga',
   faq: '/#faq',
 } as const;
+
+/** Address to send to other people. */
+export function shareLink(shareCode: string): string {
+  const base = `${window.location.origin}${import.meta.env.BASE_URL}`.replace(/\/$/, '');
+  return base + ROUTE_PATHS.shared.replace(':shareCode', encodeURIComponent(shareCode));
+}

@@ -2,6 +2,9 @@ import type {
   CatalogProjection,
   Product,
 } from '../../../domain/controlledData';
+import { visibleProducts } from '../../../application/catalogAvailability';
+import { useAvailability } from '../../catalog/catalogContext';
+import StockLabel from '../../catalog/StockLabel';
 import { canBeBase } from '../../../domain/semanticGraph';
 import { productVisualPath } from '../catalog/catalogView';
 import type { SemanticDesignState } from '../../../domain/semanticState';
@@ -34,13 +37,14 @@ export default function CatalogPanel({
   readonly onPick: (product: Product) => void;
 }) {
   const catalogCopy = copy.studio.catalog;
-  const productsFor = (role: StudioRoleTab) => catalog.selectableCards.filter(product =>
+  const offered = visibleProducts(catalog, useAvailability());
+  const productsFor = (role: StudioRoleTab) => offered.filter(product =>
     role === 'base' ? canBeBase(product) : product.role === role);
   const visibleItems = productsFor(activeTab);
   const attachedProductIds = new Set(designState.instances.map((instance) => instance.productId));
 
   return (
-    <section
+    <section data-aos="fade"
       aria-labelledby="studio-catalog-title"
       className="flex flex-col rounded-panel border border-chrome-silver bg-paper-white xl:min-h-0 xl:overflow-y-auto"
     >
@@ -52,7 +56,7 @@ export default function CatalogPanel({
           {catalogCopy.title}
         </h2>
         <span className="rounded-pill border border-lilac bg-frost-white px-3 py-1 text-xs font-medium tabular-nums text-deep-ink">
-          {catalogCopy.count.replace('{count}', String(catalog.selectableCards.length))}
+          {catalogCopy.count.replace('{count}', String(offered.length))}
         </span>
       </div>
 
@@ -125,6 +129,7 @@ export default function CatalogPanel({
                     {copy.catalogPage.capacityLabel}: {slotCount}
                   </span>
                 )}
+                <StockLabel productId={product.id} />
               </span>
             </button>
           );

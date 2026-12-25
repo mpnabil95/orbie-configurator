@@ -8,6 +8,7 @@ import {
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useLocale } from '../i18n/localeContext';
 import { ROUTE_PATHS } from '../config/routes';
+import AccountMenu from '../components/account/AccountMenu';
 import { OrbieLogo } from './OrbieLogo';
 
 const NAV_ITEMS = [
@@ -71,7 +72,7 @@ export default function Navbar() {
   }
 
   const shellState = isScrolled
-    ? 'mt-3 w-[calc(100%-24px)] max-w-[1080px] lg:mt-4 lg:w-[calc(100%-48px)] xl:max-w-[1160px]'
+    ? 'mt-3 w-[calc(100%-24px)] max-w-[1080px] lg:mt-4 lg:w-[calc(100%-48px)] xl:max-w-[1280px]'
     : 'mt-0 w-full max-w-none'
 
   const headerState = isScrolled
@@ -104,7 +105,7 @@ export default function Navbar() {
             className={`pointer-events-auto w-full border ${NAV_TRANSITION} ${headerState}`}
           >
             <div
-              className={`mx-auto flex h-full w-full flex-nowrap items-center justify-between gap-3 ${NAV_TRANSITION} ${innerState}`}
+              className={`mx-auto flex h-full w-full flex-nowrap items-center justify-between gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr] ${NAV_TRANSITION} ${innerState}`}
             >
               <Link
                 to={ROUTE_PATHS.home}
@@ -164,6 +165,8 @@ export default function Navbar() {
                     )
                   })}
                 </div>
+
+                <AccountMenu />
 
                 <Link
                   to={ROUTE_PATHS.studio}

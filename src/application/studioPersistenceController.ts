@@ -6,38 +6,55 @@ import { serializeSavedDesignV3 } from '../domain/savedDesignSerializer';
 import type { SemanticDesignState } from '../domain/semanticState';
 import { calculateSimulatedPricing } from '../domain/simulatedPricing';
 import {
-  isThumbnail, validName, type DesignRepository, type RepoError, type SaveDraft,
-  type SlotId, type SlotMetadata, type SlotRead, type SlotTarget,
+  isThumbnail, validName, type CloudId, type DesignId, type DesignRepository, type RepoError, type SaveDraft,
+  type SlotId, type SlotMetadata as Metadata, type SlotRead as Read, type SlotTarget as Target,
 } from '../persistence/designRepository';
 import { createStudioState, reduceStudioState, type StudioAction, type StudioState } from './studioController';
 
+type SlotMetadata = Metadata<DesignId>;
+type SlotRead = Read<DesignId>;
+type SlotTarget = Target<DesignId>;
+/** Browser slots or cloud designs; the controller treats both alike except where `remote` matters. */
+export type AnyDesignRepository = DesignRepository | DesignRepository<CloudId>;
+
 export type SlotSummary =
-  | { kind: 'empty'; slotId: SlotId }
+  | { kind: 'empty'; slotId: DesignId }
   | {
       kind: 'occupied';
-      slotId: SlotId;
+      slotId: DesignId;
       metadata: SlotMetadata;
       price: number;
       design: SemanticDesignState;
     }
-  | { kind: 'corrupt' | 'incompatible'; slotId: SlotId; target: SlotTarget };
+  | { kind: 'corrupt' | 'incompatible'; slotId: DesignId; target: SlotTarget };
 
-type Destination = { kind: 'reset' } | { kind: 'open'; target: SlotTarget };
+type Destination =
+  | { kind: 'reset' }
+  | { kind: 'open'; target: SlotTarget }
+  /** Start an unsaved, unlinked draft from someone else's design. */
+  | { kind: 'copy'; design: SemanticDesignState; name: string }
+  /** Run `leave`, and clear the Studio only if it succeeds. */
+  | { kind: 'leave'; leave: () => Promise<boolean> };
 type Dialog =
   | { kind: 'guard'; destination: Destination }
   | { kind: 'overwrite'; destination?: Destination }
   | { kind: 'delete'; target: SlotTarget }
+  /** The cloud holds a newer version; `target` is that version. */
+  | { kind: 'conflict'; target: SlotTarget; lastSavedAt: string }
   | { kind: 'delete-component'; instanceId: string; descendantCount: number };
-type Notice = RepoError | 'corrupt' | 'incompatible' | 'saved' | 'deleted';
+type Notice = RepoError | 'corrupt' | 'incompatible' | 'saved' | 'deleted' | 'cloud-changed';
 export interface SaveOptions {
   readonly defaultNames: SaveDraft['defaultNames'];
+  readonly fallbackName?: string;
   readonly capture: () => Promise<string | null>;
 }
 
 interface Session {
   readonly studio: StudioState;
   readonly displayName: string;
-  readonly linkedSlotId: SlotId | null;
+  /** True while designs are saved to the cloud account. */
+  readonly remote: boolean;
+  readonly linkedSlotId: DesignId | null;
   readonly linkedRevisionToken: string | null;
   readonly isDirty: boolean;
   readonly busy: boolean;
@@ -53,12 +70,18 @@ export function slotTarget(slot: Exclude<SlotSummary, { kind: 'empty' }>): SlotT
     : slot.target;
 }
 
-export function createStudioPersistenceController(context: ValidatedReferenceContext, repository: DesignRepository) {
-  const { catalog, starter } = context;
+export function createStudioPersistenceController(initialContext: ValidatedReferenceContext, initial: AnyDesignRepository) {
+  let context = initialContext;
+  let { catalog } = context;
+  let repository = initial as DesignRepository<DesignId>;
+  let queuedSwitch: (() => void) | null = null;
+  /** Browser slot the draft came from, remembered across a login so an import can re-link it. */
+  let localOrigin: SlotTarget | null = null;
+  const { starter } = context;
   let baseline = { design: starter, name: '' };
   let state: Session = {
     studio: createStudioState(context), displayName: '', linkedSlotId: null, linkedRevisionToken: null,
-    isDirty: false, busy: false, slots: null, loadError: false, dialog: null, notice: null,
+    isDirty: false, busy: false, remote: !!repository.remote, slots: null, loadError: false, dialog: null, notice: null,
   };
   const listeners = new Set<() => void>();
   let refreshId = 0;
@@ -105,6 +128,13 @@ export function createStudioPersistenceController(context: ValidatedReferenceCon
     if (!result.ok) { publish({ loadError: true, notice: result.code }); return; }
     const slots = result.value.map(summary);
     const link = slots.find(slot => slot.slotId === state.linkedSlotId);
+    if (repository.remote && state.linkedSlotId !== null) {
+      // Keep the old revision when the cloud moved on: the next save must run into the conflict.
+      const moved = link?.kind === 'occupied' && link.metadata.revisionToken !== state.linkedRevisionToken;
+      publish({ slots, loadError: false, ...(!link ? { ...unlink, notice: 'gone' as const }
+        : moved ? { notice: 'cloud-changed' as const } : {}) });
+      return;
+    }
     const lost = state.linkedSlotId !== null &&
       (link?.kind !== 'occupied' || link.metadata.revisionToken !== state.linkedRevisionToken);
     publish({ slots, loadError: false, ...(lost ? { ...unlink, notice: 'conflict' as const } : {}) });
@@ -118,6 +148,9 @@ export function createStudioPersistenceController(context: ValidatedReferenceCon
     catch { publish({ notice: 'storage-error', dialog: null }); return false; }
     finally {
       publish({ busy: false });
+      const next = queuedSwitch;
+      queuedSwitch = null;
+      next?.();
       if (!state.slots && !state.loadError) void refreshSlots();
     }
   }
@@ -127,7 +160,19 @@ export function createStudioPersistenceController(context: ValidatedReferenceCon
     if (destination.kind === 'reset') {
       baseline = { design: starter, name: '' };
       publish({ ...unlink, displayName: '', studio: createStudioState(context) });
+      localOrigin = null;
       return false;
+    }
+    if (destination.kind === 'leave') {
+      if (await destination.leave()) await complete({ kind: 'reset' });
+      return false;
+    }
+    if (destination.kind === 'copy') {
+      // Compared with the starter, so the copy counts as unsaved work.
+      baseline = { design: starter, name: '' };
+      localOrigin = null;
+      publish({ ...unlink, displayName: destination.name, studio: createStudioState(context, destination.design), notice: null });
+      return true;
     }
     const { slotId, expectedRevision } = destination.target;
     const result = await repository.read(slotId);
@@ -135,7 +180,8 @@ export function createStudioPersistenceController(context: ValidatedReferenceCon
     const row = result.value;
     if (row.kind !== 'occupied' || row.metadata.revisionToken !== expectedRevision) {
       await refreshSlots();
-      publish({ notice: row.kind === 'corrupt' ? 'corrupt' : 'conflict' });
+      publish({ notice: row.kind === 'corrupt' ? 'corrupt' : !repository.remote ? 'conflict'
+        : row.kind === 'empty' ? 'gone' : 'cloud-changed' });
       return false;
     }
     const restored = restoreSavedDesignV3(state.studio.history.present, row.payload, catalog);
@@ -145,6 +191,7 @@ export function createStudioPersistenceController(context: ValidatedReferenceCon
       return false;
     }
     baseline = { design: restored.design, name: row.metadata.displayName };
+    localOrigin = null;
     publish({
       studio: createStudioState(context, restored.design), displayName: row.metadata.displayName,
       linkedSlotId: slotId, linkedRevisionToken: expectedRevision,
@@ -162,21 +209,42 @@ export function createStudioPersistenceController(context: ValidatedReferenceCon
     if (mode === 'update' && (!linkedSlotId || !linkedRevisionToken || !state.isDirty)) return false;
     const capture = await options.capture().catch(() => null);
     const draft: SaveDraft = {
-      payload: serialized.design, displayName, defaultNames: options.defaultNames,
+      payload: serialized.design, displayName, defaultNames: options.defaultNames, fallbackName: options.fallbackName,
       thumbnail: isThumbnail(capture) ? capture : null,
     };
-    const result = mode === 'update' && linkedSlotId && linkedRevisionToken
+    let result = mode === 'update' && linkedSlotId && linkedRevisionToken
       ? await repository.update(linkedSlotId, linkedRevisionToken, draft)
       : typeof mode === 'object' ? await repository.replace(mode, draft) : await repository.saveNew(draft);
+    if (!result.ok && result.code === 'conflict' && repository.remote && mode === 'update' && linkedSlotId) {
+      const latest = await repository.read(linkedSlotId);
+      if (!latest.ok) { publish({ notice: latest.code }); return false; }
+      const row = latest.value;
+      if (row.kind === 'occupied') {
+        const restored = restoreSavedDesignV3(starter, row.payload, catalog);
+        const { metadata } = row;
+        const sent = displayName.trim() || options.fallbackName?.trim();
+        // Our own earlier save arrived but its answer did not: nothing is in conflict.
+        if (restored.ok && metadata.displayName === sent && equalDesign(restored.design, serialized.design)) {
+          result = { ok: true, value: metadata };
+        } else {
+          publish({ dialog: { kind: 'conflict', lastSavedAt: metadata.lastSavedAt,
+            target: { slotId: metadata.slotId, expectedRevision: metadata.revisionToken } } });
+          return false;
+        }
+      } else if (row.kind === 'empty') {
+        result = { ok: false, code: 'gone' };
+      } else { publish({ notice: 'cloud-changed' }); return false; }
+    }
     if (!result.ok) {
-      if (result.code === 'conflict' && mode === 'update') publish(unlink);
-      if (result.code === 'conflict' || result.code === 'full') await refreshSlots();
+      if (mode === 'update' && (result.code === 'conflict' || result.code === 'gone')) publish(unlink);
+      if (result.code === 'conflict' || result.code === 'full' || result.code === 'gone') await refreshSlots();
       if (result.code === 'full' && !state.loadError) publish({ dialog: { kind: 'overwrite', destination } });
       else if (!state.loadError || result.code !== 'full') publish({ notice: result.code });
       return false;
     }
     const { slotId, displayName: name, revisionToken } = result.value;
     baseline = { design: serialized.design, name };
+    localOrigin = null;
     publish({ displayName: name, linkedSlotId: slotId, linkedRevisionToken: revisionToken, notice: 'saved' });
     await refreshSlots();
     if (!destination) return false;
@@ -200,6 +268,20 @@ export function createStudioPersistenceController(context: ValidatedReferenceCon
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
+    },
+    /** New names and prices for the same catalog structure. The draft, its history and its name stay as they are. */
+    updateContext(next: ValidatedReferenceContext) {
+      if (next === context) return;
+      context = next;
+      catalog = next.catalog;
+      if (!state.slots) return;
+      publish({
+        slots: state.slots.map(slot => {
+          if (slot.kind !== 'occupied') return slot;
+          const price = calculateSimulatedPricing(slot.design, catalog);
+          return price.ok ? { ...slot, price: price.totalIdr } : slot;
+        }),
+      });
     },
     dispatch(action: StudioAction) {
       if (!state.busy && !state.dialog) publish({ studio: reduceStudioState(state.studio, catalog, action) });
@@ -230,6 +312,11 @@ export function createStudioPersistenceController(context: ValidatedReferenceCon
       if (!state.busy && !state.dialog) publish({ displayName });
     },
     refresh: () => state.busy ? Promise.resolve() : refreshSlots(),
+    /** Like refresh, but the current list is known to be outdated and must not stay visible. */
+    reload() {
+      publish({ slots: null });
+      return state.busy ? Promise.resolve() : refreshSlots();
+    },
     dismissNotice: () => publish({ notice: null }),
     cancel() { if (!state.busy) publish({ dialog: null }); },
     save(mode: 'update' | 'new', options: SaveOptions) {
@@ -237,6 +324,39 @@ export function createStudioPersistenceController(context: ValidatedReferenceCon
     },
     reset: () => request({ kind: 'reset' }),
     open: (target: SlotTarget) => request({ kind: 'open', target }),
+    openCopy: (design: SemanticDesignState, name: string) => request({ kind: 'copy', design, name }),
+    leave: (leave: () => Promise<boolean>) => request({ kind: 'leave', leave }),
+    /**
+     * Save to another place from now on. The draft always stays; the link to a saved design is kept
+     * only when the same account comes back. Waits for a running operation to finish.
+     */
+    useRepository(next: AnyDesignRepository, { keepLink = false } = {}) {
+      const apply = () => {
+        const { linkedSlotId, linkedRevisionToken } = state;
+        if (!keepLink) {
+          localOrigin = !repository.remote && next.remote && linkedSlotId !== null
+            ? { slotId: linkedSlotId, expectedRevision: linkedRevisionToken } : null;
+        }
+        repository = next as DesignRepository<DesignId>;
+        refreshId++;
+        publish({ ...(keepLink ? {} : unlink), remote: !!next.remote, slots: null, loadError: false, dialog: null, notice: null });
+        void refreshSlots();
+      };
+      if (state.busy) queuedSwitch = apply;
+      else apply();
+    },
+    /** The browser slot this draft came from now lives in the cloud. */
+    relinkImported(local: Target<SlotId>, cloud: SlotTarget) {
+      if (!repository.remote || state.busy || state.linkedSlotId !== null || localOrigin?.slotId !== local.slotId ||
+          localOrigin.expectedRevision !== local.expectedRevision) return;
+      localOrigin = null;
+      publish({ linkedSlotId: cloud.slotId, linkedRevisionToken: cloud.expectedRevision });
+    },
+    resolveConflict(choice: 'load' | 'save-new', options: SaveOptions) {
+      const dialog = state.dialog;
+      if (dialog?.kind !== 'conflict') return Promise.resolve(false);
+      return run(() => choice === 'load' ? complete({ kind: 'open', target: dialog.target }) : save('new', options));
+    },
     guard(choice: 'discard' | 'save', options: SaveOptions) {
       const dialog = state.dialog;
       if (dialog?.kind !== 'guard') return Promise.resolve(false);
@@ -262,7 +382,8 @@ export function createStudioPersistenceController(context: ValidatedReferenceCon
         const result = await repository.delete(dialog.target);
         if (result.ok && state.linkedSlotId === dialog.target.slotId) publish(unlink);
         await refreshSlots();
-        publish({ notice: result.ok ? (state.loadError ? state.notice : 'deleted') : result.code });
+        publish({ notice: result.ok ? (state.loadError ? state.notice : 'deleted')
+          : result.code === 'conflict' && repository.remote ? 'cloud-changed' : result.code });
         return false;
       });
     },

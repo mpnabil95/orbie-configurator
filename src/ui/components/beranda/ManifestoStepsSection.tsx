@@ -1,11 +1,12 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { ROUTE_PATHS } from '../../config/routes';
-import type { CatalogProjection } from '../../../domain/controlledData';
+import type { CatalogProjection, SavedDesignV3 } from '../../../domain/controlledData';
 import { useLocale } from '../../i18n/localeContext';
 import { replaceTemplate } from '../../format/display';
 import { CapsuleButton, Pill, SectionShell, Sparkle } from '../shared/primitives';
 import {
   deriveManifestoFacts,
+  describeStarter,
   formatStepCounter,
   getNextStepIndex,
 } from './manifestoStepsModel';
@@ -61,16 +62,19 @@ function InfoIcon() {
  */
 export default function ManifestoStepsSection({
   catalog,
+  starter,
 }: {
   readonly catalog: CatalogProjection;
+  readonly starter: SavedDesignV3;
 }) {
-  const { copy } = useLocale();
+  const { copy, locale } = useLocale();
   const manifesto = copy.home.manifesto;
   const steps = manifesto.steps;
   const [activeId, setActiveId] = useState(steps[0].num);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const facts = deriveManifestoFacts(catalog);
+  const facts = deriveManifestoFacts({ products: catalog.selectableCards });
+  const starterNames = describeStarter(catalog, starter, locale);
   const specValues = {
     base: facts.baseCount,
     chain: facts.chainCount,
@@ -122,7 +126,7 @@ export default function ManifestoStepsSection({
       className="manifesto-section overflow-hidden scroll-mt-60 sm:scroll-mt-40 lg:scroll-mt-24"
     >
       <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-14">
-        <div className="min-w-0">
+        <div data-aos="up" className="min-w-0">
           <span className="manifesto-tag">
             <svg
               className="manifesto-tag-shape"
@@ -166,7 +170,7 @@ export default function ManifestoStepsSection({
           </h2>
         </div>
 
-        <div className="relative min-w-0 lg:justify-self-end lg:pt-8">
+        <div data-aos="up" className="relative min-w-0 lg:justify-self-end lg:pt-8">
           <div className="manifesto-bento">
             <svg
               className="manifesto-bento-shape"
@@ -202,7 +206,7 @@ export default function ManifestoStepsSection({
                 {manifesto.asideTitle}
               </h3>
               <p className="mt-4 text-base leading-relaxed text-ink-muted">
-                {manifesto.asideBody}
+                {replaceTemplate(manifesto.asideBody, starterNames)}
               </p>
               <CapsuleButton
                 href="#alur"
@@ -221,7 +225,7 @@ export default function ManifestoStepsSection({
         id="alur"
         className="mt-14 grid scroll-mt-60 gap-10 sm:scroll-mt-40 lg:mt-20 lg:grid-cols-[0.9fr_1.1fr] lg:items-start lg:gap-14"
       >
-        <div className="min-w-0">
+        <div data-aos="up" className="min-w-0">
           <div className="flex items-center gap-3">
             <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
               {manifesto.stepsPill}
@@ -287,7 +291,7 @@ export default function ManifestoStepsSection({
           </div>
         </div>
 
-        <div className="manifesto-folder-deck relative min-w-0">
+        <div data-aos="up" className="manifesto-folder-deck relative min-w-0">
           <div className="manifesto-deck-stage">
             <div className="manifesto-folder-backing-layer" aria-hidden="true">
               <svg
@@ -526,7 +530,7 @@ export default function ManifestoStepsSection({
                   {activeStep.title}
                 </h4>
                 <p className="manifesto-step-desc mt-3 text-[15px] leading-relaxed text-ink-muted">
-                  {activeStep.desc}
+                  {replaceTemplate(activeStep.desc, starterNames)}
                 </p>
 
                 <div className="manifesto-spec-row mt-5 flex flex-wrap gap-2">
