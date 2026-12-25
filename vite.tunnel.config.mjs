@@ -1,5 +1,8 @@
 // Hanya untuk demo lewat tunnel. Tidak mengubah `npm run dev` atau `npm run build`.
+import console from 'node:console';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import process from 'node:process';
+import { URL } from 'node:url';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';

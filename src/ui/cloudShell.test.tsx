@@ -84,7 +84,9 @@ it('explains a missing Google configuration and a refused login', () => {
   expect(html).toContain('Login Google belum dikonfigurasi');
   expect(html).toContain('sudah tertaut ke akun Google lain');
   expect(html).not.toContain('data-dev-login');
-  expect(render(<LoginDialog account={account({ loginOpen: true }, { ...cloud, signInWithPassword: vi.fn() })} />)).toContain('data-dev-login');
+  const withPassword = render(<LoginDialog account={account({ loginOpen: true }, { ...cloud, signInWithPassword: vi.fn() })} />);
+  if (import.meta.env.DEV) expect(withPassword).toContain('data-dev-login');
+  else expect(withPassword).not.toContain('data-dev-login');
 });
 
 it('offers loading or a new design on conflict, and no overwrite', () => {
