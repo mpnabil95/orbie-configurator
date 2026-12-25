@@ -43,6 +43,13 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(html).toContain('TOTAL SIMULASI STARTER');
   });
 
+  it.each(['/', '/katalog', '/desain-tersimpan', '/studio', '/tidak-ada'])(
+    'marks elements for animate-on-scroll at %s without hiding them in the markup', path => {
+      const html = renderRoute(path);
+      expect(html).toContain('data-aos="');
+      expect(html).not.toContain('data-aos-state');
+    });
+
   it('renders the redesigned component showcase with dynamic catalog facts and static previews', () => {
     const html = renderRoute('/');
     const showcaseStart = html.indexOf('id="komponen"');

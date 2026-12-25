@@ -122,7 +122,7 @@ export default function ManifestoStepsSection({
       className="manifesto-section overflow-hidden scroll-mt-60 sm:scroll-mt-40 lg:scroll-mt-24"
     >
       <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-14">
-        <div className="min-w-0">
+        <div data-aos="up" className="min-w-0">
           <span className="manifesto-tag">
             <svg
               className="manifesto-tag-shape"
@@ -166,7 +166,7 @@ export default function ManifestoStepsSection({
           </h2>
         </div>
 
-        <div className="relative min-w-0 lg:justify-self-end lg:pt-8">
+        <div data-aos="up" className="relative min-w-0 lg:justify-self-end lg:pt-8">
           <div className="manifesto-bento">
             <svg
               className="manifesto-bento-shape"
@@ -221,7 +221,7 @@ export default function ManifestoStepsSection({
         id="alur"
         className="mt-14 grid scroll-mt-60 gap-10 sm:scroll-mt-40 lg:mt-20 lg:grid-cols-[0.9fr_1.1fr] lg:items-start lg:gap-14"
       >
-        <div className="min-w-0">
+        <div data-aos="up" className="min-w-0">
           <div className="flex items-center gap-3">
             <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
               {manifesto.stepsPill}
@@ -287,7 +287,7 @@ export default function ManifestoStepsSection({
           </div>
         </div>
 
-        <div className="manifesto-folder-deck relative min-w-0">
+        <div data-aos="up" className="manifesto-folder-deck relative min-w-0">
           <div className="manifesto-deck-stage">
             <div className="manifesto-folder-backing-layer" aria-hidden="true">
               <svg

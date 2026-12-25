@@ -97,7 +97,7 @@ export default function DesainTersimpan({ studio, catalog, onOpen }: {
       />
 
       <div className="relative mx-auto max-w-[1140px] px-5 pb-12 pt-8 sm:px-6 lg:px-8">
-        <header className="mb-6 flex flex-col justify-between gap-5 md:flex-row md:items-end">
+        <header data-aos="up" className="mb-6 flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div>
             <p className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#F1D582] bg-[#FFF3CD] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.06em] text-[#6B541E]">
               <Sparkle className="h-3 w-3" />
@@ -147,7 +147,7 @@ export default function DesainTersimpan({ studio, catalog, onOpen }: {
           </div>
         </header>
 
-        <section aria-labelledby="saved-hero-title" className="relative mb-6">
+        <section data-aos="up" aria-labelledby="saved-hero-title" className="relative mb-6">
           <FolderCard variant="hero" tabWidth="23%">
             <div className="flex flex-col items-center justify-between gap-6 px-6 pb-6 pt-10 md:flex-row md:px-9 md:pb-7 md:pt-[46px]">
               <MoonOrbitEmblem className="h-[108px] w-[108px] shrink-0" />
@@ -204,7 +204,7 @@ export default function DesainTersimpan({ studio, catalog, onOpen }: {
             const metadata = slot?.kind === 'occupied' ? slot.metadata : null;
             const target = slot && slot.kind !== 'empty' ? slotTarget(slot) : null;
             return (
-              <li key={slotId} data-slot-id={slotId} data-slot-status={status}>
+              <li data-aos="up" key={slotId} data-slot-id={slotId} data-slot-status={status}>
                 <FolderCard variant="slot" tabWidth="38%" className="h-full">
                   <div className="flex flex-1 flex-col p-3.5 pt-2.5">
                     <h3 className="mb-2.5 text-xs font-bold">
@@ -261,7 +261,7 @@ export default function DesainTersimpan({ studio, catalog, onOpen }: {
 
         <ul className="mx-auto mb-4 grid max-w-[860px] grid-cols-1 gap-3 md:grid-cols-3 lg:grid-cols-[auto_auto_auto] lg:whitespace-nowrap">
           {infoItems.map(({ Icon, iconClass, title, sub }) => (
-            <li
+            <li data-aos="up"
               key={title}
               className="flex items-center gap-3 rounded-[14px] border border-[#DDE1F0] bg-[#FFFFFF] px-4 py-3 shadow-[0_3px_12px_rgba(37,36,58,0.03)]"
             >

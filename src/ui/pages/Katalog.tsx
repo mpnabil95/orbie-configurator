@@ -166,7 +166,7 @@ function KatalogView({
 
       <section className="relative">
         <div className="relative mx-auto w-full max-w-[1200px] px-6 pb-20 pt-10 md:pb-24 md:pt-14 lg:px-8">
-          <div className="max-w-3xl">
+          <div data-aos="up" className="max-w-3xl">
             <Pill tone="soft" className="font-display">
               {page.eyebrow}
             </Pill>
@@ -181,14 +181,14 @@ function KatalogView({
             </p>
           </div>
 
-          <div className="mt-5 flex items-start gap-3 rounded-2xl border border-[#D5DCF0] bg-[#EEF1FF]/80 px-4 py-3">
+          <div data-aos="up" className="mt-5 flex items-start gap-3 rounded-2xl border border-[#D5DCF0] bg-[#EEF1FF]/80 px-4 py-3">
             <InfoIcon />
             <p className="text-[12px] leading-relaxed text-deep-ink sm:text-[13px]">
               {page.notice}
             </p>
           </div>
 
-          <div className="mt-8 flex flex-col gap-3 rounded-[20px] border border-[#D7DDEB] bg-paper-white/90 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4">
+          <div data-aos="up" className="mt-8 flex flex-col gap-3 rounded-[20px] border border-[#D7DDEB] bg-paper-white/90 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4">
             <div
               role="group"
               aria-label={page.tabsAria}
@@ -235,7 +235,7 @@ function KatalogView({
                   aria-labelledby={`catalog-${group}-title`}
                   className="scroll-mt-60 sm:scroll-mt-40 lg:scroll-mt-24"
                 >
-                  <div>
+                  <div data-aos="up">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
                       {page.selectableLabel} •{' '}
                       {replaceTemplate(page.count, {
@@ -262,7 +262,7 @@ function KatalogView({
                       className="mt-6 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3"
                     >
                       {groupItems.map((product) => (
-                        <li key={product.id} className="h-full">
+                        <li data-aos="up" key={product.id} className="h-full">
                           <CatalogProductCard
                             product={product}
                             isStarter={starterProductIds.has(product.id)}
@@ -279,7 +279,7 @@ function KatalogView({
             {(filter === 'all' || filter === 'connector') && <CatalogConnectorSpotlight />}
           </div>
 
-          <div className="mt-12 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[#D7DDEB] bg-paper-white px-6 py-4 shadow-[0_10px_30px_rgba(37,36,58,0.06)] sm:flex-row">
+          <div data-aos="up" className="mt-12 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[#D7DDEB] bg-paper-white px-6 py-4 shadow-[0_10px_30px_rgba(37,36,58,0.06)] sm:flex-row">
             <p className="text-center text-xs leading-relaxed text-ink-muted sm:text-left">
               {page.priceNote}
             </p>

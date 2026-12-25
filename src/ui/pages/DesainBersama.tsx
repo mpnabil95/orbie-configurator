@@ -9,6 +9,7 @@ import { previewBackgrounds, SceneAdapter, type SceneAdapterHandle } from '../..
 import { usePreviewFullscreen } from '../components/shared/usePreviewFullscreen';
 import { ROUTE_PATHS } from '../config/routes';
 import { formatSimulatedIdr } from '../format/display';
+import { useScrollReveal } from '../layout/useScrollReveal';
 import { cloudCopy } from '../i18n/cloud';
 import { useLocale } from '../i18n/localeContext';
 import { workspaceCopy } from '../i18n/workspace';
@@ -87,13 +88,16 @@ function ReadOnlyDesign({ name, design, context: { catalog }, onCopy }: {
   const { locale, copy } = useLocale();
   const labels = cloudCopy[locale];
   const scene = useRef<SceneAdapterHandle>(null);
+  // This part mounts after the server answered, so the layout's own reveal has already run.
+  const page = useRef<HTMLDivElement>(null);
+  useScrollReveal(page, name);
   const { wrapper, fullscreenButton, entering, fullscreen, toggleFullscreen } = usePreviewFullscreen();
   const summary = useMemo(() => buildOrderSummaryText({ designState: design, catalog, locale, displayName: name, fulfillmentMode: 'assemble-for-me' }),
     [design, catalog, locale, name]);
 
   return (
-    <div data-shared-design="ready" className="mx-auto max-w-[1140px] px-5 pb-12 pt-8 text-deep-ink sm:px-6 lg:px-8">
-      <header className="mb-5">
+    <div ref={page} data-shared-design="ready" className="mx-auto max-w-[1140px] px-5 pb-12 pt-8 text-deep-ink sm:px-6 lg:px-8">
+      <header data-aos="up" className="mb-5">
         <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.06em]">{labels.sharedEyebrow}</p>
         <h1 id="shared-title" className="font-display text-[30px] font-bold leading-tight [overflow-wrap:anywhere] sm:text-[38px]">{name}</h1>
         <p className="mt-2 text-sm text-deep-ink/75">{labels.sharedReadOnly}</p>
@@ -113,7 +117,7 @@ function ReadOnlyDesign({ name, design, context: { catalog }, onCopy }: {
             </div>
           </div>
         </div>
-        <section aria-labelledby="shared-parts" className="h-fit rounded-panel border border-chrome-silver bg-paper-white p-5">
+        <section data-aos="up" aria-labelledby="shared-parts" className="h-fit rounded-panel border border-chrome-silver bg-paper-white p-5">
           <h2 id="shared-parts" className="font-display text-base font-semibold">{labels.parts}</h2>
           {summary.ok && <>
             <ul className="mt-3 divide-y divide-chrome-silver/50 text-sm">

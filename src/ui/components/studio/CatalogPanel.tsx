@@ -40,7 +40,7 @@ export default function CatalogPanel({
   const attachedProductIds = new Set(designState.instances.map((instance) => instance.productId));
 
   return (
-    <section
+    <section data-aos="fade"
       aria-labelledby="studio-catalog-title"
       className="flex flex-col rounded-panel border border-chrome-silver bg-paper-white xl:min-h-0 xl:overflow-y-auto"
     >

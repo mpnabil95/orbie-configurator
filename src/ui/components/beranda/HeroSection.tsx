@@ -86,7 +86,7 @@ export default function HeroSection({ context }: { readonly context: ValidatedRe
         />
       </svg>
       <div className="relative mx-auto w-full max-w-[1600px] px-6 lg:px-10 xl:px-12 2xl:max-w-[1800px]">
-        <div className="grid grid-cols-1 items-center gap-6 py-6 lg:min-h-[calc(100vh-72px)] lg:grid-cols-[1.05fr_1.15fr_1fr] lg:gap-8 lg:py-8 xl:min-h-[calc(100vh-76px)] xl:grid-cols-[1.05fr_1.2fr_1fr] xl:gap-10">
+        <div className="grid grid-cols-1 items-center gap-6 py-6 lg:min-h-[calc(100vh-72px)] lg:grid-cols-[1.025fr_1.15fr_1.025fr] lg:gap-8 lg:py-8 xl:min-h-[calc(100vh-76px)] xl:grid-cols-[1.025fr_1.2fr_1.025fr] xl:gap-10">
           <div className="flex min-w-0 flex-col items-start justify-center lg:self-stretch">
             <Pill tone="eyebrow-gloss" className="gap-2 px-4 py-2 xl:text-[13px]">
               <span className="text-[#5263FF]" aria-hidden="true">
@@ -106,9 +106,9 @@ export default function HeroSection({ context }: { readonly context: ValidatedRe
               />
             </div>
 
-            <p className="mt-5 max-w-[480px] text-[15px] leading-[1.6] text-ink-muted xl:text-[17px]">{hero.body}</p>
+            <p data-aos="up" className="mt-5 max-w-[480px] text-[15px] leading-[1.6] text-ink-muted xl:text-[17px]">{hero.body}</p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3.5">
+            <div data-aos="up" className="mt-7 flex flex-wrap items-center gap-3.5">
               <CapsuleButton
                 to={ROUTE_PATHS.studio}
                 variant="primary-save"
@@ -146,7 +146,7 @@ export default function HeroSection({ context }: { readonly context: ValidatedRe
                     ? 'badge-lilac'
                     : 'badge-pink';
               return (
-                <li
+                <li data-aos="up"
                   key={card.tag}
                   className="rounded-[18px] border border-[#B8C3D5] bg-white/95 px-5 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_4px_16px_rgba(37,36,58,0.05)] xl:px-7 xl:py-6"
                 >

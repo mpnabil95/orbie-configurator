@@ -307,7 +307,7 @@ export default function FaqAccordionSection({ catalog }: { readonly catalog: Cat
 
       <div className="faq-shell">
         <div className="faq-grid">
-          <div className="faq-left">
+          <div data-aos="up" className="faq-left">
             <ChamferedFrame
               className="faq-eyebrow-frame"
               radius={8}
@@ -406,7 +406,7 @@ export default function FaqAccordionSection({ catalog }: { readonly catalog: Cat
                 const panelId = `faq-panel-${index}`;
 
                 return (
-                  <li key={item.q}>
+                  <li data-aos="up" key={item.q}>
                     <ChamferedFrame
                       className={`faq-ticket${open ? ' is-open' : ''}`}
                       radius={14}
@@ -478,7 +478,7 @@ export default function FaqAccordionSection({ catalog }: { readonly catalog: Cat
           </div>
         </div>
 
-        <div className="faq-notice-wrap">
+        <div data-aos="fade" className="faq-notice-wrap">
           <div className="faq-notice">
             <svg
               className="faq-notice-icon"

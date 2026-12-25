@@ -19,6 +19,7 @@ import { useLocale } from '../i18n/localeContext';
 import { useAccountHandle } from '../studio/accountContext';
 import { workspaceCopy } from '../i18n/workspace';
 import Navbar from '../layout/Navbar';
+import { useScrollReveal } from '../layout/useScrollReveal';
 import type { StudioControllerHandle } from '../studio/useStudioController';
 
 const compactButton = 'rounded-pill border border-chrome-silver bg-paper-white px-3 py-2 text-xs font-semibold disabled:opacity-50';
@@ -39,6 +40,8 @@ export default function Studio({ context, studio, scene, options }: {
   const { candidateProduct, bridgeAvailable } = derived;
   const orderTrigger = useRef<HTMLButtonElement>(null);
   const [orderOpen, setOrderOpen] = useState(false);
+  const main = useRef<HTMLElement>(null);
+  useScrollReveal(main, ROUTE_PATHS.studio);
 
   async function openOrder(trigger: HTMLButtonElement) {
     orderTrigger.current = trigger;
@@ -85,7 +88,7 @@ export default function Studio({ context, studio, scene, options }: {
       />
       <MvpBanner copy={copy.studio.banner} />
 
-      <main id="main" tabIndex={-1} className="min-h-0 flex-1 px-4 pb-4 pt-4 sm:px-8">
+      <main ref={main} id="main" tabIndex={-1} className="min-h-0 flex-1 px-4 pb-4 pt-4 sm:px-8">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:h-full xl:grid-cols-[minmax(0,25fr)_minmax(0,42fr)_minmax(0,33fr)]">
           <CatalogPanel
             copy={copy} locale={locale} catalog={catalog} designState={state.history.present}
@@ -137,7 +140,7 @@ export default function Studio({ context, studio, scene, options }: {
             onSelectInstance={instanceId => dispatch({ type: 'SELECT_INSTANCE', instanceId })}
             onSelectPort={port => dispatch({ type: 'SELECT_PORT', port })} />
 
-          <div className="grid gap-4 md:col-span-2 md:grid-cols-2 xl:col-span-1 xl:flex xl:min-h-0 xl:flex-col xl:overflow-y-auto">
+          <div data-aos="fade" className="grid gap-4 md:col-span-2 md:grid-cols-2 xl:col-span-1 xl:flex xl:min-h-0 xl:flex-col xl:overflow-y-auto">
             <InspectorPanel
               selectedInstance={derived.selectedInstance} catalog={catalog} fixtureCompatibility={derived.fixtureCompatibility}
               canRemove={derived.canRemove && !session.busy && !session.dialog} onRemove={() => controller.requestComponentDelete()}

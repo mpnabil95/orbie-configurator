@@ -55,7 +55,7 @@ export default function CloudDesigns({ studio, account, catalog, onOpen }: {
 
   return (
     <div data-cloud-designs="" className="mx-auto max-w-[1140px] px-5 pb-12 pt-8 text-deep-ink sm:px-6 lg:px-8">
-      <header className="mb-6">
+      <header data-aos="up" className="mb-6">
         <p className="mb-3 inline-flex rounded-full border border-lilac bg-frost-white px-3 py-1 text-[11px] font-bold uppercase tracking-[0.06em]">{labels.pageEyebrow}</p>
         <h1 className="font-display text-[36px] font-bold leading-[1.1] tracking-[-0.025em] sm:text-[42px]">{labels.pageTitle}</h1>
         <p className="mt-2 text-[15px] text-deep-ink/75">{labels.pageBody}</p>
@@ -84,7 +84,7 @@ export default function CloudDesigns({ studio, account, catalog, onOpen }: {
           const name = metadata?.displayName ?? copy.persistence[slot.kind];
           const shareCode = metadata?.shareCode;
           return (
-            <li key={slot.slotId} data-cloud-design={slot.kind}>
+            <li data-aos="up" key={slot.slotId} data-cloud-design={slot.kind}>
               <FolderCard variant="slot" tabWidth="38%" className="h-full">
                 <div className="flex flex-1 flex-col p-3.5 pt-4">
                   <SlotPreview thumbnail={metadata?.thumbnail ?? null} label={copy.savedPage.slotPreview} alt={copy.persistence.previewAlt} />

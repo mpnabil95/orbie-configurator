@@ -15,7 +15,7 @@ export default function AccountMenu() {
   if (status === 'signed-in' && user) {
     return (
       <div data-account="signed-in" className="flex items-center gap-2">
-        <span className="hidden max-w-28 truncate text-xs font-medium xl:inline" title={user.email}
+        <span className="hidden max-w-28 truncate text-xs font-medium min-[1440px]:inline" title={user.email}
           aria-label={replaceTemplate(labels.signedInAs, { name: user.name })}>{user.name}</span>
         <button type="button" className={button} disabled={busy} title={user.email} onClick={signOut}>{labels.signOut}</button>
       </div>

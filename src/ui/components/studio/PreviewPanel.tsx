@@ -31,7 +31,7 @@ export default function PreviewPanel({ scene, catalog, state, derived, onSelectI
   const backgroundLabels = { Dark: labels.dark, Neutral: labels.neutral, Light: labels.light };
 
   return (
-    <section aria-labelledby="studio-preview-title" className="flex min-w-0 flex-col gap-3 rounded-panel border border-chrome-silver bg-paper-white p-4 xl:min-h-0 xl:overflow-y-auto">
+    <section data-aos="fade" aria-labelledby="studio-preview-title" className="flex min-w-0 flex-col gap-3 rounded-panel border border-chrome-silver bg-paper-white p-4 xl:min-h-0 xl:overflow-y-auto">
       <h2 id="studio-preview-title" className="shrink-0 font-display text-base font-semibold">{copy.studio.preview.title}</h2>
       <div ref={wrapper} className={`studio-preview-surface ${fullscreen === 'overlay' ? 'fixed inset-0 z-50' : ''}`}
         data-preview-fullscreen={fullscreen ?? (entering ? 'entering' : undefined)} role={fullscreen === 'overlay' ? 'dialog' : undefined}

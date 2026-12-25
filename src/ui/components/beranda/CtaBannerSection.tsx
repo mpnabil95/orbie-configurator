@@ -159,7 +159,7 @@ export default function CtaBannerSection({ catalog }: { readonly catalog: Catalo
         </div>
       </div>
 
-      <div className="cta-final-shell">
+      <div data-aos="up" className="cta-final-shell">
         <div className="cta-final-frame">
           <div className="cta-final-surface">
             <div className="cta-final-aurora" aria-hidden="true" />
