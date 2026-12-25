@@ -2142,10 +2142,19 @@
 }
 
 .pricing-receipt-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   height: auto;
   min-height: 0;
-  aspect-ratio: 360 / 390;
   filter: drop-shadow(0 24px 60px rgba(0, 0, 0, 0.28));
+}
+
+/* Shares the content's grid cell: sets the minimum height, longer lists grow the card. */
+.pricing-receipt-card::before {
+  grid-area: 1 / 1;
+  align-self: start;
+  aspect-ratio: 360 / 390;
+  content: '';
 }
 
 .pricing-receipt-shape {
@@ -2154,8 +2163,10 @@
 
 .pricing-receipt-content {
   display: grid;
-  grid-template-rows: 42.05% 57.95%;
-  height: 100%;
+  grid-area: 1 / 1;
+  /* Matches the divider at y=164 of 390 in the stretched SVG. */
+  grid-template-rows: 42.05fr 57.95fr;
+  height: auto;
   min-height: 0;
   padding: 0;
 }
@@ -2315,12 +2326,8 @@
     bottom: -10px;
   }
 
-  .pricing-receipt-card {
+  .pricing-receipt-card::before {
     aspect-ratio: 360 / 410;
-  }
-
-  .pricing-receipt-content {
-    grid-template-rows: 40% 60%;
   }
 
   .pricing-receipt-top {
