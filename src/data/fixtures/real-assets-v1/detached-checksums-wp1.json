@@ -1,31 +1,31 @@
 {
   "schema": "orbie-detached-checksums-wp1-v1",
-  "decisionId": "ASSET-STAGE-01",
-  "approvedDateWib": "2026-12-22",
+  "decisionId": "CR-LICHERA-AZ",
+  "approvedDateWib": "2026-12-25",
   "catalogId": "real-assets-v1",
-  "catalogVersion": "1.4.0",
+  "catalogVersion": "1.5.0",
   "starterId": "bag-charm-real-asset-starter",
-  "fixtureVersion": "2.4.0",
+  "fixtureVersion": "2.5.0",
   "designSchemaVersion": 3,
   "status": "REVIEW_ONLY_WP1_STAGING",
-  "sourceImmutabilityNote": "Option B controlled polish with detached byte verification.",
-  "totalStagedFiles": 19,
-  "totalGlbBytes": 3750948,
+  "sourceImmutabilityNote": "CR-LICHERA-AZ staged bytes and retained hardware verified by detached inventory.",
+  "totalStagedFiles": 59,
+  "totalGlbBytes": 5615944,
   "files": [
     {
       "stagingPath": "real-assets-v1/real-assets-v1_manifest.json",
       "repoTargetPath": "src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json",
-      "bytes": 62926,
-      "revision": "CR-STUDIO-01",
-      "sha256": "2e752889d4cf84817d8768bf1673907dc7f491c9d276ac2f33fcd5eebcf009fe",
+      "bytes": 152154,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "553c5e302ffd6025c9f306877259ab2623f1911270dd109eea7af6b94c66bddf",
       "role": "manifest"
     },
     {
       "stagingPath": "real-assets-v1/real-assets-v1_starter_v3.json",
       "repoTargetPath": "src/data/fixtures/real-assets-v1/real-assets-v1_starter_v3.json",
       "bytes": 2188,
-      "revision": "CR-STUDIO-01",
-      "sha256": "6b4d026f56a717b2bb40d4c69c374c5691467aa5f33fd02dba2f3f2c1a65acbe",
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "742aa653b906315d30ee55e2f65856c172ffd0b3b4cad76d5548865050a51c5a",
       "role": "starter-v3"
     },
     {
@@ -101,38 +101,6 @@
       "sha256": "fc0cd8404c7e204af5d861334f8e04a6995f92cca148f9fb9638aa130b7f73db"
     },
     {
-      "stagingPath": "Charm_04_Lichera_F_DarkGalaxy.glb",
-      "repoTargetPath": "public/assets/glb/Charm_04_Lichera_F_DarkGalaxy.glb",
-      "revision": "Option B",
-      "role": "glb",
-      "bytes": 159864,
-      "sha256": "08d7ef061ae07b1ae1861bfb7ed6fcafca8216ac860550e05ea3095df05e04c0"
-    },
-    {
-      "stagingPath": "Charm_04_Lichera_K_MysticVeil.glb",
-      "repoTargetPath": "public/assets/glb/Charm_04_Lichera_K_MysticVeil.glb",
-      "revision": "Option B",
-      "role": "glb",
-      "bytes": 369220,
-      "sha256": "c59f1e14edb9ff8d0ab5980762dcd3b012633b1c3ce6cc17470738974ae1f752"
-    },
-    {
-      "stagingPath": "Charm_04_Lichera_K_VioletAllure.glb",
-      "repoTargetPath": "public/assets/glb/Charm_04_Lichera_K_VioletAllure.glb",
-      "revision": "Option B",
-      "role": "glb",
-      "bytes": 113672,
-      "sha256": "fc01dfa6ab4650793703677288fc2c581af0f9285f2de77810657a1333e11918"
-    },
-    {
-      "stagingPath": "Charm_04_Lichera_O_DreamyCloud.glb",
-      "repoTargetPath": "public/assets/glb/Charm_04_Lichera_O_DreamyCloud.glb",
-      "revision": "Option B",
-      "role": "glb",
-      "bytes": 181128,
-      "sha256": "efa19db0ce4e7e82baa9af180706b367d7c3332e52ecc49e6116236734f5643d"
-    },
-    {
       "stagingPath": "Connector_01_10mm.glb",
       "repoTargetPath": "public/assets/glb/Connector_01_10mm.glb",
       "revision": "Option B",
@@ -163,6 +131,358 @@
       "role": "glb",
       "bytes": 85340,
       "sha256": "abf9a617cd2bebb8fbb2ee2c5ae1307cdc6fdcd45b61d0ed0dcc3491a0855a74"
+    },
+    {
+      "stagingPath": "data/lichera_cavity_points.json",
+      "repoTargetPath": "src/data/fixtures/real-assets-v1/lichera_cavity_points.json",
+      "bytes": 108119,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "c486e6cd505c7cfa6d639368d82d6ffd50987e133215d2a4f1bcff60a508bd1c",
+      "role": "cavity-points"
+    },
+    {
+      "stagingPath": "data/lichera_design_recipes.json",
+      "repoTargetPath": "src/data/fixtures/real-assets-v1/lichera_design_recipes.json",
+      "bytes": 12157,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "fd1c61536f57cef23274396bd7b2e753a382b68800d14043d11e1a5b678abd1b",
+      "role": "design-recipes"
+    },
+    {
+      "stagingPath": "glb/inclusions/Inclusion_Cloud_01.glb",
+      "repoTargetPath": "public/assets/glb/lichera/inclusions/Inclusion_Cloud_01.glb",
+      "bytes": 8312,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "cc08b1fb81660cfd8881455e4c92b90c3a80b6df495ed281b16c2cc1f6590805",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/inclusions/Inclusion_Cloud_02.glb",
+      "repoTargetPath": "public/assets/glb/lichera/inclusions/Inclusion_Cloud_02.glb",
+      "bytes": 8316,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "483a0d9600a845ca4972a7568e83a7dc43d5a6d7d24c350fb9a7acbeb1b898f6",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/inclusions/Inclusion_Cloud_03.glb",
+      "repoTargetPath": "public/assets/glb/lichera/inclusions/Inclusion_Cloud_03.glb",
+      "bytes": 8316,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "cb2cbd498da5fffd2d8230f527041b5b6790a81ccb48609a8a2a0fe377e77ca5",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/inclusions/Inclusion_CrystalShard.glb",
+      "repoTargetPath": "public/assets/glb/lichera/inclusions/Inclusion_CrystalShard.glb",
+      "bytes": 3260,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "5d3cbac174861280d6328d08d804a536575ed74a542b222be8a3c9b25702dc30",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/inclusions/Inclusion_HexGlitter.glb",
+      "repoTargetPath": "public/assets/glb/lichera/inclusions/Inclusion_HexGlitter.glb",
+      "bytes": 2464,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "89d53f0e937d50f1029c9e49bef8601b87273061be321a796798a6e719655687",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_A.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_A.glb",
+      "bytes": 77844,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "f7e0f49f2756f523d3775933320786a97cf0c79658ac689b4ed293d4a62ea29d",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_B.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_B.glb",
+      "bytes": 131700,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "14dbab002bb4ff0eae9465865ea679ada6049708e3146cac7dee8e4f5d06289d",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_C.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_C.glb",
+      "bytes": 151504,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "572897c98e8202111b589ded58f6d15abee90046c8a7f2d06a4cb6fec7a982a9",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_D.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_D.glb",
+      "bytes": 110892,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "70781e1e996ff704cdc6fe0b9cd1d7c8d900e74368fee558c36cda3fad5be6a0",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_E.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_E.glb",
+      "bytes": 111540,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "a4c3a3c78444e178a0e7a35fb4be9e004139f04c7fad54d7a3e87b7755e72a65",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_F.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_F.glb",
+      "bytes": 79036,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "32eee24515b84fa2a6208caa682c868e6b7b5d753e6a2f98b599574448ab6493",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_G.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_G.glb",
+      "bytes": 102080,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "d4cb3a38afc1c5d42b92d4bea6b1f14d61801addc2d3380fb1ef493a53bf2e7e",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_H.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_H.glb",
+      "bytes": 65508,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "669bfa12b44a86ccaa118fdbdd49b9c55bfd4637ace327a8b4158e7598daf9a6",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_I.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_I.glb",
+      "bytes": 43416,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "0612ac30f2f385e4eeee33a2d10eda33f6a5336df7bf9bef51f3a09e07f82ee7",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_J.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_J.glb",
+      "bytes": 104396,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "d8a7f09f97acf81d6443cb404043762b8c961817d7b5f8d25ca1640b6a0c42df",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_K.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_K.glb",
+      "bytes": 91116,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "c1f8ffe043af00c5ddbdcc40c7d4338f544887f8ae68bb2662655bbf1e8cc6fd",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_L.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_L.glb",
+      "bytes": 54084,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "aabb126d8ef89b14ca1aa1b42a683ae4697bf7ca647ef4d4bcfc846930e1f169",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_M.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_M.glb",
+      "bytes": 103396,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "18d61bab9c9cfc01f49c4bb39a7654a359387f4827ad2a8706af005b9944f123",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_N.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_N.glb",
+      "bytes": 88292,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "76c11834d9bedc97c42697c8e7dbe7ce34ea6e960f374d5603fbb08e17548fe0",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_O.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_O.glb",
+      "bytes": 115328,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "0a0db90903207a7d8844d9ca94a9b73a0059424b7dedfa8a4afa542cea9ee05b",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_P.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_P.glb",
+      "bytes": 116536,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "b96f6ada2ea11025ea568b6ce81acb242ea04b716d21c0c1b5bd4e215ce82309",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_Q.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_Q.glb",
+      "bytes": 160816,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "ba7a93c0b563b6ad00468946908b769744cb32f05f17435bee745f29879c4982",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_R.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_R.glb",
+      "bytes": 146732,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "eee877a51e6c7e869e0871e1c28d390d4dc03b9e2938599271c9f30fc6645b88",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_S.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_S.glb",
+      "bytes": 176856,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "82e56b31553975c7512675e4ee8c399af0ff09684ddb2acc207331001671f40c",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_T.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_T.glb",
+      "bytes": 66156,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "d336464d948cac97de816a490a1f9c13dcc97999b2758493fcf3177e847a4161",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_U.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_U.glb",
+      "bytes": 112452,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "77a86de40d134d3635512914ae674f21fb20f2272b12f5a4b59c8b06e0f988b8",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_V.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_V.glb",
+      "bytes": 67168,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "759c7c6112ed2b7a87872d3d18135f0484175a925f91b766fbaa437970d9c787",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_W.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_W.glb",
+      "bytes": 109428,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "d8038d725d8ece4004664ec08e3e1e05e68c1eaaab34f5bc8592a79ffd05bbc0",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_X.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_X.glb",
+      "bytes": 102388,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "9cd683cd1d04fb3ed6835b8b3bbfc6321e3ccd94967865070c4135eb53994e41",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_Y.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_Y.glb",
+      "bytes": 81252,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "2a4c10cc28bce6ed0a494ea357308ad6b90d3231c88072bd7c7f8dc5f02e8c2b",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "glb/letters/Charm_04_Lichera_Z.glb",
+      "repoTargetPath": "public/assets/glb/lichera/letters/Charm_04_Lichera_Z.glb",
+      "bytes": 88296,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "9e0eef6eee2803ae51fb495d477f0cd44409df721c31c5fcdcc58365004229ed",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "textures/Tex_Lichera_BlackForest_metalness.webp",
+      "repoTargetPath": "public/assets/textures/lichera/Tex_Lichera_BlackForest_metalness.webp",
+      "bytes": 16614,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "3a9e6863baa4f5dbca0bf7d26d94ab65398535048bc8406985b298cc2551dc4c",
+      "role": "webp"
+    },
+    {
+      "stagingPath": "textures/Tex_Lichera_BlackForest.webp",
+      "repoTargetPath": "public/assets/textures/lichera/Tex_Lichera_BlackForest.webp",
+      "bytes": 102102,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "aeedebfe06881dfd291197b7db04e0666cec124960b9ed75c5768e0922be1774",
+      "role": "webp"
+    },
+    {
+      "stagingPath": "textures/Tex_Lichera_DarkGalaxy.webp",
+      "repoTargetPath": "public/assets/textures/lichera/Tex_Lichera_DarkGalaxy.webp",
+      "bytes": 8608,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "fde21b7082723ded3cdfe002b94f3023f0c253277dd2d5525dec63aeba322636",
+      "role": "webp"
+    },
+    {
+      "stagingPath": "textures/Tex_Lichera_GoldenCrystal_metalness.webp",
+      "repoTargetPath": "public/assets/textures/lichera/Tex_Lichera_GoldenCrystal_metalness.webp",
+      "bytes": 57368,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "90b8f9f1bb961afee597425b419449acfa56d0c95f2d4c04c419b922b2d9235c",
+      "role": "webp"
+    },
+    {
+      "stagingPath": "textures/Tex_Lichera_GoldenCrystal.webp",
+      "repoTargetPath": "public/assets/textures/lichera/Tex_Lichera_GoldenCrystal.webp",
+      "bytes": 248426,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "725f783e94746a99347558c8bb94831d1e3ca64f10219c576a8b6808d24eafde",
+      "role": "webp"
+    },
+    {
+      "stagingPath": "textures/Tex_Lichera_GoldenFlower_metalness.webp",
+      "repoTargetPath": "public/assets/textures/lichera/Tex_Lichera_GoldenFlower_metalness.webp",
+      "bytes": 76948,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "add43f8d34b02842911e359e183ecf9c3879949e28830851efdd0537875dbdc0",
+      "role": "webp"
+    },
+    {
+      "stagingPath": "textures/Tex_Lichera_GoldenFlower.webp",
+      "repoTargetPath": "public/assets/textures/lichera/Tex_Lichera_GoldenFlower.webp",
+      "bytes": 409942,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "e2f348f90c894d437a33b48bac8446141fa10fd1ee8e6f072bb1ac9aecb6b8b0",
+      "role": "webp"
+    },
+    {
+      "stagingPath": "textures/Tex_Lichera_JasmineLumire_metalness.webp",
+      "repoTargetPath": "public/assets/textures/lichera/Tex_Lichera_JasmineLumire_metalness.webp",
+      "bytes": 22184,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "741eb65def34a087735aff07359d1d41199f78bec42c06956e4b7d4b5d33b088",
+      "role": "webp"
+    },
+    {
+      "stagingPath": "textures/Tex_Lichera_JasmineLumire.webp",
+      "repoTargetPath": "public/assets/textures/lichera/Tex_Lichera_JasmineLumire.webp",
+      "bytes": 165154,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "f1a1aeecd0658f7c2f39e4546d713e01eb0aef04c8ea009c16de727ea083c717",
+      "role": "webp"
+    },
+    {
+      "stagingPath": "textures/Tex_Lichera_MysticSmoke.webp",
+      "repoTargetPath": "public/assets/textures/lichera/Tex_Lichera_MysticSmoke.webp",
+      "bytes": 139830,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "075548b920a7665204bf24187b67770e2afff8131992e905c75f03b00622459f",
+      "role": "webp"
+    },
+    {
+      "stagingPath": "textures/Tex_Lichera_MysticVeil.webp",
+      "repoTargetPath": "public/assets/textures/lichera/Tex_Lichera_MysticVeil.webp",
+      "bytes": 147082,
+      "revision": "CR-LICHERA-AZ",
+      "sha256": "704acce7dda291f0d16581c74a806277d186736bbc54ab55bdd9a3db102ec452",
+      "role": "webp"
     }
   ]
 }

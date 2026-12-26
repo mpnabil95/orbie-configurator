@@ -12,15 +12,15 @@ export interface NormalizedAnatomyModel {
 }
 
 /**
- * Clone scene GLB agar cache loader tidak termutasi, pusatkan pivot, dan
- * normalisasi ukuran berdasarkan dimensi terbesar.
+ * Pusatkan pivot dan normalisasi ukuran berdasarkan dimensi terbesar.
+ * Clone secara default agar template pemuat tetap utuh. Pemegang lease dapat memakai objeknya langsung.
  *
  * Aset Charm_02.glb pada real-assets-v1 sudah memiliki orientasi tegak:
  * bounding box aslinya tipis di sumbu Z dan tinggi di sumbu Y. Rotasi X
  * tambahan justru membuat bulan/sabit tampak rebah seperti cincin datar.
  */
-export function normalizeAnatomyScene(source: THREE.Object3D): NormalizedAnatomyModel {
-  const content = source.clone(true);
+export function normalizeAnatomyScene(source: THREE.Object3D, clone = true): NormalizedAnatomyModel {
+  const content = clone ? source.clone(true) : source;
 
   content.updateMatrixWorld(true);
 

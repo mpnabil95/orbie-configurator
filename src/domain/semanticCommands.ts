@@ -43,6 +43,12 @@ export interface SwapChainRequest {
   readonly targetColorId?: string;
 }
 
+export interface SwapCharmRequest {
+  readonly instanceId: string;
+  readonly productId: string;
+  readonly colorId?: string;
+}
+
 export interface SetInstanceColorRequest {
   readonly instanceId: string;
   readonly targetColorId: string;
@@ -120,7 +126,7 @@ export function attachComponent(state: SemanticDesignState, catalog: CatalogProj
   if (!isColorAllowed(target, colorId)) return commandFailure('WP2-COLOR-NOT-ALLOWED', colorId);
   const components = [target];
   if (request.bridgeWithConnector) {
-    const largeRequired = requiresLargeBridge(source.id,parentAnchorId,productId,colorId);
+    const largeRequired = requiresLargeBridge(source.id,parentAnchorId,productId);
     const ringId = bridgeFor(parentInstanceId,source.id,request.bridgeProductId,largeRequired);
     if (!ringId) return commandFailure('WP2-INVALID-PRODUCT-ROLE','Invalid bridge for this joint');
     const ring = findProduct(catalog, ringId);
@@ -356,6 +362,55 @@ export function swapChain(
     ok: true,
     nextState: deepFreeze(candidate),
     affectedInstanceId: chainInstanceId,
+  };
+}
+
+export function swapCharm(
+  state: SemanticDesignState,
+  catalog: CatalogProjection,
+  request: SwapCharmRequest,
+): CommandResult {
+  const instance = state.instances.find(candidate => candidate.id === request.instanceId);
+  if (!instance) {
+    return commandFailure('WP2-INSTANCE-NOT-FOUND', `Unknown instance "${request.instanceId}"`);
+  }
+  const currentProduct = findProduct(catalog, instance.productId);
+  if (!currentProduct) {
+    return commandFailure('WP2-PRODUCT-NOT-FOUND', `Unknown productId "${instance.productId}"`);
+  }
+  if (currentProduct.role !== 'charm') {
+    return commandFailure('WP2-INVALID-PRODUCT-ROLE', `Instance ${request.instanceId} is not a charm`);
+  }
+  const targetProduct = findProduct(catalog, request.productId);
+  if (!targetProduct) {
+    return commandFailure('WP2-PRODUCT-NOT-FOUND', `Unknown productId "${request.productId}"`);
+  }
+  if (targetProduct.role !== 'charm') {
+    return commandFailure('WP2-INVALID-PRODUCT-ROLE', `Product ${targetProduct.id} is not a charm product`);
+  }
+  if (!targetProduct.selectable) {
+    return commandFailure('WP2-PRODUCT-NOT-SELECTABLE', `Product ${targetProduct.id} is not customer-selectable`);
+  }
+  const resolvedColor = resolveTargetColor(targetProduct, instance.colorId, request.colorId);
+  if (!resolvedColor.ok) return resolvedColor;
+
+  const cloned = cloneDesignState(state);
+  const candidate: SemanticDesignState = {
+    ...cloned,
+    instances: cloned.instances.map(candidate =>
+      candidate.id === request.instanceId
+        ? { ...candidate, productId: targetProduct.id, colorId: resolvedColor.colorId }
+        : candidate,
+    ),
+  };
+
+  const failure = buildCandidateFailure(candidate, catalog);
+  if (failure) return failure;
+
+  return {
+    ok: true,
+    nextState: deepFreeze(candidate),
+    affectedInstanceId: request.instanceId,
   };
 }
 

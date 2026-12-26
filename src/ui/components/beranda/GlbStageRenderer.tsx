@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import type * as Three from 'three';
 import type { ValidatedReferenceContext } from '../../../domain/controlledData';
 import { eyePinFinish } from '../../../scene/sceneView';
-import { createAssetProvider, type AssetLease, type AssetProvider } from '../../../scene/assetProvider';
+import { createAssetProvider, type AssetLease, type AssetProvider, type AssetReservation } from '../../../scene/assetProvider';
 import { presentationPoses } from '../../../scene/presentationPoses';
 import { resolveTransforms } from '../../../scene/resolveTransforms';
 import type { StagePartId } from '../../config/stageParts';
@@ -69,6 +69,7 @@ export default function GlbStageRenderer({
     let resizeObserver: ResizeObserver | null = null;
     let intersectionObserver: IntersectionObserver | null = null;
     let provider: AssetProvider | undefined;
+    let reservation: AssetReservation | undefined;
     const leases: AssetLease[] = [];
     let visible = true;
     let lastTime = 0;
@@ -131,8 +132,11 @@ export default function GlbStageRenderer({
         const poses = presentationPoses(starter, catalog, resolved.byInstanceId);
 
         provider = createAssetProvider(catalog, import.meta.env.BASE_URL);
-        await provider.preload();
-        if (disposed) return;
+        reservation = await provider.prepare(starter.instances);
+        if (disposed) {
+          reservation.release();
+          return;
+        }
 
         const pivots = new Set<StagePartId>();
         for (const part of STAGE_PARTS) {
@@ -161,6 +165,7 @@ export default function GlbStageRenderer({
           instance.add(lease.object);
           group.add(instance);
         }
+        reservation.release();
         const bounds = new THREE.Box3().setFromObject(root);
         const center = bounds.getCenter(new THREE.Vector3());
         const size = bounds.getSize(new THREE.Vector3());
@@ -342,6 +347,7 @@ export default function GlbStageRenderer({
         item.dispose();
       }
       canvas.removeEventListener('webglcontextlost', handleContextLoss);
+      reservation?.release();
       leases.forEach(lease => lease.release());
       provider?.dispose();
       envRenderTarget?.dispose();

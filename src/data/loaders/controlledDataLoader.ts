@@ -7,6 +7,7 @@
 import type { BootstrapResult, Diagnostic, Manifest } from '../../domain/controlledData';
 import { assetPaths, buildValidatedContext } from '../../domain/catalogProjection';
 import { validateManifestAndStarter } from '../../domain/validateControlledData';
+import { checkHybridInventory, checkLetterCalibration, hybridMediaPaths } from '../licheraHybridData';
 import { validateDetachedChecksums, type DetachedChecksums } from '../integrity/detachedChecksums';
 
 export interface ByteProvider {
@@ -82,7 +83,7 @@ export async function loadControlledData(
   }
   const inventory = inventoryRaw as DetachedChecksums;
 
-  // Verify exact bytes of all 19 staged files; hash and discard GLBs (Q1/Q8).
+  // Verify exact bytes of all 59 staged files; hash and discard media (Q1/Q8).
   const texts = new Map<string, Uint8Array>();
   let totalBytes = 0;
   for (const entry of inventory.files) {
@@ -116,7 +117,7 @@ export async function loadControlledData(
       );
     }
     totalBytes += bytes.byteLength;
-    if (entry.role !== 'glb') {
+    if (entry.role !== 'glb' && entry.role !== 'webp') {
       texts.set(entry.repoTargetPath, bytes);
     }
   }
@@ -144,10 +145,16 @@ export async function loadControlledData(
 
   // Detached starter hash must match the manifest's embedded starterPayloadSha256.
   const manifest = manifestRaw as Manifest;
-  const paths = new Set(manifest.products.flatMap(assetPaths).map(path => 'public/' + path));
-  const assets = inventory.files.filter(entry => entry.role === 'glb');
+  try {
+    checkHybridInventory();
+    checkLetterCalibration(manifest.products);
+  } catch (error) {
+    return blocked('WP1-INTEGRITY-MISMATCH', 'INTEGRITY', 'lichera', String(error));
+  }
+  const paths = new Set([...manifest.products.flatMap(assetPaths), ...hybridMediaPaths()].map(path => 'public/' + path));
+  const assets = inventory.files.filter(entry => entry.role === 'glb' || entry.role === 'webp');
   if (paths.size !== assets.length || assets.some(entry => !paths.has(entry.repoTargetPath))) {
-    return blocked('WP1-INTEGRITY-MISMATCH', 'INTEGRITY', 'assetIntegrity.glbFiles', 'GLB inventory mismatch');
+    return blocked('WP1-INTEGRITY-MISMATCH', 'INTEGRITY', 'assetIntegrity.glbFiles', 'Media inventory mismatch');
   }
   const starterEntry = inventory.files.find((f) => f.role === 'starter-v3');
   if (!starterEntry || manifest.assetIntegrity.starterPayloadSha256 !== starterEntry.sha256) {

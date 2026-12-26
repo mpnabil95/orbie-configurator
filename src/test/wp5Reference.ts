@@ -7,4 +7,4 @@ const manifest = JSON.parse(readFileSync(
   resolve(process.cwd(), 'src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json'), 'utf8',
 )) as Manifest;
 
-export const wp5Context = buildValidatedContext(manifest, { verifiedFiles: 19, totalBytes: 3814171 });
+export const wp5Context = buildValidatedContext(manifest, { verifiedFiles: 59, totalBytes: 7280703 });

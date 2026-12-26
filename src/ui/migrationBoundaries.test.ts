@@ -109,7 +109,7 @@ describe('Front-end intake migration boundaries', () => {
       // Extended WebP alpha flag.
       expect(bytes[20] & 0x10).toBe(0x10);
     }
-    const expectedIcons = context.catalog.selectableCards.map(product => `/public/image/components/${product.id}.svg`);
+    const expectedIcons = context.catalog.selectableCards.filter(product => !product.series || /-[fko]$/.test(product.id)).map(product => `/public/image/components/${product.id}.svg`);
     const paths = Object.keys(import.meta.glob('/public/image/components/*.svg')).sort();
     expect(paths).toEqual(expectedIcons.sort());
     expect(paths).toHaveLength(18);

@@ -480,9 +480,12 @@ describe('WP3-SD-13 guard determinism and input safety', () => {
   });
 });
 
-it.each([
-  ['2.1.0','1.1.0'], ['2.2.0','1.2.0'], ['2.3.0','1.2.0'], ['2.2.0','1.3.0'], ['2.3.0','1.3.0'], ['2.4.0','1.3.0'], ['2.3.0','1.4.0'],
-])('rejects %s / %s without replacing the last valid reference', (fixtureVersion,catalogVersion) => {
+const versionPairs = [0, 1, 2, 3, 4, 5].flatMap(fixture =>
+  [0, 1, 2, 3, 4, 5].filter(catalog => fixture !== 5 || catalog !== 5)
+    .map(catalog => [`2.${fixture}.0`, `1.${catalog}.0`] as const),
+);
+
+it.each(versionPairs)('rejects %s / %s without replacing the last valid reference', (fixtureVersion,catalogVersion) => {
   const active = starterState();
   const old = { ...active, fixtureVersion, catalogVersion };
   const result = expectRestoreFailure(restoreSavedDesignV3(active, old, catalog));

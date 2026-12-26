@@ -31,9 +31,21 @@ export interface DetachedChecksums {
 }
 
 const jsonPins = {
-  manifest: '2e752889d4cf84817d8768bf1673907dc7f491c9d276ac2f33fcd5eebcf009fe',
-  'starter-v3': '6b4d026f56a717b2bb40d4c69c374c5691467aa5f33fd02dba2f3f2c1a65acbe',
+  'manifest': '553c5e302ffd6025c9f306877259ab2623f1911270dd109eea7af6b94c66bddf',
+  'starter-v3': '742aa653b906315d30ee55e2f65856c172ffd0b3b4cad76d5548865050a51c5a',
+  'cavity-points': 'c486e6cd505c7cfa6d639368d82d6ffd50987e133215d2a4f1bcff60a508bd1c',
+  'design-recipes': 'fd1c61536f57cef23274396bd7b2e753a382b68800d14043d11e1a5b678abd1b',
 } as const;
+
+const jsonPaths = {
+  manifest: 'real-assets-v1_manifest.json',
+  'starter-v3': 'real-assets-v1_starter_v3.json',
+  'design-recipes': 'lichera_design_recipes.json',
+  'cavity-points': 'lichera_cavity_points.json',
+} as const;
+
+const glbPath = /^public\/assets\/glb\/(?:Base_0[123]|Base_04_LobsterClasp|Connector_01_(?:10|6)mm|Connector_02_Figure8|Connector_03_SplitRing|Charm_0[123]|Chain_0[12]_Link|lichera\/letters\/Charm_04_Lichera_[A-Z]|lichera\/inclusions\/Inclusion_(?:Cloud_0[123]|CrystalShard|HexGlitter))\.glb$/;
+const texturePath = /^public\/assets\/textures\/lichera\/Tex_Lichera_[A-Za-z]+(?:_metalness)?\.webp$/;
 
 const SHA256_HEX_RE = /^[0-9a-f]{64}$/;
 
@@ -61,15 +73,15 @@ export function validateDetachedChecksums(raw: unknown): Diagnostic[] {
   }
   const expectedConstants: ReadonlyArray<readonly [string, unknown]> = [
     ['schema', 'orbie-detached-checksums-wp1-v1'],
-    ['decisionId', 'ASSET-STAGE-01'],
+    ['decisionId', 'CR-LICHERA-AZ'],
     ['catalogId', 'real-assets-v1'],
-    ['catalogVersion', '1.4.0'],
+    ['catalogVersion', '1.5.0'],
     ['starterId', 'bag-charm-real-asset-starter'],
-    ['fixtureVersion', '2.4.0'],
+    ['fixtureVersion', '2.5.0'],
     ['designSchemaVersion', 3],
     ['status', 'REVIEW_ONLY_WP1_STAGING'],
-    ['totalStagedFiles', 19],
-    ['totalGlbBytes', 3750948],
+    ['totalStagedFiles', 59],
+    ['totalGlbBytes', 5615944],
   ];
   for (const [field, expected] of expectedConstants) {
     if (raw[field] !== expected) {
@@ -82,12 +94,13 @@ export function validateDetachedChecksums(raw: unknown): Diagnostic[] {
     errors.push(diag('$.files', 'files must be an array'));
     return errors;
   }
-  if (raw.files.length !== 19) {
-    errors.push(diag('$.files', `Expected exactly 19 detached entries, got ${raw.files.length}`));
+  if (raw.files.length !== 59) {
+    errors.push(diag('$.files', `Expected exactly 59 detached entries, got ${raw.files.length}`));
   }
-  const roles = { manifest: 0, 'starter-v3': 0, glb: 0 } as Record<string, number>;
+  const roles = { manifest: 0, 'starter-v3': 0, 'cavity-points': 0, 'design-recipes': 0, glb: 0, webp: 0 } as Record<string, number>;
   const seenPaths = new Set<string>();
   let glbBytes = 0;
+  let webpBytes = 0;
   raw.files.forEach((entry, i) => {
     const p = `files[${i}]`;
     if (!isRecord(entry)) {
@@ -103,32 +116,32 @@ export function validateDetachedChecksums(raw: unknown): Diagnostic[] {
     if (typeof entry.bytes !== 'number' || !Number.isInteger(entry.bytes) || entry.bytes <= 0) {
       errors.push(diag(`${p}.bytes`, `bytes must be a positive integer at ${p}`));
     }
-    if ((entry.role === 'manifest' || entry.role === 'starter-v3') && entry.sha256 !== jsonPins[entry.role]) {
+    const role = entry.role;
+    const target = entry.repoTargetPath;
+    const isJson = typeof role === 'string' && Object.hasOwn(jsonPins, role);
+    if (isJson && entry.sha256 !== jsonPins[role as keyof typeof jsonPins]) {
       errors.push({ code: 'WP1-INTEGRITY-MISMATCH', stage: 'INTEGRITY', path: p, message: 'Controlled JSON pin mismatch' });
     }
-    const prefix = 'src/data/fixtures/real-assets-v1/';
-    const target = entry.repoTargetPath;
-    if ((entry.role === 'manifest' && target !== prefix + 'real-assets-v1_manifest.json') ||
-        (entry.role === 'starter-v3' && target !== prefix + 'real-assets-v1_starter_v3.json') ||
-        (entry.role === 'glb' && (typeof target !== 'string' ||
-          !/^public\/assets\/glb\/(Base_0[123]|Base_04_LobsterClasp|Connector_01_(10|6)mm|Connector_02_Figure8|Connector_03_SplitRing|Charm_0[123]|Charm_04_Lichera_(K_MysticVeil|K_VioletAllure|O_DreamyCloud|F_DarkGalaxy)|Chain_0[12]_Link)\.glb$/.test(target)))) {
-      errors.push(diag(p, 'Unexpected inventory path for role'));
-    }
+    const validPath = typeof target === 'string' && (isJson
+      ? target === 'src/data/fixtures/real-assets-v1/' + jsonPaths[role as keyof typeof jsonPaths]
+      : role === 'glb' ? glbPath.test(target) : role === 'webp' && texturePath.test(target));
+    if (!validPath) errors.push(diag(p, 'Unexpected inventory path for role'));
     if (typeof entry.repoTargetPath === 'string') {
       if (seenPaths.has(entry.repoTargetPath)) {
         errors.push(diag(p, `Duplicate repoTargetPath "${entry.repoTargetPath}"`));
       }
       seenPaths.add(entry.repoTargetPath);
     }
-    if (typeof entry.role === 'string' && entry.role in roles) {
+    if (typeof entry.role === 'string' && Object.hasOwn(roles, entry.role)) {
       roles[entry.role] += 1;
       if (entry.role === 'glb' && typeof entry.bytes === 'number') glbBytes += entry.bytes;
+      if (entry.role === 'webp' && typeof entry.bytes === 'number') webpBytes += entry.bytes;
     } else {
       errors.push(diag(`${p}.role`, `Unknown role ${JSON.stringify(entry.role)}`));
     }
   });
-  if (roles.manifest !== 1 || roles['starter-v3'] !== 1 || roles.glb !== 17) {
-    errors.push(diag('$.files', `Expected 1 manifest + 1 starter-v3 + 17 glb entries, got ${roles.manifest}/${roles['starter-v3']}/${roles.glb}`));
+  if (Object.keys(jsonPins).some(role => roles[role] !== 1) || roles.glb !== 44 || roles.webp !== 11 || webpBytes !== 1394258) {
+    errors.push(diag('$.files', 'Expected 4 controlled JSONs, 44 GLBs and 11 WebPs with pinned totals'));
   }
   if (typeof raw.totalStagedFiles === 'number' && glbBytes !== raw.totalGlbBytes) {
     errors.push(diag('$.totalGlbBytes', `GLB byte entries sum to ${glbBytes}, totalGlbBytes=${String(raw.totalGlbBytes)}`));

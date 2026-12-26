@@ -54,7 +54,9 @@ it('shows server names and prices everywhere and no bundled price', () => {
     for (const price of bundled) expect(html, `${name} ${price}`).not.toMatch(new RegExp(`${price.replace('.', '\\.')}(?![\\d.])`));
     for (const { nameId } of wp5Context.catalog.products) expect(html, name).not.toContain(`>${nameId}<`);
   }
-  for (const product of products) expect(pages.catalog).toContain(formatSimulatedIdr(product.unitPriceIdr));
+  for (const product of products.filter(p => !p.series || p.id === 'charm-lichera-letter-a')) {
+    expect(pages.catalog).toContain(formatSimulatedIdr(product.unitPriceIdr));
+  }
   for (const html of [pages.home, pages.studio, pages.order]) expect(html).toContain(formatSimulatedIdr(total));
   // Step 1 and the connector guide used to name the products themselves.
   expect(pages.home).not.toContain('Lobster Clasp');
@@ -98,7 +100,7 @@ it('hides archived products and colors from new choices and updates the counts',
   }));
   const list = page('/katalog', catalog);
   expect(list).not.toContain('data-selectable-card="base-01-star-ring"');
-  expect(list).toContain('16 komponen');
+  expect(list).toContain('39 komponen');
   const card = (html: string) => html.split('data-selectable-card="base-02-round-spring-ring"')[1].split('</article>')[0];
   expect(card(page('/katalog', fromApi()))).toContain('data-color-id="pink"');
   expect(card(list)).not.toContain('data-color-id="pink"');
@@ -106,7 +108,7 @@ it('hides archived products and colors from new choices and updates the counts',
   expect(studio).not.toContain('data-product-card="base-01-star-ring"');
   expect(studio).toContain('data-product-card="base-02-round-spring-ring"');
   const home = page('/', catalog);
-  expect(home).toContain('data-catalog-count="16"');
+  expect(home).toContain('data-catalog-count="39"');
   const cards = home.split('id="harga"')[1].split('pricing-receipt-stack')[0];
   expect(cards).toContain('Base Ring Kait Bulat');
   expect(cards).not.toContain('Base Ring Bintang');
@@ -152,4 +154,24 @@ it('warns about a quantity above the stock in the dialog and in the message', ()
   expect(html).toContain('data-stock-shortage');
   expect(html).toContain('Jumlah melebihi stok: Lobster Clasp (butuh 1, stok 0).');
   expect(html).toContain('STOK PERLU DIKONFIRMASI: Lobster Clasp (butuh 1, stok 0)');
+});
+
+
+it('groups active letters and displays the selected live price and preorder lead time', () => {
+  const live = fromApi(editedCatalog((data, product) => {
+    data.products['charm-lichera-letter-w'].status = 'archived';
+    Object.assign(data.products['charm-lichera-letter-a'], {
+      fulfillmentType: 'preorder_resin', poLeadTimeDays: 23, archivedColorIds: ['lichera-frozen'],
+    });
+    product('charm-lichera-letter-a').unitPriceIdr = 12700;
+  }));
+  const html = page('/katalog#charm', live);
+  const card = html.split('data-lichera-card')[1].split('</article>')[0];
+  expect(card).toContain('Charm Inisial Resin A–Z');
+  expect(card).toContain('Pre-order 23 hari');
+  expect(card).toContain('Rp 12.700');
+  expect(card.match(/data-lichera-letter=/g)).toHaveLength(25);
+  expect(card.match(/data-color-id=/g)).toHaveLength(10);
+  expect(card).not.toContain('data-lichera-letter="W"');
+  expect(card).toContain('Tambah di Studio');
 });

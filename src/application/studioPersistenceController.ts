@@ -10,6 +10,7 @@ import {
   type SlotId, type SlotMetadata as Metadata, type SlotRead as Read, type SlotTarget as Target,
 } from '../persistence/designRepository';
 import { createStudioState, reduceStudioState, type StudioAction, type StudioState } from './studioController';
+import type { CatalogAvailability } from './catalogPorts';
 
 type SlotMetadata = Metadata<DesignId>;
 type SlotRead = Read<DesignId>;
@@ -73,6 +74,7 @@ export function slotTarget(slot: Exclude<SlotSummary, { kind: 'empty' }>): SlotT
 export function createStudioPersistenceController(initialContext: ValidatedReferenceContext, initial: AnyDesignRepository) {
   let context = initialContext;
   let { catalog } = context;
+  let availability: CatalogAvailability | null = null;
   let repository = initial as DesignRepository<DesignId>;
   let queuedSwitch: (() => void) | null = null;
   /** Browser slot the draft came from, remembered across a login so an import can re-link it. */
@@ -283,8 +285,12 @@ export function createStudioPersistenceController(initialContext: ValidatedRefer
         }),
       });
     },
+    updateAvailability(next: CatalogAvailability | null) {
+      if (next === availability) return;
+      availability = next;
+    },
     dispatch(action: StudioAction) {
-      if (!state.busy && !state.dialog) publish({ studio: reduceStudioState(state.studio, catalog, action) });
+      if (!state.busy && !state.dialog) publish({ studio: reduceStudioState(state.studio, catalog, action, availability) });
     },
     requestComponentDelete() {
       const { studio } = state;

@@ -1,4 +1,4 @@
-import { LARGE_RING } from '../domain/semanticGraph';
+import { isLicheraResin, LARGE_RING } from '../domain/semanticGraph';
 import type { SemanticDesignState } from '../domain/semanticState';
 
 type Vector = readonly [number, number, number];
@@ -123,8 +123,11 @@ export function calibratedBridgeSeat(host: string, port: string, ring: string,
   charm: SemanticDesignState['instances'][number]): BridgeSeat | undefined {
   const row = portSeats[host]?.[port];
   if (!row) return undefined;
-  const variant = charmVisuals.indexOf(charm.colorId === 'silver' ? charm.productId : charm.colorId);
-  const seat = seats[(ring === LARGE_RING ? row.large : row.small)[variant] - 1];
+  const baseSeats = ring === LARGE_RING ? row.large : row.small;
+  const variant = isLicheraResin(charm.productId)
+    ? baseSeats[3] || !baseSeats[5] ? 3 : 5
+    : charmVisuals.indexOf(charm.productId);
+  const seat = seats[baseSeats[variant] - 1];
   if (!seat) return undefined;
   const [bearing, lean, spin, shift, bail, charmRotation] = seat;
   return { bearing, lean, spin, shift, bail, charmRotation };

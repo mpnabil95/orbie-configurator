@@ -28,14 +28,8 @@ const lastMetalSideSlot: Readonly<Record<string, number>> = {
   'chain-01-metal-extender-70mm': 19,
 };
 
-const resinVisuals: Readonly<Record<string, readonly string[]>> = {
-  'charm-lichera-letter-k': ['lichera-mystic-veil', 'lichera-violet-allure'],
-  'charm-lichera-letter-o': ['lichera-dreamy-cloud'],
-  'charm-lichera-letter-f': ['lichera-dark-galaxy'],
-};
-
 export function isLicheraResin(productId: string): boolean {
-  return Object.hasOwn(resinVisuals, productId);
+  return /^charm-lichera-letter-[a-z]$/.test(productId);
 }
 
 export function requiresResinSiblingBridge(state: SemanticDesignState, parentInstanceId: string,
@@ -47,20 +41,15 @@ export function requiresResinSiblingBridge(state: SemanticDesignState, parentIns
   return productId !== undefined && isLicheraResin(productId);
 }
 
-// On metal links with a following link, the resin bodies need the longer
-// reach. Plastic clearance depends on the side and the selected resin visual.
-export function requiresLargeBridge(parentId: string, anchorId: string, childId: string, colorId: string) {
-  if (!resinVisuals[childId]?.includes(colorId)) return false;
+// All finishes share the same letter geometry and clearance requirements.
+export function requiresLargeBridge(parentId: string, anchorId: string, childId: string) {
+  if (!isLicheraResin(childId)) return false;
   const lastMetalSlot = lastMetalSideSlot[parentId];
   if (lastMetalSlot !== undefined) {
     const slot = /^link-(\d{2})$/.exec(anchorId);
     return !!slot && Number(slot[1]) >= 1 && Number(slot[1]) < lastMetalSlot;
   }
-  if (parentId !== 'chain-02-plastic-oval') return false;
-  if (/^link-0[12]-(left|right)$/.test(anchorId)) return true;
-  if (anchorId === 'link-03-left') return colorId !== 'lichera-violet-allure';
-  if (anchorId === 'link-03-right') return colorId === 'lichera-dreamy-cloud' || colorId === 'lichera-dark-galaxy';
-  return false;
+  return parentId === 'chain-02-plastic-oval' && /^link-0[123]-(left|right)$/.test(anchorId);
 }
 
 export function bridgeFor(parentId: string, productId: string, manual?: string, largeRequired = false) {
@@ -134,7 +123,6 @@ export function validateSemanticDesign(state: unknown, catalog: CatalogProjectio
     return { ok: false, errors };
   }
   const products = new Map<string, Product>();
-  const colors = new Map<string, string>();
   const ids = new Set<string>();
   for (const { id, productId, colorId } of design.instances) {
     if (!id.trim()) add('WP2-INVALID-INSTANCE-ID', 'instances', 'Blank instance id');
@@ -146,7 +134,6 @@ export function validateSemanticDesign(state: unknown, catalog: CatalogProjectio
       continue;
     }
     products.set(id, product);
-    colors.set(id, colorId);
     if (!product.allowedColors.some(c => c.colorId === colorId)) add('WP2-COLOR-NOT-ALLOWED', id, 'Invalid color ' + colorId);
     if (id === 'instance-base' ? !canBeBase(product) : product.role === 'base') add('WP2-STRUCTURAL-INTEGRITY', id, 'Invalid base role');
   }
@@ -187,7 +174,7 @@ export function validateSemanticDesign(state: unknown, catalog: CatalogProjectio
     const bridgeEdge = attachmentsByChild.get(parentInstance);
     const grandparent = bridgeEdge && products.get(bridgeEdge.parentInstance);
     const undersized = parent.id === SMALL_RING && grandparent && bridgeEdge &&
-      requiresLargeBridge(grandparent.id,bridgeEdge.parentAnchor,child.id,colors.get(childInstance)!);
+      requiresLargeBridge(grandparent.id,bridgeEdge.parentAnchor,child.id);
     if (requiresResinSiblingBridge(design, parentInstance, parent.id, parentAnchor, child.id)) {
       add('WP2-RULE-NOT-ALLOWED', path, 'Only one direct LICHÉRA resin charm per 10 mm jump ring');
     }

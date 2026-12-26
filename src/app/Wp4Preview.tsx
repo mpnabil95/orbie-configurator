@@ -100,7 +100,7 @@ export default function Wp4Preview({ context }: { context: ValidatedReferenceCon
         {catalog.selectableCards.filter(p => p.role !== 'base').map(p =>
           <option key={p.id} value={p.id}>{p.nameEn}</option>)}
       </select>
-      {targetProduct.variantPaths && <label>Design <select value={variant || targetProduct.defaultColorId}
+      {targetProduct.series && <label>Design <select value={variant || targetProduct.defaultColorId}
         onChange={event => setVariant(event.target.value)}>
         {targetProduct.allowedColors.map(c => <option key={c.colorId} value={c.colorId}>{c.labelEn}</option>)}
       </select></label>}
@@ -138,7 +138,7 @@ export default function Wp4Preview({ context }: { context: ValidatedReferenceCon
         onChange={e => commit(setInstanceColor(design, catalog, {
           instanceId: instance.id, targetColorId: e.target.value,
         }))}>
-        {product.allowedColors.map(c => <option key={c.colorId} value={c.colorId}>{product.variantPaths ? c.labelEn : c.colorId}</option>)}
+        {product.allowedColors.map(c => <option key={c.colorId} value={c.colorId}>{product.series ? c.labelEn : c.colorId}</option>)}
       </select>}
       {instance && (instance.id === 'instance-base' || product?.role === 'chain') &&
         catalog.selectableCards.filter(p => (instance.id === 'instance-base' ? canBeBase(p) : p.role === 'chain') && p.id !== instance.productId).map(p =>
@@ -162,11 +162,11 @@ export default function Wp4Preview({ context }: { context: ValidatedReferenceCon
         report(image ? 'Captured' : 'Capture unavailable');
       }}>Capture PNG</button>
     </div>
-    {product?.variantPaths && <p lang={english ? 'en' : 'id'}>
+    {product?.series && <p lang={english ? 'en' : 'id'}>
       {english ? 'If you place an order, you can request a different resin color in the order notes.'
         : 'Jika Anda memesan, tuliskan permintaan warna resin lain di catatan pesanan.'}
     </p>}
-    {(product?.variantPaths || resinSiblingBridge) && <button type="button" onClick={() => setEnglish(!english)}>
+    {(product?.series || resinSiblingBridge) && <button type="button" onClick={() => setEnglish(!english)}>
       {english ? 'Bahasa Indonesia' : 'English'}
     </button>}
     <p role="status">{message}</p>

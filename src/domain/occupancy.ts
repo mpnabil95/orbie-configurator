@@ -113,13 +113,13 @@ export function listAvailableAnchors(state: SemanticDesignState, catalog: Catalo
       const canAttachDirectly = targets.some(target => {
         const input = inputAnchor(target);
         const undersized = product.id === SMALL_RING && grandparent && incoming &&
-          requiresLargeBridge(grandparent.productId,incoming.parentAnchor,target.id,filterColorId ?? target.defaultColorId);
+          requiresLargeBridge(grandparent.productId,incoming.parentAnchor,target.id);
         return input && !undersized && permitsChild(product,target.id) &&
           !requiresBridge(product,anchor,target) &&
           !requiresResinSiblingBridge(state,instanceId,product.id,anchor.id,target.id) && allowedPair(catalog, anchor, input);
       });
       const canAutoBridge = slots >= 2 && targets.some(target => {
-        const largeRequired = requiresLargeBridge(product.id,anchor.id,target.id,filterColorId ?? target.defaultColorId);
+        const largeRequired = requiresLargeBridge(product.id,anchor.id,target.id);
         const bridgeId = bridgeFor(instanceId,product.id,bridgeProductId,largeRequired);
         const ring = bridgeId && findProduct(catalog,bridgeId);
         if (!ring || !ring.selectable || !permitsChild(product,ring.id)) return false;

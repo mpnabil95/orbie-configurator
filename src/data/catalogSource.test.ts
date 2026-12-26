@@ -64,7 +64,7 @@ it.each([
 it.each<[string, unknown]>([
   ['an empty answer', {}],
   ['another catalog version', editedCatalog(data => {
-    data.manifest.fixtureIdentity = { ...data.manifest.fixtureIdentity, catalogVersion: '1.5.0' };
+    data.manifest.fixtureIdentity = { ...data.manifest.fixtureIdentity, catalogVersion: '1.4.0' };
   })],
   ['a missing product', editedCatalog(data => { data.manifest.products.pop(); })],
   ['a price that is not a number', editedCatalog((_, product) => { product('base-01-star-ring').unitPriceIdr = '9' as unknown as number; })],

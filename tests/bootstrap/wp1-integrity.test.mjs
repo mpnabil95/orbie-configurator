@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -10,12 +10,14 @@ const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
 // Q2 hardening: the detached inventory itself is hash-pinned so same-commit
 // tampering of assets + inventory fails closed.
-const INVENTORY_PIN = 'f85b26a21c7111dc88a1dda7927beca8e27da45ed6899709a2d354d0bb13aaaf';
+const INVENTORY_PIN = '3bd8b97545631994704aaa54200715d862404cc1f373739a7aeff2f131e3c865';
 const JSON_PINS = {
-  manifest: '2e752889d4cf84817d8768bf1673907dc7f491c9d276ac2f33fcd5eebcf009fe',
-  'starter-v3': '6b4d026f56a717b2bb40d4c69c374c5691467aa5f33fd02dba2f3f2c1a65acbe',
+  'manifest': '553c5e302ffd6025c9f306877259ab2623f1911270dd109eea7af6b94c66bddf',
+  'starter-v3': '742aa653b906315d30ee55e2f65856c172ffd0b3b4cad76d5548865050a51c5a',
+  'cavity-points': 'c486e6cd505c7cfa6d639368d82d6ffd50987e133215d2a4f1bcff60a508bd1c',
+  'design-recipes': 'fd1c61536f57cef23274396bd7b2e753a382b68800d14043d11e1a5b678abd1b',
 };
-const INVENTORY_BYTES = 6119;
+const INVENTORY_BYTES = 19110;
 const FO01_PIN = '5e67be37077735517a7d3f25f7492bbd2d4fa1ef596c1b91bc03d757eaa0315a';
 
 const read = (rel) => readFileSync(resolve(root, rel));
@@ -27,18 +29,30 @@ test('WP1-01 detached inventory file is pinned (size + SHA-256)', () => {
   assert.equal(sha256(buf), INVENTORY_PIN, 'detached inventory SHA-256 pin');
 });
 
-test('WP1-01 all 19 staged files match detached sizes and SHA-256', () => {
+test('WP1-01 all 59 staged files match detached sizes and SHA-256', () => {
   const inventory = JSON.parse(read('src/data/fixtures/real-assets-v1/detached-checksums-wp1.json').toString('utf8'));
-  assert.equal(inventory.decisionId, 'ASSET-STAGE-01');
-  assert.equal(inventory.files.length, 19);
+  assert.equal(inventory.decisionId, 'CR-LICHERA-AZ');
+  assert.equal(inventory.files.length, 59);
   const manifest = JSON.parse(read('src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json'));
-  const paths = new Set(manifest.products.flatMap(p => Object.values(p.variantPaths ?? [p.glbPath])).map(path => 'public/' + path));
-  assert.equal(manifest.products.length, 18);
-  assert.equal(manifest.assetIntegrity.glbFiles.length, 19);
-  assert.equal(paths.size, 17);
-  assert.deepEqual(paths, new Set(inventory.files.filter(f => f.role === 'glb').map(f => f.repoTargetPath)));
-  assert.deepEqual(paths, new Set(readdirSync(resolve(root,'public/assets/glb')).map(name => 'public/assets/glb/' + name)));
+  const paths = new Set(manifest.products.flatMap(p => [p.glbPath]).map(path => 'public/' + path));
+  assert.equal(manifest.products.length, 41);
+  assert.equal(manifest.assetIntegrity.glbFiles.length, 41);
+  assert.equal(paths.size, 39);
+  const recipes = JSON.parse(read('src/data/fixtures/real-assets-v1/lichera_design_recipes.json'));
+  const designs = Object.values(recipes.designs);
+  const modelFiles = inventory.files.filter(f => f.role === 'glb').map(f => f.repoTargetPath);
+  const textureFiles = inventory.files.filter(f => f.role === 'webp').map(f => f.repoTargetPath);
+  const inclusionPaths = new Set(designs.flatMap(d => d.inclusions?.models ?? []).map(p => 'public/assets/glb/lichera/' + p.split('/').at(-2) + '/' + p.split('/').at(-1)));
+  const texturePaths = new Set(designs.flatMap(d => [d.letterBack.map, d.letterMid.map, d.letterMid.metalnessMap])
+    .filter(Boolean).map(p => 'public/assets/textures/lichera/' + p.split('/').at(-1)));
+  assert.deepEqual(new Set(modelFiles), new Set([...paths, ...inclusionPaths]));
+  assert.deepEqual(new Set(textureFiles), texturePaths);
+  assert.deepEqual(new Set(modelFiles), new Set(readdirSync(resolve(root, 'public/assets/glb'), { recursive: true })
+    .filter(name => name.endsWith('.glb')).map(name => 'public/assets/glb/' + name.replaceAll('\\', '/'))));
+  assert.deepEqual(new Set(textureFiles), new Set(readdirSync(resolve(root, 'public/assets/textures/lichera'))
+    .map(name => 'public/assets/textures/lichera/' + name)));
   let glbTotal = 0;
+  let webpTotal = 0;
   for (const entry of inventory.files) {
     const path = resolve(root, entry.repoTargetPath);
     assert.ok(existsSync(path), `Missing staged file: ${entry.repoTargetPath}`);
@@ -46,9 +60,11 @@ test('WP1-01 all 19 staged files match detached sizes and SHA-256', () => {
     assert.equal(buf.length, entry.bytes, `Byte size mismatch: ${entry.repoTargetPath}`);
     assert.equal(sha256(buf), entry.sha256, `SHA-256 mismatch: ${entry.repoTargetPath}`);
     if (entry.role === 'glb') glbTotal += buf.length;
+    else if (entry.role === 'webp') webpTotal += buf.length;
     else assert.equal(entry.sha256, JSON_PINS[entry.role]);
   }
-  assert.equal(glbTotal, 3750948, 'Total GLB bytes');
+  assert.equal(glbTotal, 5615944, 'Total GLB bytes');
+  assert.equal(webpTotal, 1394258);
   assert.equal(glbTotal, inventory.totalGlbBytes, 'Inventory GLB total agrees');
 });
 
@@ -59,9 +75,9 @@ test('WP1-08 FO-01 ZIP preserved untouched as historical provenance', () => {
 });
 
 test('WP1-08 historical heavy Chain_01 backups are NOT staged into the repo', () => {
-  const glbDir = resolve(root, 'public/assets/glb');
-  const sizes = readdirSync(glbDir).map((f) => statSync(join(glbDir, f)).size);
-  assert.equal(sizes.length, 17, 'exactly 17 GLBs staged');
+  const inventory = JSON.parse(read('src/data/fixtures/real-assets-v1/detached-checksums-wp1.json'));
+  const sizes = inventory.files.filter(file => file.role === 'glb').map(file => read(file.repoTargetPath).length);
+  assert.equal(sizes.length, 44, 'exactly 44 GLBs staged');
   for (const size of sizes) assert.ok(size < 1_000_000, `GLB must be <1MB, got ${size}`);
 });
 

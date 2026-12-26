@@ -411,6 +411,15 @@ const enCopy: SiteCopy = {
     infoLocalSub: 'Same browser and site origin',
     disclaimer: 'MVP-D06 digital reference demo • Manual saves without accounts or cloud sync.',
   },
+  lichera: {
+    title: 'A–Z Resin Initial Charm — ORBIÉ × LICHÉRA',
+    letter: 'Letter',
+    design: 'Resin design',
+    add: 'Add',
+    addInStudio: 'Add in Studio',
+    preview: '3D preview',
+    multiColorRequestNote: 'The 3D preview shows a representative color for this design. Want a different resin color? Add your request in the order note.',
+  },
   studio: {
     banner: {
       badge: 'MVP-D06',
@@ -435,6 +444,12 @@ const enCopy: SiteCopy = {
       badge: 'Selected instance',
       colorGroup: 'Component colors',
       addCharm: 'Add charm',
+      swapCharm: 'Swap Charm',
+      swapSelectedCharm: 'Swap Selected Charm',
+      addAsNew: 'Add as New',
+      swapCharmLetters: 'Swap LICHÉRA letter',
+      swapCharmOtherMetal: 'Other metal charms',
+      swapCharmMetal: 'Quick metal charms',
       removeCharm: 'Remove charm',
       protectedNote: 'The base is protected. Select another component to delete it.',
       deleteComponent: 'Delete Component',

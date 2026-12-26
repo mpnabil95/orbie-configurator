@@ -13,7 +13,7 @@ const starter = chainAssemblyFixture();
 
 const { catalog } = buildValidatedContext(
   JSON.parse(readFileSync('src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json','utf8')),
-  { verifiedFiles: 19, totalBytes: 3814171 });
+  { verifiedFiles: 59, totalBytes: 7280703 });
 function next(result: CommandResult) {
   if (!result.ok) throw Error(result.message);
   return result.nextState;
@@ -78,7 +78,9 @@ it('seats each vertical charm below the bottom ring using its own bail', () => {
     const charm = frames.get('charm')!;
     const orientation = new Quaternion().fromArray(charm.rotation);
     const point = anchorPosition(charm,product.anchors[0].position);
-    expect(point.distanceTo(new Vector3(0,-.97336929,0))).toBeLessThan(1e-8);
+    const seat = product.series ? anchorPosition(frames.get('instance-connector-bottom')!, [0, -.026, 0])
+      : new Vector3(0,-.97336929,0);
+    expect(point.distanceTo(seat)).toBeLessThan(1e-8);
     expect(up.clone().applyQuaternion(orientation).y).toBeGreaterThanOrEqual(.96);
     expect(new Vector3(0,0,1).applyQuaternion(orientation).z).toBeGreaterThanOrEqual(.80);
   }

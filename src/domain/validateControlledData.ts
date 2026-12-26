@@ -4,6 +4,7 @@
  */
 import {
   CONTROLLED_IDENTITIES,
+  LICHERA_DESIGN_IDS, LICHERA_LETTERS, LICHERA_PRODUCT_PREFIX, LICHERA_SERIES,
   PENDING_PLACEHOLDER,
   type Anchor,
   type AssetIntegrity,
@@ -26,9 +27,6 @@ const approvedPaths: Readonly<Record<string, string>> = {
   'base-04-lobster-clasp': 'assets/glb/Base_04_LobsterClasp.glb',
   'connector-02-figure-8': 'assets/glb/Connector_02_Figure8.glb',
   'connector-03-split-ring': 'assets/glb/Connector_03_SplitRing.glb',
-  'charm-lichera-letter-k': 'assets/glb/Charm_04_Lichera_K_MysticVeil.glb',
-  'charm-lichera-letter-o': 'assets/glb/Charm_04_Lichera_O_DreamyCloud.glb',
-  'charm-lichera-letter-f': 'assets/glb/Charm_04_Lichera_F_DarkGalaxy.glb',
   'chain-01-metal-extender-50mm': 'assets/glb/Chain_01_Link.glb',
   'chain-01-metal-extender-70mm': 'assets/glb/Chain_01_Link.glb',
   'chain-01-metal-extender-4link': 'assets/glb/Chain_01_Link.glb',
@@ -38,16 +36,10 @@ const approvedPaths: Readonly<Record<string, string>> = {
   'charm-03-mini-star': 'assets/glb/Charm_03.glb',
 };
 
-const resinPaths: Readonly<Record<string, Record<string, string>>> = {
-  'charm-lichera-letter-k': {
-    'lichera-mystic-veil': 'assets/glb/Charm_04_Lichera_K_MysticVeil.glb',
-    'lichera-violet-allure': 'assets/glb/Charm_04_Lichera_K_VioletAllure.glb',
-  },
-  'charm-lichera-letter-o': { 'lichera-dreamy-cloud': 'assets/glb/Charm_04_Lichera_O_DreamyCloud.glb' },
-  'charm-lichera-letter-f': { 'lichera-dark-galaxy': 'assets/glb/Charm_04_Lichera_F_DarkGalaxy.glb' },
-};
-
-const GLB_PATH_RE = /^assets\/glb\/[A-Za-z0-9_]+\.glb$/;
+const letterPaths = Object.fromEntries([...LICHERA_LETTERS].map(letter => [
+  LICHERA_PRODUCT_PREFIX + letter.toLowerCase(), 'assets/glb/lichera/letters/Charm_04_Lichera_' + letter + '.glb',
+]));
+const GLB_PATH_RE = /^assets\/glb\/(?:lichera\/letters\/)?[A-Za-z0-9_]+\.glb$/;
 
 function diag(code: string, stage: Diagnostic['stage'], path: string, message: string): Diagnostic {
   return { code, stage, path, message };
@@ -231,7 +223,7 @@ function validateProduct(product: unknown, index: number, errors: Diagnostic[]):
   exactKeys(
     product,
     ['id', 'nameEn', 'nameId', 'role', 'selectable', 'glbPath', 'dimensionsMm', 'material', 'unitPriceIdr', 'defaultColorId', 'allowedColors', 'anchors'],
-    product.role === 'chain' ? ['priceBasisNote', 'chainLinks'] : ['priceBasisNote', 'allowedRoles', 'variantPaths'],
+    product.role === 'chain' ? ['priceBasisNote', 'chainLinks'] : ['priceBasisNote', 'allowedRoles', 'series'],
     path,
     errors,
     'WP1-SCHEMA-INVALID',
@@ -428,22 +420,22 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
     if (new Set(ids).size !== ids.length) {
       errors.push(diag('WP1-CROSSREF-DUPLICATE', 'CROSSREF', 'products', 'Duplicate productId in catalog'));
     }
-    if (products.length !== 18) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected exactly 18 runtime products, got ${products.length}`));
+    if (products.length !== 41) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected exactly 41 runtime products, got ${products.length}`));
     }
     const byRole = (role: string): number => products.filter((p) => p.role === role).length;
-    if (byRole('base') !== 4 || byRole('connector') !== 4 || byRole('chain') !== 4 || byRole('charm') !== 6) {
+    if (byRole('base') !== 4 || byRole('connector') !== 4 || byRole('chain') !== 4 || byRole('charm') !== 29) {
       errors.push(
-        diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 4 base / 4 connector / 4 chain / 6 charm, got ${byRole('base')}/${byRole('connector')}/${byRole('chain')}/${byRole('charm')}`),
+        diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 4 base / 4 connector / 4 chain / 29 charm, got ${byRole('base')}/${byRole('connector')}/${byRole('chain')}/${byRole('charm')}`),
       );
     }
     const selectable = products.filter((p) => p.selectable === true);
-    if (selectable.length !== 18) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected exactly 18 selectable cards, got ${selectable.length}`));
+    if (selectable.length !== 41) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected exactly 41 selectable products, got ${selectable.length}`));
     }
     for (const product of products) {
       const split = product.id === 'connector-03-split-ring';
-      const expected = resinPaths[product.id];
+      const letter = Object.hasOwn(letterPaths, product.id);
       const colors = Array.isArray(product.allowedColors) ? product.allowedColors.map(c => c?.colorId) : [];
       if (!deepEqual(product.allowedRoles, split ? ['connector','base'] : undefined) ||
           product.role !== product.id.split('-')[0]) {
@@ -458,9 +450,12 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
           errors.push(diag('WP1-CROSSREF-ANCHOR','CROSSREF',product.id,'Invalid hardware ports'));
         }
       }
-      if (!deepEqual(product.variantPaths, expected) || (expected &&
-          (!deepEqual(colors,Object.keys(expected)) || expected[product.defaultColorId] !== product.glbPath))) {
-        errors.push(diag('WP1-CROSSREF-GLB','CROSSREF',product.id,'Invalid variant mapping'));
+      const bail = product.anchors[0];
+      if (product.series !== (letter ? LICHERA_SERIES : undefined) || (letter &&
+          (!deepEqual(colors, LICHERA_DESIGN_IDS) || product.anchors.length !== 1 ||
+            bail?.id !== 'top-bail' || bail.anchorRole !== 'decorative' || bail.connectorType !== 'bail' ||
+            !deepEqual(bail.rotation, ROTATION_IDENTITY) || bail.optionalGlbNodeName !== 'anchor_top_bail'))) {
+        errors.push(diag('WP1-CROSSREF-PRODUCT','CROSSREF',product.id,'Invalid LICHÉRA series, designs or bail'));
       }
       if (product.role === 'connector' || product.id === 'base-04-lobster-clasp') {
         const paint = product.allowedColors?.[2];
@@ -479,28 +474,28 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
       }
     }
     for (const product of products) {
-      if (approvedPaths[product.id] !== product.glbPath) {
+      if ((Object.hasOwn(letterPaths, product.id) ? letterPaths[product.id] : approvedPaths[product.id]) !== product.glbPath) {
         errors.push(diag('WP1-CROSSREF-GLB', 'CROSSREF', product.id, 'Unexpected asset mapping'));
       }
     }
     const combos = products.reduce((n, p) => n + (Array.isArray(p.allowedColors) ? p.allowedColors.length : 0), 0);
     const uniqueColors = new Set(products.flatMap((p) => (Array.isArray(p.allowedColors) ? p.allowedColors.map((c) => c?.colorId) : [])));
-    if (combos !== 58) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 58 color combinations, got ${combos}`));
+    if (combos !== 340) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 340 color combinations, got ${combos}`));
     }
-    if (uniqueColors.size !== 17) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 17 unique colorIds, got ${uniqueColors.size}`));
+    if (uniqueColors.size !== 24) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 24 unique colorIds, got ${uniqueColors.size}`));
     }
     const totalAnchors = products.reduce((n, p) => n + (Array.isArray(p.anchors) ? p.anchors.length : 0), 0);
-    if (totalAnchors !== 74) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 74 anchor declarations, got ${totalAnchors}`));
+    if (totalAnchors !== 97) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 97 anchor declarations, got ${totalAnchors}`));
     }
     const structural = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'structural')).length;
     const decoSlots = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'decorative-slot')).length;
     const decorative = products.flatMap((p) => p.anchors.filter((a) => a.anchorRole === 'decorative')).length;
-    if (structural !== 23 || decoSlots !== 45 || decorative !== 6) {
+    if (structural !== 23 || decoSlots !== 45 || decorative !== 29) {
       errors.push(
-        diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 23 structural + 45 decorative-slot + 6 decorative anchors, got ${structural}/${decoSlots}/${decorative}`),
+        diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'products', `Expected 23 structural + 45 decorative-slot + 29 decorative anchors, got ${structural}/${decoSlots}/${decorative}`),
       );
     }
   }
@@ -515,12 +510,12 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
     if (integrity.manifestSha256 !== PENDING_PLACEHOLDER) {
       errors.push(diag('WP1-INTEGRITY-PLACEHOLDER', 'INTEGRITY', 'assetIntegrity.manifestSha256', 'manifestSha256 must be the pending placeholder (detached inventory is authoritative)'));
     }
-    if (integrity.starterPayloadSha256 !== '6b4d026f56a717b2bb40d4c69c374c5691467aa5f33fd02dba2f3f2c1a65acbe') {
+    if (integrity.starterPayloadSha256 !== '742aa653b906315d30ee55e2f65856c172ffd0b3b4cad76d5548865050a51c5a') {
       errors.push(diag('WP1-INTEGRITY-MISMATCH', 'INTEGRITY', 'assetIntegrity.starterPayloadSha256', 'starterPayloadSha256 does not equal the detached starter hash'));
     }
     if (Array.isArray(integrity.glbFiles)) {
-      if (integrity.glbFiles.length !== 19) {
-        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'assetIntegrity.glbFiles', `Expected 19 glb integrity entries, got ${integrity.glbFiles.length}`));
+      if (integrity.glbFiles.length !== 41) {
+        errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'assetIntegrity.glbFiles', `Expected 41 glb integrity entries, got ${integrity.glbFiles.length}`));
       }
       integrity.glbFiles.forEach((entry, i) => {
         const p = `assetIntegrity.glbFiles[${i}]`;
@@ -537,9 +532,7 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
         }
       });
       if (productsWellFormed) {
-        const expected = products.flatMap(product =>
-          Object.values(resinPaths[product.id] ?? { default: product.glbPath })
-            .map(path => [product.id,path]));
+        const expected = products.map(product => [product.id, product.glbPath]);
         const actual = integrity.glbFiles.filter(isRecord).map(entry => [entry.productId,entry.glbPath]);
         if (!deepEqual(expected.sort(),actual.sort())) {
           errors.push(diag('WP1-CROSSREF-GLB','CROSSREF','assetIntegrity.glbFiles','Asset references differ'));
@@ -608,9 +601,9 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
       errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'digitalDecorativePlacementPolicy.defaultAttachmentRotationOffset', 'defaultAttachmentRotationOffset must be [0,0,0,1]'));
     }
     if (Array.isArray(policy.decorativeProductIds)) {
-      const expectedCharms = ['charm-01-double-starburst', 'charm-02-crescent-moon-star', 'charm-03-mini-star', ...Object.keys(resinPaths)];
+      const expectedCharms = ['charm-01-double-starburst', 'charm-02-crescent-moon-star', 'charm-03-mini-star', ...Object.keys(letterPaths)];
       if (JSON.stringify(policy.decorativeProductIds) !== JSON.stringify(expectedCharms)) {
-        errors.push(diag('WP1-CROSSREF-POLICY', 'CROSSREF', 'digitalDecorativePlacementPolicy.decorativeProductIds', 'decorativeProductIds must be the 6 charm products in order'));
+        errors.push(diag('WP1-CROSSREF-POLICY', 'CROSSREF', 'digitalDecorativePlacementPolicy.decorativeProductIds', 'decorativeProductIds must be the 29 charm products in order'));
       }
       if (productsWellFormed) {
         const byId = new Map(products.map((p) => [p.id, p]));
@@ -632,8 +625,8 @@ export function validateManifestAndStarter(manifestRaw: unknown, starterRaw: unk
   const counts = manifestRaw.expectedInitialCounts;
   if (isRecord(counts)) {
     exactKeys(counts, ['structuralInstances', 'structuralAttachments', 'decorativeInstances', 'totalCatalogProducts'], [], 'expectedInitialCounts', errors, 'WP1-SCHEMA-INVALID');
-    if (counts.structuralInstances !== 5 || counts.structuralAttachments !== 4 || counts.decorativeInstances !== 1 || counts.totalCatalogProducts !== 18) {
-      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'expectedInitialCounts', 'expectedInitialCounts must be 5/4/1/18'));
+    if (counts.structuralInstances !== 5 || counts.structuralAttachments !== 4 || counts.decorativeInstances !== 1 || counts.totalCatalogProducts !== 41) {
+      errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'expectedInitialCounts', 'expectedInitialCounts must be 5/4/1/41'));
     }
   } else {
     errors.push(diag('WP1-SCHEMA-INVALID', 'SCHEMA', 'expectedInitialCounts', 'expectedInitialCounts must be an object'));

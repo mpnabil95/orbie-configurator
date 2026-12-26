@@ -1,36 +1,48 @@
-import { Group, Mesh, MeshStandardMaterial, Quaternion, Texture, Vector3 } from 'three';
+import { DefaultLoadingManager, Group, Mesh, MeshStandardMaterial, Quaternion, Texture, Vector3,
+  type BufferGeometry } from 'three';
 import { LARGE_RING } from '../domain/semanticGraph';
-import { assetPaths } from '../domain/catalogProjection';
 import { assembleChain } from './chainAssembly';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { CatalogProjection, Product } from '../domain/controlledData';
+import { inclusionPath, licheraRecipe, readVerifiedMedia } from '../data/licheraHybridData';
+import { createHybridBatches, decorateHybrid, hybridTextures, inclusionGeometry, prepareLetterShell, splitTexture, webpTexture } from './licheraHybrid';
 
 export type AssetDiagnostic = Readonly<{
   productId: string;
   anchorId: string;
   code: 'OPTIONAL_NODE_MISSING' | 'OPTIONAL_NODE_MISMATCH';
 }>;
+export type AssetRequest = Readonly<{ productId: string; colorId: string }>;
+export type PinFinish = Readonly<{ productId: string; colorId: string }>;
 export type AssetLease = Readonly<{ object: Group; linksById?: ReadonlyMap<string, Group>; release(): void }>;
+export type AssetReservation = Readonly<{ diagnostics: readonly AssetDiagnostic[]; release(): void }>;
 export interface AssetProvider {
-  preload(): Promise<readonly AssetDiagnostic[]>;
-  acquire(productId: string, colorId: string, pinFinish?: string): AssetLease;
+  prepare(requests: readonly AssetRequest[]): Promise<AssetReservation>;
+  acquire(productId: string, colorId: string, pinFinish?: PinFinish): AssetLease;
   dispose(): void;
 }
 
-function releaseTemplate(root: Group) {
+export function releaseTemplate(root: Group) {
   const resources = new Set<{ dispose(): void }>();
+  const images = new Set<ImageBitmap>();
   root.traverse(mesh => {
     if (!(mesh instanceof Mesh)) return;
     resources.add(mesh.geometry);
     for (const material of [mesh.material].flat()) {
       resources.add(material);
-      for (const value of Object.values(material)) if (value instanceof Texture) resources.add(value);
+      for (const value of Object.values(material)) {
+        if (!(value instanceof Texture)) continue;
+        resources.add(value);
+        if (typeof value.image?.close === 'function') images.add(value.image as ImageBitmap);
+      }
     }
   });
   resources.forEach(resource => resource.dispose());
+  images.forEach(bitmap => bitmap.close());
 }
 
 function checkNodes(product: Product, root: Group): AssetDiagnostic[] {
+  if (product.series) return [];
   root.updateMatrixWorld(true);
   const issues: AssetDiagnostic[] = [];
   for (const anchor of product.anchors) {
@@ -46,113 +58,216 @@ function checkNodes(product: Product, root: Group): AssetDiagnostic[] {
   return issues;
 }
 
-export function createAssetProvider(catalog: CatalogProjection, baseUrl: string): AssetProvider {
+type Resource<T> = {
+  references: number;
+  value?: T;
+  pending: Promise<T>;
+};
+
+function resourceCache<T>(dispose: (value: T) => void) {
+  const entries = new Map<string, Resource<T>>();
+  function collect(key: string, entry: Resource<T>) {
+    if (entry.references || entry.value === undefined) return;
+    entries.delete(key);
+    dispose(entry.value);
+    entry.value = undefined;
+  }
+  function retain(key: string, entry: Resource<T>) {
+    entry.references++;
+    let released = false;
+    return {
+      ready: entry.pending,
+      release() {
+        if (released) return;
+        released = true;
+        entry.references--;
+        collect(key, entry);
+      },
+    };
+  }
+  return {
+    prepare(key: string, load: () => Promise<T>) {
+      let entry = entries.get(key);
+      if (!entry) {
+        const fresh: Resource<T> = {
+          references: 0,
+          pending: load().then(value => {
+            fresh.value = value;
+            collect(key, fresh);
+            return value;
+          }, error => {
+            entries.delete(key);
+            throw error;
+          }),
+        };
+        entries.set(key, fresh);
+        entry = fresh;
+      }
+      return retain(key, entry);
+    },
+    acquire(key: string) {
+      const entry = entries.get(key);
+      if (entry?.value === undefined) throw new Error('Unprepared 3D resource: ' + key);
+      return { value: entry.value, release: retain(key, entry).release };
+    },
+  };
+}
+
+export function createAssetProvider(
+  catalog: CatalogProjection, baseUrl: string, readMedia = (path: string) => readVerifiedMedia(baseUrl, path),
+): AssetProvider {
   const loader = new GLTFLoader();
-  const cache = new Map<string, { root: Group; references: number }>();
-  let pending: Promise<readonly AssetDiagnostic[]> | undefined;
+  const models = resourceCache<Group>(releaseTemplate);
+  const textures = resourceCache<Texture>(texture => texture.dispose());
+  const particles = resourceCache<BufferGeometry>(geometry => geometry.dispose());
+  const batches = createHybridBatches();
+  const reservations = new Set<() => void>();
   let closed = false;
-  let ready = false;
-
-  function collect(id: string) {
-    const entry = cache.get(id);
-    if (closed && entry && entry.references === 0) {
-      cache.delete(id);
-      releaseTemplate(entry.root);
-    }
-  }
-
-  function dispose() {
-    closed = true;
-    for (const id of cache.keys()) collect(id);
-  }
 
   async function load(product: Product, path: string) {
-    const { scene } = await loader.loadAsync(baseUrl + path);
+    const url = baseUrl + path;
+    const overridden = DefaultLoadingManager.resolveURL(url) !== url;
+    const { scene } = await (product.series && !overridden ? loader.parseAsync(await readMedia(path), '') : loader.loadAsync(url));
     const root = new Group();
     root.add(scene);
     root.scale.setScalar(1000 * catalog.coordinateSystem.mmToSceneScale);
-    if (path === 'assets/glb/Charm_01.glb') {
-      const bail = new Vector3(-0.034, 0.180, 0);
-      root.rotation.z = -12.262979 * Math.PI / 180;
-      root.position.set(0, 0.180, 0).sub(bail.applyQuaternion(root.quaternion));
-    }
-    // Authored node already rotates the crescent upright. Align only its depth midplane.
-    if (path === 'assets/glb/Charm_02.glb') root.position.z = 0.014149593521946913;
-    if (closed) {
-      releaseTemplate(root);
-      throw new Error('Asset provider closed');
-    }
-    cache.set(path, { root, references: 0 });
-    let meshes = 0;
-    root.traverse(mesh => {
-      if (!(mesh instanceof Mesh)) return;
-      meshes++;
-      if (![mesh.material].flat().every(m => m instanceof MeshStandardMaterial)) {
-        throw new Error('Unsupported material on ' + product.id);
+    try {
+      if (path === 'assets/glb/Charm_01.glb') {
+        const bail = new Vector3(-0.034, 0.180, 0);
+        root.rotation.z = -12.262979 * Math.PI / 180;
+        root.position.set(0, 0.180, 0).sub(bail.applyQuaternion(root.quaternion));
       }
-    });
-    if (!meshes) throw new Error('Empty asset ' + product.id);
-    return root;
+      if (path === 'assets/glb/Charm_02.glb') root.position.z = 0.014149593521946913;
+      if (product.series) prepareLetterShell(root);
+      let meshes = 0;
+      root.traverse(mesh => {
+        if (!(mesh instanceof Mesh)) return;
+        meshes++;
+        if (![mesh.material].flat().every(m => m instanceof MeshStandardMaterial)) {
+          throw new Error('Unsupported material on ' + product.id);
+        }
+      });
+      if (!meshes) throw new Error('Empty asset ' + product.id);
+      return root;
+    } catch (error) {
+      releaseTemplate(root);
+      throw error;
+    }
+  }
+
+  async function loadParticle(path: string) {
+    const { scene } = await loader.parseAsync(await readMedia(path), '');
+    try {
+      return inclusionGeometry(scene);
+    } finally {
+      releaseTemplate(scene);
+    }
+  }
+
+  function selection(productId: string, colorId: string) {
+    const product = catalog.productById[productId];
+    const color = product?.allowedColors.find(color => color.colorId === colorId);
+    if (closed || !product || !color) throw new Error('Unavailable asset or color: ' + productId);
+    const recipe = product.series && licheraRecipe(colorId);
+    if (product.series && !recipe) throw new Error('Missing LICHÉRA recipe: ' + colorId);
+    return { product, color, recipe };
   }
 
   return {
-    dispose,
-    preload() {
-      if (closed) return Promise.reject(new Error('Asset provider closed'));
-      if (pending) return pending;
-      const templates = new Map<string, Promise<Group>>();
-      pending = Promise.all(catalog.products.flatMap(product => assetPaths(product).map(async path => {
-        const template = templates.get(path) ?? load(product,path);
-        templates.set(path, template);
-        return checkNodes(product, await template);
-      }))).then(issues => {
-        ready = true;
-        return issues.flat();
-      }).catch(error => {
-        dispose();
+    async prepare(requests) {
+      const held: (() => void)[] = [];
+      function hold<T>({ ready, release }: { ready: Promise<T>; release(): void }) {
+        held.push(release);
+        return ready;
+      }
+      function release() {
+        reservations.delete(release);
+        held.splice(0).forEach(done => done());
+      }
+      if (closed) throw new Error('Asset provider closed');
+      reservations.add(release);
+      try {
+        const distinct = new Map(requests.map(request => [JSON.stringify([request.productId, request.colorId]), request]));
+        const diagnostics = await Promise.all([...distinct.values()].map(async ({ productId, colorId }) => {
+          const { product, recipe } = selection(productId, colorId);
+          const model = hold(models.prepare(product.glbPath, () => load(product, product.glbPath)));
+          if (recipe) {
+            const { maps, split } = hybridTextures(recipe, colorId);
+            const mapsReady = maps.map(({ key, path, wrapping, layer }) => hold(textures.prepare(key,
+              async () => webpTexture(await readMedia(path), wrapping, layer === 'metalness'))));
+            if (split) mapsReady.push(hold(textures.prepare(split, async () => splitTexture(recipe.letterBack))));
+            await Promise.all([...mapsReady, model, ...(recipe.inclusions?.models ?? []).map(ref => {
+              const path = inclusionPath(ref);
+              return hold(particles.prepare(path, () => loadParticle(path)));
+            })]);
+          }
+          const root = await model;
+          return closed ? [] : checkNodes(product, root);
+        }));
+        if (closed) throw new Error('Asset provider closed');
+        return { diagnostics: diagnostics.flat(), release };
+      } catch (error) {
+        release();
         throw error;
-      });
-      return pending;
+      }
     },
     acquire(productId, colorId, pinFinish) {
-      const product = catalog.productById[productId];
-      const path = product?.variantPaths ? product.variantPaths[colorId] : product?.glbPath;
-      const entry = cache.get(path);
-      const color = catalog.productById[productId]?.allowedColors.find(c => c.colorId === colorId);
-      if (!ready || closed || !entry || !color) throw new Error('Unavailable asset or color: ' + productId);
-      const pin = pinFinish && catalog.productById[LARGE_RING].allowedColors.find(c => c.colorId === pinFinish);
-      const finish = product.variantPaths && pin ? pin : color;
-      const { hex, metalness, roughness } = finish;
-      const chain = product.chainLinks && assembleChain(entry.root, product.chainLinks);
-      const object = chain?.object ?? entry.root.clone(true);
-      const materials = new Map<MeshStandardMaterial, MeshStandardMaterial>();
-      function tint(source: MeshStandardMaterial) {
-        let material = materials.get(source);
-        if (!material) {
-          material = source.clone();
-          material.color.set(hex);
-          material.metalness = metalness;
-          material.roughness = roughness;
-          if (finish.colorId === 'putih' && 'clearcoat' in material) material.clearcoat = 0;
-          materials.set(source, material);
-        }
-        return material;
+      const { product, color, recipe } = selection(productId, colorId);
+      const held: (() => void)[] = [];
+      function hold<T>({ value, release }: { value: T; release(): void }) {
+        held.push(release);
+        return value;
       }
-      object.traverse(mesh => {
-        if (mesh instanceof Mesh) {
-          if (product.variantPaths && (!pin || !mesh.name.endsWith('_Top_EyePin'))) return;
-          mesh.material = Array.isArray(mesh.material) ? mesh.material.map(tint) : tint(mesh.material);
+      const materialClones = new Map<MeshStandardMaterial, MeshStandardMaterial>();
+      let hybridRelease: (() => void) | undefined;
+      function release() {
+        hybridRelease?.();
+        hybridRelease = undefined;
+        materialClones.forEach(material => material.dispose());
+        materialClones.clear();
+        held.splice(0).forEach(done => done());
+      }
+      try {
+        const root = hold(models.acquire(product.glbPath));
+        const chain = product.chainLinks && assembleChain(root, product.chainLinks);
+        const object = chain?.object ?? root.clone(true);
+        if (recipe) {
+          const parent = catalog.productById[pinFinish?.productId ?? LARGE_RING];
+          const pin = parent.allowedColors.find(finish => finish.colorId === (pinFinish?.colorId ?? 'silver'));
+          if (!pin) throw new Error('Unavailable jump-ring finish');
+          const { maps, split } = hybridTextures(recipe, colorId);
+          const layers = new Map([...maps.map(map => map.key), ...(split ? [split] : [])]
+            .map(key => [key, hold(textures.acquire(key))]));
+          const inclusions = (recipe.inclusions?.models ?? []).map(path => hold(particles.acquire(inclusionPath(path))));
+          hybridRelease = decorateHybrid(object, productId, colorId, recipe, pin, layers, inclusions, batches);
+        } else {
+          function tint(source: MeshStandardMaterial) {
+            let material = materialClones.get(source);
+            if (!material) {
+              material = source.clone();
+              material.color.set(color.hex);
+              material.metalness = color.metalness;
+              material.roughness = color.roughness;
+              if (color.colorId === 'putih' && 'clearcoat' in material) material.clearcoat = 0;
+              materialClones.set(source, material);
+            }
+            return material;
+          }
+          object.traverse(mesh => {
+            if (mesh instanceof Mesh) mesh.material = Array.isArray(mesh.material) ? mesh.material.map(tint) : tint(mesh.material);
+          });
         }
-      });
-      entry.references++;
-      let released = false;
-      return { object, linksById: chain?.linksById, release() {
-        if (released) return;
-        released = true;
-        materials.forEach(material => material.dispose());
-        entry.references--;
-        collect(path);
-      } };
+        return { object, linksById: chain?.linksById, release };
+      } catch (error) {
+        release();
+        throw error;
+      }
+    },
+    dispose() {
+      if (closed) return;
+      closed = true;
+      reservations.forEach(release => release());
+      batches.dispose();
     },
   };
 }

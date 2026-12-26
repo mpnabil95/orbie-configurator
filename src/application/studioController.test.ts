@@ -2,6 +2,7 @@ import { chainAssemblyFixture } from '../test/chainAssemblyFixture';
 import { describe, expect, it } from 'vitest';
 import { LARGE_RING, SMALL_RING } from '../domain/semanticGraph';
 import { wp5Context as context } from '../test/wp5Reference';
+import type { CatalogAvailability } from './catalogPorts';
 import { createStudioState, reduceStudioState, selectStudioDerivedView, type StudioAction, type StudioState } from './studioController';
 
 const { catalog } = context;
@@ -84,21 +85,17 @@ describe('Studio controller with the Option B fixture', () => {
     expect(derived(select(removed, root)).canRemove).toBe(false);
   });
 
-  it('rechecks 6 mm when a K visual changes on Plastic Oval and keeps the rejected recolor atomic', () => {
+  it('keeps 10 mm on a plastic side slot across all LICHÉRA designs', () => {
     const swapped = run(pick(start(), 'chain', plastic), { type: 'SWAP_CHAIN' });
     const target = selectPort(pick(swapped, 'charm', k), chain, 'link-03-left');
-    expect(derived(target).bridgeAvailable['6mm']).toBe(false);
-    const small = run(target, { type: 'SET_CANDIDATE_COLOR', colorId: violet }, { type: 'SET_BRIDGE_SIZE', size: '6mm' });
-    expect(derived(small).bridgeAvailable['6mm']).toBe(true);
-    const reset = run(small, { type: 'SET_CANDIDATE_COLOR', colorId: mystic });
-    expect(reset).toMatchObject({ bridgeSize: 'auto', port: target.port, notice: { category: 'bridge-reset' } });
-    expect(attach(reset, true).history.present.instances.at(-2)?.productId).toBe(LARGE_RING);
-
-    const violetDesign = attach(small, true);
-    expect(violetDesign.history.present.instances.at(-2)?.productId).toBe(SMALL_RING);
-    const rejected = run(violetDesign, { type: 'SET_INSTANCE_COLOR', colorId: mystic });
-    expect(rejected.notice?.category).toBe('command-failure');
-    expect(rejected.history).toBe(violetDesign.history);
+    const selected = run(target, { type: 'SET_CANDIDATE_COLOR', colorId: violet }, { type: 'SET_BRIDGE_SIZE', size: '6mm' });
+    expect(derived(selected).bridgeAvailable['6mm']).toBe(false);
+    expect(selected.bridgeSize).toBe('auto');
+    const violetDesign = attach(selected, true);
+    expect(violetDesign.history.present.instances.at(-2)?.productId).toBe(LARGE_RING);
+    const changed = run(violetDesign, { type: 'SET_INSTANCE_COLOR', colorId: mystic });
+    expect(changed.history.present.instances.at(-1)?.colorId).toBe(mystic);
+    expect(changed.history.present.attachments).toEqual(violetDesign.history.present.attachments);
   });
 
   it('requires a bridge on both Flat Split Ring roles and Figure-8 and rejects an occupied root swap', () => {
@@ -235,4 +232,95 @@ it('reports the ring that Auto would really add', () => {
     const added = attached.history.present.instances.slice(context.starter.instances.length);
     expect(added.map(instance => instance.productId)).toEqual([bridgeRings.auto, 'charm-03-mini-star']);
   }
+});
+
+
+describe('Studio SWAP_CHARM direct replacement and PM-R12 archive guard', () => {
+  const charmId = 'instance-charm-starter';
+  const letterA = 'charm-lichera-letter-a';
+  const letterB = 'charm-lichera-letter-b';
+  const letterF = 'charm-lichera-letter-f';
+  const mystic = 'lichera-mystic-veil';
+  const darkGalaxy = 'lichera-dark-galaxy';
+  const availabilityEntry = (overrides: Partial<{
+    archived: boolean; archivedColorIds: readonly string[];
+  }> = {}) => ({
+    archived: false, stockQty: null, preorder: false, leadTimeDays: null, archivedColorIds: [], ...overrides,
+  });
+  const availability = (productId: string, overrides: Partial<{
+    archived: boolean; archivedColorIds: readonly string[];
+  }>): CatalogAvailability => ({ [productId]: availabilityEntry(overrides) });
+
+  it('commits one semantic step, keeps the selected charm and supports Undo/Redo', () => {
+    let state = select(createStudioState(context), charmId);
+    const original = state.history.present;
+    state = reduceStudioState(state, catalog, {
+      type: 'SWAP_CHARM', productId: letterA, colorId: mystic,
+    });
+    expect(state.notice).toBeNull();
+    expect(state.selectedInstanceId).toBe(charmId);
+    expect(state.history.past).toEqual([original]);
+    expect(state.history.present.instances.find(instance => instance.id === charmId)).toEqual({
+      id: charmId, productId: letterA, colorId: mystic,
+    });
+    expect(state.history.present.attachments).toEqual(original.attachments);
+
+    const undone = reduceStudioState(state, catalog, { type: 'UNDO' });
+    expect(undone.history.present).toBe(original);
+    expect(undone.selectedInstanceId).toBe(charmId);
+    const redone = reduceStudioState(undone, catalog, { type: 'REDO' });
+    expect(redone.history.present).toBe(state.history.present);
+    expect(redone.selectedInstanceId).toBe(charmId);
+  });
+
+  it('uses the picked candidate when SWAP_CHARM omits product and color', () => {
+    let state = select(createStudioState(context), charmId);
+    state = run(state,
+      { type: 'SET_ACTIVE_TAB', tab: 'charm' },
+      { type: 'PICK_PRODUCT', productId: letterB, colorId: 'lichera-black-forest' });
+    state = reduceStudioState(state, catalog, { type: 'SWAP_CHARM' });
+    expect(state.notice).toBeNull();
+    expect(state.history.present.instances.find(instance => instance.id === charmId)).toEqual({
+      id: charmId, productId: letterB, colorId: 'lichera-black-forest',
+    });
+  });
+
+  it('rejects swaps to an archived product or color without changing history or selection', () => {
+    const initial = select(createStudioState(context), charmId);
+    const archivedProduct = reduceStudioState(initial, catalog, {
+      type: 'SWAP_CHARM', productId: letterA, colorId: mystic,
+    }, availability(letterA, { archived: true }));
+    expect(archivedProduct.notice).toEqual({ category: 'archived-choice' });
+    expect(archivedProduct.history).toBe(initial.history);
+    expect(archivedProduct.selectedInstanceId).toBe(charmId);
+
+    const archivedColor = reduceStudioState(initial, catalog, {
+      type: 'SWAP_CHARM', productId: letterB, colorId: mystic,
+    }, availability(letterB, { archivedColorIds: [mystic] }));
+    expect(archivedColor.notice).toEqual({ category: 'archived-choice' });
+    expect(archivedColor.history).toBe(initial.history);
+
+    const preserveArchived = reduceStudioState(
+      reduceStudioState(initial, catalog, { type: 'SWAP_CHARM', productId: letterB, colorId: mystic }),
+      catalog,
+      { type: 'SWAP_CHARM', productId: letterA },
+      availability(letterA, { archivedColorIds: [mystic] }),
+    );
+    expect(preserveArchived.notice).toEqual({ category: 'archived-choice' });
+  });
+
+  it('allows swapping away from an archived current charm and clears any stale notice', () => {
+    const archivedCurrent = availability(letterF, { archived: true, archivedColorIds: [darkGalaxy] });
+    const initial = reduceStudioState(select(createStudioState(context), charmId), catalog,
+      { type: 'CHECK_SELECTED_COMPATIBILITY' }, archivedCurrent);
+    expect(initial.notice).not.toBeNull();
+    const swapped = reduceStudioState(initial, catalog, {
+      type: 'SWAP_CHARM', productId: letterA, colorId: mystic,
+    }, archivedCurrent);
+    expect(swapped.notice).toBeNull();
+    expect(swapped.history.present.instances.find(instance => instance.id === charmId)).toEqual({
+      id: charmId, productId: letterA, colorId: mystic,
+    });
+    expect(swapped.selectedInstanceId).toBe(charmId);
+  });
 });

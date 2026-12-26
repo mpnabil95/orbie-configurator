@@ -1,9 +1,10 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
-import { isJumpRing, LARGE_RING, SMALL_RING } from '../domain/semanticGraph';
+import { isJumpRing, isLicheraResin, LARGE_RING, SMALL_RING } from '../domain/semanticGraph';
 import type { CatalogProjection } from '../domain/controlledData';
 import type { SemanticDesignState } from '../domain/semanticState';
 import { snapshot, type WorldTransform } from './resolveTransforms';
 import { calibratedBridgeSeat } from './bridgeSeats';
+import { chainBridgeAdjustment, chainLetterSeat, seatLicheraBail, seatShortChainOutlet, siblingLetterSeat, type LetterSeat } from './licheraSeats';
 
 // Calibrated centerline seats in scene units, relative to the base frame.
 const lowerEyeDepth: Readonly<Record<string, number>> = {
@@ -15,64 +16,7 @@ const lowerEyeDepth: Readonly<Record<string, number>> = {
 
 const figureEight = 'connector-02-figure-8';
 const splitRing = 'connector-03-split-ring';
-const dreamyCloud = 'charm-lichera-letter-o';
-const longMetal = 'chain-01-metal-extender-70mm';
 const plasticOval = 'chain-02-plastic-oval';
-interface BridgeSeat {
-  readonly ringYaw: number;
-  readonly ringShift: readonly number[];
-  readonly charmYaw: number;
-  readonly charmTilt: number;
-  readonly charmShift: readonly number[];
-}
-
-const plasticFirst: BridgeSeat = {
-  ringYaw:80, ringShift:[-.008,0,-.008], charmYaw:-20, charmTilt:8, charmShift:[-.008,0,0],
-};
-const plasticSecond: BridgeSeat = {
-  ringYaw:100, ringShift:[0,0,.008], charmYaw:30, charmTilt:8, charmShift:[.008,0,0],
-};
-const dreamySeats: Readonly<Record<string, BridgeSeat>> = {
-  [longMetal+'/link-01']: {ringYaw:80,ringShift:[0,-.004,0],charmYaw:-20,charmTilt:10,charmShift:[0,-.004,0]},
-  [longMetal+'/link-02']: {ringYaw:90,ringShift:[0,-.004,0],charmYaw:30,charmTilt:8,charmShift:[.008,0,0]},
-  [plasticOval+'/link-01-left']:plasticFirst,
-  [plasticOval+'/link-01-right']:plasticFirst,
-  [plasticOval+'/link-02-left']:plasticSecond,
-  [plasticOval+'/link-02-right']:plasticSecond,
-};
-
-// Bail offsets are relative to the bridge's lower port. The last angles
-// control outward lean, front-facing yaw and the lean axis bearing.
-type ResinBridgeBail = readonly [x: number, y: number, z: number, lean: number, yaw: number, bearing: number];
-
-const resinColors = ['lichera-mystic-veil', 'lichera-violet-allure', 'lichera-dreamy-cloud', 'lichera-dark-galaxy'];
-const largeLeftBails: readonly ResinBridgeBail[] = [
-  [.011,-.008,.001,10,3,-20],
-  [.007,-.005,-.004,10,30,-20],
-  [.004,-.008,-.004,8,21,10],
-  [.012,-.004,-.005,8,12,5],
-  [-.011,-.008,.001,12,27,0],
-];
-// Rows are the direct resin visual and columns are the bridged visual.
-const largeLeftBailIndices = [
-  [0,0,1,2],
-  [0,0,1,3],
-  [3,3,1,3],
-  [2,4,1,3],
-] as const;
-
-function resinBridgeBail(bridgeId: string, port: string, siblingColor: string, charmColor: string): ResinBridgeBail {
-  const sibling = resinColors.indexOf(siblingColor);
-  const charm = resinColors.indexOf(charmColor);
-  if (port === 'outer-2') {
-    if (bridgeId === LARGE_RING) {
-      return charm === 3 && sibling >= 2 ? [-.011,-.006,0,10,0,-30] : [-.007,-.009,.001,8,21,-10];
-    }
-    return charm === 3 && sibling >= 2 ? [-.008,-.004,-.003,10,3,-15] : [-.011,-.003,-.001,10,3,25];
-  }
-  if (bridgeId === LARGE_RING) return largeLeftBails[largeLeftBailIndices[sibling]?.[charm] ?? 0];
-  return charm === 2 || (sibling === 3 && charm < 2) ? [.005,-.006,.002,12,12,-10] : [.007,-.002,.002,12,0,5];
-}
 
 const vertical = new Vector3(0,1,0);
 const radians = Math.PI / 180;
@@ -152,7 +96,7 @@ export function presentationPoses(state: SemanticDesignState, catalog: CatalogPr
     const sourcePosition = parent.id === LARGE_RING && !dual ? [0,-.041,0] : source.position;
     const point = anchorPosition(frame, sourcePosition);
     const hasResin = dual && ringOutputs.get(edge.parentInstance)!.some(output =>
-      products.get(output.childInstance)?.variantPaths);
+      products.get(output.childInstance)?.series);
     const spread = (source.id === 'outer' ? -1 : 1) * (hasResin ? 45 : 30);
     if (hasResin) point.copy(anchorPosition(frame, vector([0,-.041,0]).applyQuaternion(roll(spread)).toArray()));
     const relative = rotation(rest.get(edge.parentInstance)!).invert().multiply(rotation(pose));
@@ -176,14 +120,10 @@ export function presentationPoses(state: SemanticDesignState, catalog: CatalogPr
     const calibratedRing = isJumpRing(child.id) && ringChild && (chainSide ||
       (parent.id === splitRing && edge.parentInstance !== 'instance-base'))
       ? calibratedBridgeSeat(parent.id, source.id, child.id, ringChild) : undefined;
-    const calibratedBail = !dual && child.role === 'charm' && isJumpRing(parent.id) && parentEdge && grandparent &&
+    const calibratedBail = !dual && !child.series && child.role === 'charm' && isJumpRing(parent.id) && parentEdge && grandparent &&
       (grandparent.chainLinks || (grandparent.id === splitRing && parentEdge.parentInstance !== 'instance-base'))
       ? calibratedBridgeSeat(grandparent.id, parentEdge.parentAnchor, parent.id, instances.get(id)!) : undefined;
 
-    const ringSeat = child.id === LARGE_RING && ringChild?.productId === dreamyCloud
-      ? dreamySeats[parent.id+'/'+source.id] : undefined;
-    const charmSeat = parent.id === LARGE_RING && child.id === dreamyCloud && grandparent && parentEdge
-      ? dreamySeats[grandparent.id+'/'+parentEdge.parentAnchor] : undefined;
     if (dual) {
       if (child.role === 'charm') {
         const outward = new Vector3(Math.sign(spread),0,0).applyQuaternion(rotation(frame)).setY(0).normalize();
@@ -251,23 +191,18 @@ export function presentationPoses(state: SemanticDesignState, catalog: CatalogPr
       orientation.multiply(yaw(bearing));
       // Rotate the opening around the wire, then move the bail or ring out along its hanging axis.
       if (isJumpRing(child.id)) {
-        if (ringSeat) {
-          point.add(vector(ringSeat.ringShift).applyQuaternion(orientation));
-          orientation.multiply(yaw(30)).multiply(roll(55)).multiply(yaw(ringSeat.ringYaw));
-        } else {
-          orientation.multiply(roll(45)).multiply(yaw(90));
-          if (!plastic) {
-            const shortPitch = spec.pitch < .035;
-            const drop = index > 0 && (shortPitch || index % 2 === 0) ? .006 : .003;
-            point.addScaledVector(vertical.clone().applyQuaternion(rotation(frame)), -drop);
-            if (!shortPitch && index % 2 && child.id === LARGE_RING) {
-              point.add(vector([0,0,-.003]).applyQuaternion(rotation(frame).multiply(yaw(bearing))));
-            }
+        orientation.multiply(roll(45)).multiply(yaw(90));
+        if (!plastic) {
+          const shortPitch = spec.pitch < .035;
+          const drop = index > 0 && (shortPitch || index % 2 === 0) ? .006 : .003;
+          point.addScaledVector(vertical.clone().applyQuaternion(rotation(frame)), -drop);
+          if (!shortPitch && index % 2 && child.id === LARGE_RING) {
+            point.add(vector([0,0,-.003]).applyQuaternion(rotation(frame).multiply(yaw(bearing))));
           }
         }
-        point.addScaledVector(vertical.clone().applyQuaternion(orientation), plastic && !ringSeat ? .012 : .008);
+        point.addScaledVector(vertical.clone().applyQuaternion(orientation), plastic ? .012 : .008);
       } else if (child.role === 'charm') {
-        const resin = !!child.variantPaths;
+        const resin = !!child.series;
         const shift = !resin && (plastic || child.id === 'charm-02-crescent-moon-star') ? .002 : .004;
         // Clear the upper ring at the first metal slot and the link above on subsequent slots.
         const tilt = resin && !plastic && index === 0 ? 80 : 90;
@@ -281,7 +216,7 @@ export function presentationPoses(state: SemanticDesignState, catalog: CatalogPr
       const port = new Quaternion().fromArray(source.rotation);
       orientation.multiply(port);
       relative.premultiply(port.invert());
-      point.add(vector([0, child.variantPaths ? -.010 : -.008, 0]).applyQuaternion(orientation));
+      point.add(vector([0, child.series ? -.010 : -.008, 0]).applyQuaternion(orientation));
       orientation.multiply(yaw(90));
     }
     if (parent.role === 'base' && child.role === 'connector') {
@@ -301,6 +236,13 @@ export function presentationPoses(state: SemanticDesignState, catalog: CatalogPr
       point.add(vector(calibratedRing.shift).applyQuaternion(rotation(frame)));
       orientation.premultiply(yaw(calibratedRing.bearing).multiply(lean)).multiply(yaw(calibratedRing.spin)).normalize();
     }
+    const letterChild = ringChild && products.get(ringChild.id);
+    const bridgeAdjustment = letterChild?.series && chainBridgeAdjustment(parent.id, source.id, child.id, letterChild);
+    if (bridgeAdjustment) {
+      point.y += bridgeAdjustment.y;
+      point.z += bridgeAdjustment.z;
+      orientation.multiply(yaw(bridgeAdjustment.spin));
+    }
     if (calibratedBail) {
       point.copy(anchorPosition(frame,calibratedBail.bail));
       orientation.fromArray(calibratedBail.charmRotation).normalize();
@@ -310,29 +252,12 @@ export function presentationPoses(state: SemanticDesignState, catalog: CatalogPr
       const aim = frontYaw(parentRotation);
       // The shallow legacy bail needs contact just inside the wire centerline
       // at the lower port when the attached hub turns the ring toward +Z.
-      const shallowBail = underHub && parentEdge?.parentAnchor === 'lower-eye' && !child.variantPaths &&
+      const shallowBail = underHub && parentEdge?.parentAnchor === 'lower-eye' && !child.series &&
         Math.abs(front.clone().applyQuaternion(parentRotation).z) > .95;
       const wire = parent.id === SMALL_RING ? .004 : .0045;
       const shift = hubSideBail ? (parent.id === SMALL_RING ? [.009,.003-wire,0] : [.015,.004-wire,0]) : shallowBail ? [0,.001-wire,0] : [0,-.005,0];
-      point.add(vector(charmSeat?.charmShift ?? shift).applyQuaternion(parentRotation));
+      point.add(vector(shift).applyQuaternion(parentRotation));
       orientation.copy(yaw(shallowBail && Math.abs(aim) === 36 ? 36 : aim));
-      if (child.variantPaths && grandparent?.id === LARGE_RING && parentEdge) {
-        const sibling = ringOutputs.get(parentEdge.parentInstance)?.find(output =>
-          output.childInstance !== edge.parentInstance && products.get(output.childInstance)?.variantPaths);
-        if (sibling) {
-          const host = rotation(displayed.get(parentEdge.parentInstance)!);
-          const port = parentEdge.parentAnchor;
-          const [x,y,z,lean,charmYaw,bearing] = resinBridgeBail(parent.id,port,
-            instances.get(sibling.childInstance)!.colorId,instances.get(id)!.colorId);
-          const sign = port === 'outer' ? -1 : 1;
-          const outward = new Vector3(sign,0,0).applyQuaternion(host).setY(0).normalize();
-          const axis = vertical.clone().cross(outward).applyAxisAngle(vertical,bearing * radians);
-          const lowerArcHeight = parent.anchors.find(anchor => anchor.id === 'outer')!.position[1];
-          point.copy(anchorPosition(frame,[x,lowerArcHeight+y,z]));
-          const heading = Math.max(-36,Math.min(36,frontYaw(host) + charmYaw));
-          orientation.copy(new Quaternion().setFromAxisAngle(axis,-lean * radians).multiply(yaw(heading)));
-        }
-      }
     }
     if (parent.id === splitRing && child.role === 'charm' && !side && !parentDrape) {
       orientation.copy(yaw(frontYaw(rotation(frame))));
@@ -354,18 +279,18 @@ export function presentationPoses(state: SemanticDesignState, catalog: CatalogPr
         ? Math.acos(Math.max(-1,Math.min(1,vertical.clone().applyQuaternion(orientation).y))) / radians
         : sideTilt[0];
       const target = step === 1 ? firstTilt : sideTilt[step - 1] ?? 0;
-      const capped = child.role === 'charm' ? Math.min(target,charmSeat?.charmTilt ?? (hubSideBail ? parent.id === SMALL_RING ? 8 : 4 : 12)) : target;
+      const capped = child.role === 'charm' ? Math.min(target,(hubSideBail ? parent.id === SMALL_RING ? 8 : 4 : 12)) : target;
       const drape = { step, outward, tilt: Math.min(capped, Math.max(0,(parentDrape?.tilt ?? 90)-1)) };
       sideBranches.set(id,drape);
       if (!dual && !connectorChain && !calibrated && !calibratedBail) {
         if (child.role === 'charm') {
-          orientation.copy(yaw(charmSeat?.charmYaw ?? (hubSideBail ? hubBailYaw : Math.max(-34,Math.min(34,frontYaw(rotation(frame)))))));
+          orientation.copy(yaw((hubSideBail ? hubBailYaw : Math.max(-34,Math.min(34,frontYaw(rotation(frame)))))));
         }
         const ringJoint = underSide && source.connectorType === 'ring' && input.connectorType === 'ring';
         const lastLink = source.id === 'bottom-end' ? parent.chainLinks : undefined;
         const lastYaw = lastLink && lastLink.links.length % 2 === 0 ? lastLink.evenLinkYawDegrees : 0;
         const normal = ringJoint ? front.clone().applyQuaternion(rotation(frame).multiply(yaw(lastYaw))) : undefined;
-        if (charmSeat || hubSideBail) {
+        if (hubSideBail) {
           orientation.premultiply(new Quaternion().setFromUnitVectors(vertical,directionFor(drape)));
         } else {
           orientToDrape(orientation,drape,normal);
@@ -402,7 +327,34 @@ export function presentationPoses(state: SemanticDesignState, catalog: CatalogPr
         }
       }
     }
+    if (isLicheraResin(child.id) && isJumpRing(parent.id)) {
+      const ringCenter = vector(frame.position);
+      const ringRotation = rotation(frame);
+      let seat: LetterSeat | undefined;
+      if (grandparent?.chainLinks && parentEdge) {
+        seat = chainLetterSeat(grandparent.id, parentEdge.parentAnchor, parent.id, child);
+      } else if (hubSideBail && parentEdge?.parentInstance !== 'instance-base') {
+        seat = [10, 0, hubPort === 'left-eye' ? 36 : -36, 0];
+      } else if (dual && ringOutputs.get(edge.parentInstance)?.some(output =>
+          ringOutputs.get(output.childInstance)?.some(branch => products.get(branch.childInstance)?.series))) {
+        const direction = new Vector3(Math.sign(spread), 0, 0).applyQuaternion(ringRotation);
+        seat = [Math.sign(spread) * 55, -Math.sign(direction.z) * 10, 0, 0];
+      } else if (grandparent?.id === LARGE_RING && parentEdge && ringOutputs.get(parentEdge.parentInstance)?.some(output =>
+          products.get(output.childInstance)?.series)) {
+        const host = displayed.get(parentEdge.parentInstance)!;
+        const direction = Math.sign(ringCenter.z - host.position[2]);
+        seat = siblingLetterSeat(child, parent.id, direction);
+      }
+      seatLicheraBail(parent.id, ringRotation, point, orientation, ringCenter, dual ? spread : 0, seat);
+    }
     const position = point.sub(vector(input.position).applyQuaternion(orientation));
+    if (parent.id === 'chain-01-metal-extender-4link' && source.id === 'bottom-end' && child.id === SMALL_RING) {
+      const terminal = state.attachments.find(att => att.parentInstance === edge.parentInstance && att.parentAnchor === 'link-04');
+      if (terminal && products.get(terminal.childInstance)?.id === SMALL_RING &&
+          ringOutputs.get(terminal.childInstance)?.some(output => products.get(output.childInstance)?.series)) {
+        seatShortChainOutlet(position, orientation);
+      }
+    }
     displayed.set(id, Object.freeze({
       position: Object.freeze(position.toArray()), rotation: Object.freeze(orientation.toArray()),
     }));

@@ -66,7 +66,7 @@ describe('WP1-03 starter composition (5/4/1)', () => {
   });
 });
 
-describe('WP1-04 catalog projection structure (18 runtime / 18 selectable)', () => {
+describe('WP1-04 catalog projection structure (41 runtime / 41 selectable)', () => {
   it('rejects hiding connector-01-jump-ring-6mm', () => {
     const m = manifest();
     const products = m.products as Record<string, unknown>[];
@@ -176,10 +176,10 @@ it.each(['missing','extra','duplicate','wrong role'])('rejects %s resin or role 
   const data = manifest();
   const products = data.products as Record<string,unknown>[];
   const k = products.find(p => p.id === 'charm-lichera-letter-k')!;
-  const paths = k.variantPaths as Record<string,string>;
-  if (change === 'missing') delete paths['lichera-violet-allure'];
-  if (change === 'extra') paths.extra = paths['lichera-mystic-veil'];
-  if (change === 'duplicate') paths['lichera-violet-allure'] = paths['lichera-mystic-veil'];
+  const colors = k.allowedColors as Record<string, unknown>[];
+  if (change === 'missing') colors.pop();
+  if (change === 'extra') k.variantPaths = {};
+  if (change === 'duplicate') colors[1] = colors[0];
   if (change === 'wrong role') products[3].allowedRoles = ['connector','base'];
   expect(validateManifestAndStarter(data,starter()).length).toBeGreaterThan(0);
 });

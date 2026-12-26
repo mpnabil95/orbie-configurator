@@ -6,10 +6,23 @@ import type { CatalogProjection, ProductRole, ValidatedReferenceContext } from '
 import { evaluateDemonstratorScope, evaluateFixtureCompatibility, type DemonstratorCapability,
   type DemonstratorScopeEvaluation, type FixtureCompatibilityEvaluation } from '../domain/d08Compatibility';
 import { evaluateChainOccupancy, listAvailableAnchors, type AvailableAnchor } from '../domain/occupancy';
-import { attachComponent, removeComponent, setInstanceColor, swapBase, swapChain } from '../domain/semanticCommands';
+import { attachComponent, removeComponent, setInstanceColor, swapBase, swapChain, swapCharm } from '../domain/semanticCommands';
 import { canBeBase, LARGE_RING, requiresBridge, requiresResinSiblingBridge, SMALL_RING } from '../domain/semanticGraph';
 import type { CommandResult, SemanticDesignState, SemanticReasonCode } from '../domain/semanticState';
 import { calculateSimulatedPricing } from '../domain/simulatedPricing';
+
+type StudioAvailability = Readonly<Record<string, {
+  readonly archived: boolean;
+  readonly archivedColorIds: readonly string[];
+}>> | null;
+
+function archivedProduct(availability: StudioAvailability, productId: string): boolean {
+  return availability?.[productId]?.archived ?? false;
+}
+
+function archivedColor(availability: StudioAvailability, productId: string, colorId: string): boolean {
+  return availability?.[productId]?.archivedColorIds.includes(colorId) ?? false;
+}
 
 export type StudioRoleTab = ProductRole;
 export type StudioPort = Pick<AvailableAnchor, 'instanceId' | 'anchorId'>;
@@ -20,7 +33,7 @@ export type StudioNotice =
   | { readonly category: 'command-failure'; readonly reasonCode: SemanticReasonCode; readonly message: string }
   | { readonly category: 'fixture-compatibility'; readonly evaluation: FixtureCompatibilityEvaluation }
   | { readonly category: 'demonstrator-scope'; readonly evaluation: DemonstratorScopeEvaluation }
-  | { readonly category: 'bridge-reset' | 'resin-sibling-bridge' };
+  | { readonly category: 'bridge-reset' | 'resin-sibling-bridge' | 'archived-choice' };
 
 export interface StudioState {
   readonly history: DesignHistory;
@@ -36,11 +49,12 @@ export type StudioAction =
   | { readonly type: 'SELECT_INSTANCE'; readonly instanceId: string }
   | { readonly type: 'SELECT_PORT'; readonly port: StudioPort | null }
   | { readonly type: 'SET_ACTIVE_TAB'; readonly tab: StudioRoleTab }
-  | { readonly type: 'PICK_PRODUCT'; readonly productId: string }
+  | { readonly type: 'PICK_PRODUCT'; readonly productId: string; readonly colorId?: string }
   | { readonly type: 'SET_CANDIDATE_COLOR'; readonly colorId: string }
   | { readonly type: 'SET_BRIDGE_SIZE'; readonly size: BridgeSize }
   | { readonly type: 'ATTACH'; readonly bridge: boolean }
   | { readonly type: 'SWAP_BASE' | 'SWAP_CHAIN' | 'REMOVE_LEAF' | 'UNDO' | 'REDO' }
+  | { readonly type: 'SWAP_CHARM'; readonly productId?: string; readonly colorId?: string; readonly instanceId?: string }
   | { readonly type: 'REMOVE_COMPONENT'; readonly instanceId: string; readonly cascadeSubtree: boolean }
   | { readonly type: 'SET_INSTANCE_COLOR'; readonly colorId: string }
   | { readonly type: 'SHOW_UNSUPPORTED_SCOPE'; readonly capability: DemonstratorCapability }
@@ -163,7 +177,8 @@ function commit(state: StudioState, catalog: CatalogProjection, result: CommandR
     bridgeSize: stillSelected ? state.bridgeSize : 'auto', notice: null }, catalog);
 }
 
-export function reduceStudioState(state: StudioState, catalog: CatalogProjection, action: StudioAction): StudioState {
+export function reduceStudioState(state: StudioState, catalog: CatalogProjection, action: StudioAction,
+  availability: StudioAvailability = null): StudioState {
   const design = state.history.present;
   const { candidate, selectedInstanceId, port } = state;
   switch (action.type) {
@@ -181,8 +196,10 @@ export function reduceStudioState(state: StudioState, catalog: CatalogProjection
     case 'PICK_PRODUCT': {
       const product = catalog.productById[action.productId];
       if (!product?.selectable || !(state.activeTab === 'base' ? canBeBase(product) : product.role === state.activeTab)) return state;
-      if (candidate?.productId === product.id) return state;
-      return reconcile({ ...state, candidate: { productId: product.id, colorId: product.defaultColorId }, notice: null }, catalog);
+      const colorId = action.colorId ?? (candidate?.productId === product.id ? candidate.colorId : product.defaultColorId);
+      if (!product.allowedColors.some(color => color.colorId === colorId) ||
+          (candidate?.productId === product.id && candidate.colorId === colorId)) return state;
+      return reconcile({ ...state, candidate: { productId: product.id, colorId }, notice: null }, catalog);
     }
     case 'SET_CANDIDATE_COLOR':
       if (!candidate || !catalog.productById[candidate.productId].allowedColors.some(color => color.colorId === action.colorId)) return state;
@@ -208,6 +225,27 @@ export function reduceStudioState(state: StudioState, catalog: CatalogProjection
       if (!candidate || !selectedInstanceId || catalog.productById[candidate.productId].role !== 'chain' ||
         !design.instances.some(instance => instance.id === selectedInstanceId && catalog.productById[instance.productId].role === 'chain')) return state;
       return commit(state, catalog, swapChain(design, catalog, { instanceId: selectedInstanceId, targetProductId: candidate.productId, targetColorId: candidate.colorId }));
+    case 'SWAP_CHARM': {
+      const instanceId = action.instanceId ?? selectedInstanceId;
+      const productId = action.productId ?? candidate?.productId;
+      const colorId = action.colorId ?? (action.productId === undefined ? candidate?.colorId : undefined);
+      if (!instanceId || !productId) return state;
+      const instance = design.instances.find(item => item.id === instanceId);
+      if (!instance) return state;
+      const currentProduct = catalog.productById[instance.productId];
+      const target = catalog.productById[productId];
+      if (!currentProduct || currentProduct.role !== 'charm' || !target || target.role !== 'charm') return state;
+      const resolvedColorId = colorId ??
+        (target.allowedColors.some(color => color.colorId === instance.colorId) ? instance.colorId : target.defaultColorId);
+      // PM-R12: replacing a charm with an archived product or color is not allowed.
+      // Swapping a design whose current part became archived away from it remains allowed.
+      if (archivedProduct(availability, productId) || archivedColor(availability, productId, resolvedColorId)) {
+        return { ...state, notice: { category: 'archived-choice' } };
+      }
+      return commit(state, catalog, swapCharm(design, catalog, {
+        instanceId, productId, colorId,
+      }));
+    }
     case 'REMOVE_COMPONENT':
       return commit(state, catalog, removeComponent(design, catalog, action));
     case 'REMOVE_LEAF':
