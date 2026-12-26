@@ -10,6 +10,8 @@ import { catalogBody, editedCatalog, type CatalogBody } from '../test/catalogApi
 import { wp5Context } from '../test/wp5Reference';
 import { AppRoutes } from './AppShell';
 import CatalogProvider from './catalog/CatalogProvider';
+import LicheraInspectDialog from './components/catalog/LicheraInspectDialog';
+import { LICHERA_DESIGNS } from './components/catalog/licheraPhotos';
 import OrderSummaryDialog from './components/order/OrderSummaryDialog';
 import { formatSimulatedIdr } from './format/display';
 import { LocaleProvider } from './i18n/LocaleProvider';
@@ -54,7 +56,7 @@ it('shows server names and prices everywhere and no bundled price', () => {
     for (const price of bundled) expect(html, `${name} ${price}`).not.toMatch(new RegExp(`${price.replace('.', '\\.')}(?![\\d.])`));
     for (const { nameId } of wp5Context.catalog.products) expect(html, name).not.toContain(`>${nameId}<`);
   }
-  for (const product of products.filter(p => !p.series || p.id === 'charm-lichera-letter-a')) {
+  for (const product of products.filter(p => p.role !== 'charm' || p.id === 'charm-lichera-letter-g')) {
     expect(pages.catalog).toContain(formatSimulatedIdr(product.unitPriceIdr));
   }
   for (const html of [pages.home, pages.studio, pages.order]) expect(html).toContain(formatSimulatedIdr(total));
@@ -157,21 +159,39 @@ it('warns about a quantity above the stock in the dialog and in the message', ()
 });
 
 
-it('groups active letters and displays the selected live price and preorder lead time', () => {
+it('shows each LICHÉRA design with the live price, lead time and letters on sale', () => {
   const live = fromApi(editedCatalog((data, product) => {
     data.products['charm-lichera-letter-w'].status = 'archived';
-    Object.assign(data.products['charm-lichera-letter-a'], {
-      fulfillmentType: 'preorder_resin', poLeadTimeDays: 23, archivedColorIds: ['lichera-frozen'],
-    });
-    product('charm-lichera-letter-a').unitPriceIdr = 12700;
+    Object.assign(data.products['charm-lichera-letter-g'], { fulfillmentType: 'preorder_resin', poLeadTimeDays: 23 });
+    product('charm-lichera-letter-g').unitPriceIdr = 12700;
+    data.products['charm-lichera-letter-x'].archivedColorIds = ['lichera-frozen'];
+    for (const letter of 'abcdefghijklmnopqrstuvwxyz') {
+      const entry = data.products[`charm-lichera-letter-${letter}`];
+      entry.archivedColorIds = [...entry.archivedColorIds, 'lichera-mystic-veil'];
+    }
   }));
   const html = page('/katalog#charm', live);
-  const card = html.split('data-lichera-card')[1].split('</article>')[0];
-  expect(card).toContain('Charm Inisial Resin A–Z');
-  expect(card).toContain('Pre-order 23 hari');
-  expect(card).toContain('Rp 12.700');
-  expect(card.match(/data-lichera-letter=/g)).toHaveLength(25);
-  expect(card.match(/data-color-id=/g)).toHaveLength(10);
-  expect(card).not.toContain('data-lichera-letter="W"');
-  expect(card).toContain('Tambah di Studio');
+  const card = (slug: string) => html.split(`data-lichera-design="${slug}"`)[1].split('</article>')[0];
+  expect(card('dark-galaxy')).toContain('Rp 12.700');
+  // Its cover letter X is off sale, so another photographed letter opens the card.
+  expect(card('frozen')).toContain('alt="Foto charm Frozen huruf N"');
+  // Off sale in every letter.
+  expect(html).not.toContain('data-lichera-design="mystic-veil"');
+  // Not in the catalog yet: a photo only.
+  expect(card('blank')).toContain('Blank (Putih Kosong)');
+  expect(card('blank')).not.toContain('Rp');
+
+  const inspect = (slug: string) => {
+    const design = LICHERA_DESIGNS.find(entry => entry.slug === slug)!;
+    const letters = live.context.catalog.products.filter(product => product.series && product.id !== 'charm-lichera-letter-w');
+    return provide(live, <LicheraInspectDialog catalog={live.context.catalog} offered={{ design, letters }}
+      onClose={() => {}} onAdd={() => {}} />);
+  };
+  const popup = inspect('dark-galaxy');
+  for (const part of ['Rp 12.700', 'Pre-order 23 hari', 'max="24"', 'Tampilkan 3D', 'Tambah di Studio', 'alt="Foto charm Dark Galaxy huruf G"']) {
+    expect(popup).toContain(part);
+  }
+  expect(popup).not.toContain('data-anatomy-preview');
+  expect(inspect('blank')).toContain('belum tersedia');
+  expect(inspect('blank')).not.toContain('Tambah di Studio');
 });

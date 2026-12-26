@@ -11,7 +11,6 @@ import { showcaseProductName } from '../beranda/showcaseCatalog';
 import AnatomyPreviewHost from '../beranda/AnatomyPreviewHost';
 import { useAvailability } from '../../catalog/catalogContext';
 import StockLabel from '../../catalog/StockLabel';
-import LicheraDesignSwatches from './LicheraDesignSwatches';
 import { workspaceCopy } from '../../i18n/workspace';
 
 export interface CatalogInspectDialogProps {
@@ -115,9 +114,7 @@ function InspectProduct({ catalog, product, initialColorId, onClose }: CatalogIn
           <AnatomyPreviewHost catalog={catalog} product={product} color={color} role={product.role}
             previewAria={productName} loadingLabel={labels.previewLoading} fallbackLabel={labels.previewFallback} />
         </div>
-        {product.series ? <div className="mt-4 grid gap-2">
-          <LicheraDesignSwatches product={product} colorId={colorId} onColor={setColorId} />
-        </div> : <label className="mt-4 grid gap-1 text-sm font-semibold">
+        <label className="mt-4 grid gap-1 text-sm font-semibold">
           {labels.finish}
           <select value={colorId} onChange={event => setColorId(event.target.value)}
             className="rounded-card border border-chrome-silver bg-paper-white px-3 py-2">
@@ -125,7 +122,7 @@ function InspectProduct({ catalog, product, initialColorId, onClose }: CatalogIn
               {localizeColorLabel(option, locale)}
             </option>)}
           </select>
-        </label>}
+        </label>
 
         <p className="mt-5 rounded-2xl border border-[#D5DCF0] bg-[#EEF1FF]/80 px-4 py-3 text-xs leading-relaxed text-deep-ink">
           {page.notice}
