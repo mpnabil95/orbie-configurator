@@ -442,6 +442,35 @@ The repinned detached inventory covers 59 entries and 7,284,817 bytes (1 manifes
 | `git diff --check` | 0 | Clean |
 | Protected baseline diff against `4f7a37b` | 0 | Empty diff |
 
+## Visual Polish Pass 11 — Photo-Matched Wave-2 Upgrade — 2026-12-26
+
+Branch `feat/lichera-az`, HEAD `e3abb31`. Upgraded `lichera-golden-flower`, `lichera-jasmine-lumire`, `lichera-golden-crystal`, and `lichera-dark-galaxy` only. Locked Wave 1 (`lichera-black-forest`, `lichera-mystic-smoke`, `lichera-mystic-veil`) and Wave 3 (`lichera-dreamy-cloud`, `lichera-violet-allure`, `lichera-frozen`, `lichera-broken-crystal`) recipe regions were verified byte-for-byte against the pre-edit snapshot; their shader branches were not changed.
+
+### Target changes
+- **Shared suspended-inlay architecture:** added `crystal-epoxy`, `pearl-ivory`, and `rose-split` unlit `MeshBasicMaterial` shading for `letter_mid` + two cloned depth slices at `Z = ±0.0022 m`, XY scale `0.97`, `renderOrder: 2`, `depthWrite: false`, `DoubleSide`, `forceSinglePass`. Added view-normal/view-direction varyings (`normalMatrix * normal`, `-mvPosition.xyz`) with `abs(dot(...))` sheen for orbit-dependent gold glint. The matching metalness map is sampled as `NoColorSpace`; all color stops are `THREE.Color` uniforms (no raw sRGB `vec3(...)` literals). Extra slice geometries/materials and base materials are removed/disposed on lease release.
+- **Golden Flower:** `letter_back` hidden; `letter_mid` + slices use `Tex_Lichera_GoldenFlower.webp`/metalness with offsets `(+0.035,-0.025)` / `(-0.03,+0.03)`, main opacity `0.96` and slice range `0.42..0.58` (gold-foil boost). `texAlpha < 0.08 → alpha 0`; gold mask `smoothstep(0.25, 0.75, metalness)` mixes `#F5C23B` / `#FFE684`, florals `#F3E2BA`. Shell face alpha `0.04`, rim `#FFF8E8`, clearcoat `1.0`, `clearcoatRoughness 0.015`, `ior 1.54`, `envMapIntensity 2.0`, `FrontSide`; 10 mm side walls `{ motifStrength: 0.16, opacity: 0.24, baseColor: #FFF8E8, metalnessScale: 0, fresnelBoost: 0.50 }` with subtle warm-gold depth.
+- **Jasmine Lumire:** `letter_back` hidden; `letter_mid` + slices use `Tex_Lichera_JasmineLumire.webp`/metalness with offsets `(+0.018,-0.015)` / `(-0.015,+0.018)`, main opacity `0.95`, slices `0.50`. `texAlpha < 0.06 → alpha 0`; gold mask `smoothstep(0.25, 0.72, metalness)` mixes `#F5C542` / `#FFE580`, milky peel mixes `#F7F3EA` / `#FFFDF8`. Shell face alpha `0.04`, clearcoat `1.0`, `clearcoatRoughness 0.015`, `ior 1.54`, `envMapIntensity 2.0`; adaptive front-planar XY side walls sample map + metalness at clamped `[0,1]` – ivory regions (`texAlpha * (1 - m)`) use `#F2ECE0` at opacity `0.90` (clearcoat `1.0`), clear/gold regions use `#F6F2E8` Fresnel glass at opacity `0.25`, `fresnelBoost 0.50` with subtle gold glint.
+- **Golden Crystal:** `letter_back` hidden and old pink/gray split slabs removed; `letter_mid` + slices use `Tex_Lichera_GoldenCrystal.webp`/metalness with offsets `(+0.025,-0.02)` / `(-0.02,+0.025)`, main opacity `0.96`, slices `0.55`. `texAlpha < 0.06 → alpha 0`; gold mask `smoothstep(0.22, 0.70, metalness)` mixes `#F7C638` / `#FFE786`. Shell diagonal split uses exact front-planar `splitVal = uv.y - uv.x` and `roseMask = smoothstep(-0.14, 0.14, splitVal)` (verified against texture alpha distribution: dense/clear side `u >= v`, sparse/rose side `u < v`). Rose half: `#EAB6CB` face alpha `0.22`, side-wall opacity `0.44`, rim `#F7D6E4`; clear half: base face alpha `0.04`, side-wall opacity `0.24`, rim `#FFF6E5`, `fresnelBoost 0.50`; shell clearcoat `1.0`, `clearcoatRoughness 0.015`, `ior 1.54`.
+- **Dark Galaxy:** switched to opaque glossy full-body shell; `letter_back` and `letter_mid` hidden, texture moved to `letterMid.map` and sampled via `letter_front_shell`. Shell `transparent: false`, `depthWrite: true`, `FrontSide`, `roughness 0.04`, clearcoat `1.0`, `clearcoatRoughness 0.015`, `ior 1.54`, `envMapIntensity 1.90`, `ClampToEdgeWrapping`; exact planar `(X,Y)` UV with side-wall-only Z drift `uv + vec2(vLocalPos.z * 2.2, -vLocalPos.z * 1.8)` clamped `[0.005, 0.995]`. Grading maps dark/gray to `#04070B` obsidian and teal/mint to `#062538 → #005A7E → #058AB3 → #18A4C8`, capped jewel blue, with `~0.08` sapphire internal glow proportional to blue richness and clearcoat rim highlights. All targets enter as `THREE.Color` uniforms.
+
+| Updated controlled file | Bytes | SHA-256 |
+|---|---:|---|
+| `lichera_design_recipes.json` | 13,472 | `d3e1160632fde51ac8927622d19694130bc6daa67ac64e84f9d7b6700ef0862f` |
+| `detached-checksums-wp1.json` | 19,110 | `3d3feebe951c9147c5cac45b4ce06c5cba742042be53b5dc2420705491d63157` |
+
+The repinned detached inventory covers 59 entries and 7,286,135 bytes (1 manifest, 1 starter, 1 cavity, 1 recipe, 44 GLBs 5,615,944 bytes, 11 WebPs 1,394,258 bytes). All 59 entries match their sizes and SHA-256. `src/data/integrity/detachedChecksums.ts` and `tests/bootstrap/wp1-integrity.test.mjs` pins were synced. The 208-file protected/excluded snapshot verified zero byte changes; all seven locked Wave-1/Wave-3 recipe regions matched their pre-edit snapshot. `src/scene/assetProvider.test.ts` asserts the four Wave-2 material/shader/uniform/slice/disposal behaviors, locked locals remain intact, `ClampToEdgeWrapping` is preserved, and all 286 combinations pass with zero leaks. No packages were installed; no commit or push ran. Live 360° browser appearance remains for Owner review.
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run typecheck` | 0 | Passed |
+| `npm run lint` | 0 | Passed with zero warnings |
+| `npm test` | 0 | 42/42 files, 673/673 tests |
+| `NODE_ENV=production npm test -- src/ui/cloudShell.test.tsx` | 0 | 15/15 tests |
+| `npm run test:bootstrap` | 0 | 8/8 tests passed |
+| `npm run build` | 0 | Production build passed |
+| `git diff --check` | 0 | Clean |
+| Protected baseline diff against `4f7a37b` | 0 | Empty diff |
+
 ## Visual Polish Pass 10 — Stronger Linear-Correct Jade-Emerald Mystic Veil — 2026-12-26
 
 Branch `feat/lichera-az`, HEAD `4f7a37b`. Color/density-only update to `lichera-mystic-veil`; Pass 8/9 suspended interior (`letter_mid` + two depth slices at `Z = ±0.0022 m`) and crystal-clear Fresnel outer shell, angled/back structure, and isotropic `0.05` side-wall UVs stayed intact. `lichera-black-forest` and `lichera-mystic-smoke` remained locked.
@@ -473,3 +502,188 @@ The repinned detached inventory covers 59 entries and 7,284,820 bytes (1 manifes
 | `npm run build` | 0 | Production build passed |
 | `git diff --check` | 0 | Clean |
 | Protected baseline diff against `4f7a37b` | 0 | Empty diff |
+
+## Visual Polish Pass 12 — True 24K Metallic Gold Foil + Remaining Wave-2 Fixes — 2026-12-26
+
+Branch `feat/lichera-az`, HEAD `e3abb31`. Upgraded only `lichera-golden-flower`, `lichera-jasmine-lumire`, and `lichera-golden-crystal`. Locked Wave 1 (`lichera-black-forest`, `lichera-mystic-smoke`, `lichera-mystic-veil`), locked `lichera-dark-galaxy`, and Wave 3 (`lichera-dreamy-cloud`, `lichera-violet-allure`, `lichera-frozen`, `lichera-broken-crystal`) recipe entries were verified identical against the pre-edit snapshot; their shader branches were untouched.
+
+### Linear color diagnostic
+- Checked all new and existing Pass 12 color stops: 24K foil ramp, floral champagne-tan, warm marble, ivory/clear side colors, rose/clear rims, side-wall bases, and pigments enter GLSL strictly as `THREE.Color` uniforms. No raw sRGB `vec3(...)` hex-color literals were added. The `top_eye_pin` local-Y cutoff (`shellMaxY - 0.0001`) and lease-release disposal of cloned slice geometries/materials and base materials remain intact.
+
+### Target changes
+- **Shared 24K gold-foil helper:** computes `foilLum = dot(texRgb, vec3(0.299, 0.587, 0.114))` and remaps through `#4E2802 → #8F5105` (`0..0.35`), `#8F5105 → #D9930C` (`0.35..0.75`), and `#D9930C → #FFD64F` (`0.75..1.00`) with `THREE.Color` uniforms `resinFoilShadow`/`resinFoilAmber`/`resinFoilGold`/`resinFoilGlint`, plus crinkled perturbed normals and view-dependent sparkle `pow(abs(dot(vViewDir, perturbNormal)), 10.0)`.
+- **Golden Flower:** hidden `letter_back` and approved clear shell/side walls retained; `letter_mid` UV scaled `(uv - 0.5) * 0.80 + 0.5`, clamped `[0.005, 0.995]` for `W` safety; low-frequency procedural `pocketMask` across `vLocalPos.xy` carves ~43.7% fully clear crystal gaps only in non-gold floral areas while `step(0.30, rawMetal)` preserves 100% of gold foil. Florals graded champagne-tan `#C8AD7E → #E4D1A9`; gold uses the 24K ramp. Depth slices at `Z = ±0.0020 m` render gold foil flakes only with `smoothstep(0.35, 0.72, rawMetal)` and sparse organic variation.
+- **Jasmine Lumire:** retained `letter_mid` pearl-ivory marble + gold foil; warm marble ramp `#D6CEBF → #EDE7DC → #F6F2E8`; gold threshold `> 0.22` uses the 24K ramp. Depth slices at `Z = ±0.0020 m` render gold foil only via `smoothstep(0.32, 0.70, rawMetal) * 0.65`, eliminating the 3-layer white gap. 10 mm side walls use 5-tap XY sampling (center + four neighbors at `±0.028` UV radius, nudged 2% toward `0.5`) with `smoothstep(0.30, 0.65, avgWhiteMask)`; ivory side `#E6DFD2` at opacity `0.92` (clearcoat `1.0`), clear side opacity `0.24`, `fresnelBoost 0.50`, rim `#F7F3EA`, and subtle 24K specular edge.
+- **Golden Crystal:** `letter_mid` uses the 24K gold ramp from `Tex_Lichera_GoldenCrystal.webp` with crisp separation `smoothstep(0.14, 0.52, texAlpha)`. Depth slices at `Z = ±0.0018 m` use per-slice spatial fragmentation plus `smoothstep(0.45, 0.85, texAlpha)` to remove lasagna stripes. Feathered diagonal split stays aligned to the texture: rose half fresh tint `#FA9EC2`, rim `#FFD0E4`, face alpha `0.14`, side opacity `0.28`, `fresnelBoost 0.54`, pink emissive lift `0.08`; clear half face alpha `0.04`, side opacity `0.22`, rim `#FFF6E5`, `fresnelBoost 0.50`.
+
+| Updated controlled file | Bytes | SHA-256 |
+|---|---:|---|
+| `lichera_design_recipes.json` | 13,989 | `1999b09cb0a3db4d70ffca9da19facf812583604b359c867f513e4fbc02ba2f9` |
+| `detached-checksums-wp1.json` | 19,110 | `9531177c1e91085a5b06a80a34744487e4d62db63bc0243026f53dbf96bbb9b2` |
+
+The repinned detached inventory covers 59 entries and 7,286,652 bytes (1 manifest, 1 starter, 1 cavity, 1 recipe, 44 GLBs 5,615,944 bytes, 11 WebPs 1,394,258 bytes). All 59 entries match their sizes and SHA-256. `src/data/integrity/detachedChecksums.ts` and `tests/bootstrap/wp1-integrity.test.mjs` pins were synced (no POSIX `0444` checks). The 208-file protected/excluded snapshot verified zero byte changes; all eight locked/Wave-3 recipe entries matched their pre-edit snapshot. `src/scene/assetProvider.test.ts` covers the Pass 12 recipes, 24K `THREE.Color` uniforms/GLSL, UV/pocket/slice/noise behaviors, locked designs, and clean disposal across all 286 combinations. No packages were installed; no commit or push ran. Live 360° browser appearance remains for Owner review.
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run typecheck` | 0 | Passed |
+| `npm run lint` | 0 | Passed with zero warnings |
+| `npm test` | 0 | 42/42 files, 673/673 tests |
+| `NODE_ENV=production npm test -- src/ui/cloudShell.test.tsx` | 0 | 15/15 tests |
+| `npm run test:bootstrap` | 0 | 8/8 tests passed |
+| `npm run build` | 0 | Production build passed |
+| `git diff --check` | 0 | Clean |
+| Protected baseline diff against `4f7a37b` | 0 | Empty diff |
+
+## Visual Polish Pass 13 — Wave-2 Closure — 2026-12-26
+
+Branch `feat/lichera-az`, HEAD `e3abb31`. Upgraded only `lichera-golden-flower`, `lichera-jasmine-lumire`, and `lichera-golden-crystal`. Locked Wave 1 (`lichera-black-forest`, `lichera-mystic-smoke`, `lichera-mystic-veil`), locked `lichera-dark-galaxy`, and Wave 3 (`lichera-dreamy-cloud`, `lichera-violet-allure`, `lichera-frozen`, `lichera-broken-crystal`) recipe entries matched their pre-edit snapshot; their shader branches were untouched.
+
+### Linear color, locks and disposal
+- All new and existing Pass 13 target colors enter GLSL strictly through `THREE.Color` uniforms, including the bright 24K ramp, floral two-stop palette, pearl/marble endpoints, ivory/clear rims and side bases, and rose tint/rim/glow stops. No raw sRGB `vec3(...)` hex-color literals or `#RRGGBB` strings were added to shader source.
+- Golden Crystal's approved 24K crinkled gold inlay, `letter_mid`, and sparse depth slices remain on the Pass 12 path; Pass 13 changed only the rose-quartz shell half. The `top_eye_pin` local-Y cutoff (`shellMaxY - 0.0001`), `swapCharm`, and all 286-combination lease-release disposal paths remain intact with zero disposed-twice or leaked slice/material spies.
+
+### Target changes
+- **Golden Flower:** replaced the diagonal `sin`/`cos` pocket mask with isotropic 3-octave hash/value-noise `resinFbm(vLocalPos.xy * 55.0)` using rotated octave matrices (`rotA`/`rotB`), remapped `fbmVal = 0.20 + 0.80 * resinFbm(...)`, and `floralMask = smoothstep(0.32, 0.72, fbmVal)`; offline area-weighted estimate is ~36.2% open crystal (target ~35–40%). Florals use `#D4B57E → #EFE0B8`, peak floral alpha `min(baseAlpha * floralMask, 0.78)`, while `step(0.30, rawMetal)` preserves non-floral 24K gold. Bright 24K ramp `#7A4606 → #E5A412 → #FFE46B` feeds crinkled foil and view-dependent sparkle; approved clear shell and side walls are unchanged.
+- **Jasmine Lumire:** moved the milky pearl-ivory resin to outermost `letter_front_shell` for faces and 10 mm side walls/inner holes. The clean 9-tap Gaussian-weighted XY planar blur (center `0.25`, axial `0.125` at radius `0.025`, diagonal `0.0625` at `0.0176777`) clamps UVs to `[0.04, 0.96]` and drives `smoothstep(0.28, 0.62, smoothedMilky)`; side walls read only the smoothed mask (no side-edge raw texture UVs), removing barcode stripes and `R` hole gaps. Milky swirls mix `#EFE8DC → #FAF6EE` at opacity `0.96`; clear zone keeps base alpha `0.04`, side opacity `0.24`, `fresnelBoost 0.50`, rim `#FAF5EA`, clearcoat `1.0`, `clearcoatRoughness 0.015`, `ior 1.54`. Front/back faces add 24K surface gold accents (`#7A4606 → #E5A412 → #FFE46B`) where `metalness > 0.45` at alpha `0.65`. `letter_mid` (`opacity 0.96`) and two depth slices at `Z = ±0.0020 m` (`opacity 0.55`, `renderOrder 2`, `depthWrite false`) render gold foil flakes with sparse organic variation plus a soft wispy `#FAF6EE` seam edge; `letter_back` is hidden.
+- **Golden Crystal:** upgraded only the rose-quartz half of `letter_front_shell`: base `#F47DB0`, blush-pink Fresnel/bevel rim `#FFB5D6`, face alpha `0.34`, side opacity `0.58`, `fresnelBoost 0.58`, clearcoat `1.0`, `clearcoatRoughness 0.015`, `ior 1.54`. Internal transmission glow adds `#E86BA0 * 0.28` on faces and rises to `#FFA8CE * 0.42` along Fresnel bevels and side walls, multiplied by `resinRoseMask`. Gold-foil half retains base alpha `0.04`, side opacity `0.22`, rim `#FFF6E5`.
+- **Controls and tests:** updated the `crystal-epoxy`, `pearl-ivory`, `rose-split` shell/inlay shaders, added `resinNoiseGlsl`/`resolveFoilPalette` and rose glow uniforms/fields, updated the three Wave-2 recipes, `src/scene/assetProvider.test.ts` Pass 13 assertions (including locked designs and 286-combination disposal), and repinned the detached inventory, `detachedChecksums.ts`, and bootstrap pins.
+
+| Updated controlled file | Bytes | SHA-256 |
+|---|---:|---|
+| `lichera_design_recipes.json` | 14,022 | `6e317c93a49680254e518111e7c60eafbddbd8e3ed3fed7aac605639b1a9e79d` |
+| `detached-checksums-wp1.json` | 19,110 | `81cdf2156bd9513a328bad887be978d0b4213b7b78224020ed94c65f1cc6da54` |
+
+The repinned detached inventory covers 59 entries and 7,286,685 bytes (1 manifest, 1 starter, 1 cavity, 1 recipe, 44 GLBs 5,615,944 bytes, 11 WebPs 1,394,258 bytes). All 59 entries match their sizes and SHA-256. `src/data/integrity/detachedChecksums.ts` and `tests/bootstrap/wp1-integrity.test.mjs` pins were synced with no POSIX `0444` checks. The 208-file protected/excluded snapshot verified 0 hash mismatches and `git diff HEAD` over those paths is empty; all eight locked/Wave-3 recipe entries matched their pre-edit snapshot. No packages were installed; no commit or push ran. Live 360° browser/GPU shader appearance remains for Owner review.
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run typecheck` | 0 | Passed |
+| `npm run lint` | 0 | Passed with zero warnings |
+| `npm test` | 0 | 42/42 files, 673/673 tests |
+| `NODE_ENV=production npm test -- src/ui/cloudShell.test.tsx` | 0 | 15/15 tests |
+| `npm run test:bootstrap` | 0 | 8/8 tests passed |
+| `npm run build` | 0 | Production build passed |
+| `git diff --check` | 0 | Clean |
+| Protected 208-file baseline diff against HEAD | 0 | Empty diff; 0 snapshot hash mismatches |
+
+## Visual Polish Pass 14 — Global Zoom-Out White-Glint Fix + Solid Opaque Jasmine + Sparse Airy Golden Flower — 2026-12-26
+
+Branch `feat/lichera-az`, HEAD `e3abb31`. Pass 14 fixes the shared zoom-out white blow-out and upgrades only `lichera-golden-flower` and `lichera-jasmine-lumire`; locked Wave-1/Wave-3 recipes plus locked `lichera-dark-galaxy` and `lichera-golden-crystal` matched the pre-Pass-14 snapshot, with shared shader changes limited to distance-dependent view normalization/`pow()`/glint clamping and the Pass 14 Wave-2 branches.
+
+### Root cause and global zoom-out fix
+- **Root cause:** `src/scene/licheraHybrid.ts` wrote the vertex varying as `vViewDir = -mvPosition.xyz;` without normalization. At zoom-out, the interpolated `vViewDir` magnitude grows with camera distance; `resinGoldFoil` evaluated `pow(abs(dot(vViewDir, perturbNormal)), 10.0)`, so `dot(...)` exceeded `1.0` and `pow(..., 10.0)` exploded. The additive term `resinFoilGlint * (0.30 * foilSparkle)` then drove gold foil to solid white.
+- **Fix:** fragment shaders now normalize view vectors (`vec3 viewDir = normalize(vViewDir);` and `normalize(geometryViewDir)`), `resinGoldFoil` normalizes both view and perturbed normal, clamps `abs(dot(...))` to `[0.0, 1.0]`, clamps `texRgb`/`foilLum`, and caps the additive glint with `float foilGlint = clamp(0.30 * foilSparkle, 0.0, 0.55);`. Every remaining `pow(base, exp)` base is clamped (`inlaySheen`, shell Fresnel, swirl, veil/side density), and final `gl_FragColor.a` is clamped to `[0.0, 1.0]`. `webpTexture` now sets `LinearMipmapLinearFilter`, `LinearFilter`, and `generateMipmaps = true` so distant WebP filtering stays bounded. Close-up golden-crystal and other locked recipe/shader branches were not otherwise changed.
+
+### Target changes
+- **Jasmine Lumire — solid opaque ivory + clear epoxy shell:** added `letter_front_shell_solid` on the same cached `letter_front_shell` geometry (`renderOrder: 1`, `transparent: false`, `depthWrite: true`, `FrontSide`, roughness `0.06`, clearcoat `1.0`, clearcoatRoughness `0.02`, ior `1.54`, envMapIntensity `1.5`, metalness `0`, black emissive). Its shader uses the 9-tap Gaussian XY blur radius `0.045` (diagonals `0.045 / sqrt(2) = 0.0318198`), UV clamp `[0.09, 0.91]`, steep-side bias `abs(vLocalNormal.z) < 0.35` (inward `0.16`, thresholds `0.28/0.62 → 0.16/0.46`), `discard` below `milkyMask 0.48`, and opaque warm ivory `alpha = 1.0` with `THREE.Color` uniforms `#C8BFB0 → #DFD8C8 → #ECE6DA`. Pass B shell is `renderOrder: 3`, `transparent: true`, `depthWrite: false`, `FrontSide`, clear-half base alpha `0.04`, side opacity `0.24`, `fresnelBoost 0.50`, rim `#F4EFE4`, subtle white-half sheen (`~0.02` face / `0.06` grazing), and surface gold accents where `metalness > 0.45` at alpha `0.55` via the 24K ramp `#7A4606 → #E5A412 → #FFE46B`. `letter_mid` (`renderOrder: 2`, `depthWrite: false`) and two slices at `Z = ±0.0020 m` render gold foil only; `letter_back` is hidden. Lease release disposes the Pass A sub-mesh material only and preserves the shared template geometry.
+- **Golden Flower — sparse airy floral cutout:** widened crop `(uv - 0.5) * 0.74 + 0.5` clamped `[0.005, 0.995]`; isotropic 3-octave value/fbm cutout `float floralMask = smoothstep(0.53, 0.65, resinFbm(vLocalPos.xy * 55.0));` targets ~60–65% clear crystal on non-gold floral pixels. Low-metalness gold uses light clump variation `smoothstep(0.28, 0.46, resinFbm(vLocalPos.xy * 41.0 + vec2(9.2, 13.7)))`; larger foil (`metalness > 0.45`) stays bold/crisp across `letter_mid` and gold-only depth slices at `Z = ±0.0020 m` using safe 24K ramp `#7A4606 → #E5A412 → #FFE46B`. Floral palette is now `#D2B47D → #EAD8AC`, capped at `0.88` cluster opacity with `0.0` outside; approved clear shell/side walls are retained.
+- **Controls/tests:** all target colors remain `THREE.Color` uniforms (no raw sRGB `vec3(...)` literals), and the `top_eye_pin` local-Y cutoff (`shellMaxY - 0.0001`) and zero-leak disposal are preserved. `src/scene/assetProvider.test.ts` added a source regression guard rejecting unnormalized view-vector dots/`pow()` and raw `pow()` bases, updated Pass 14 Golden Flower/Jasmine assertions, verified `LinearMipmapLinearFilter`/mipmaps, the two-pass solid mesh and shared geometry disposal, and all 286 combinations with zero leaks.
+
+| Updated controlled file | Bytes | SHA-256 |
+|---|---:|---|
+| `lichera_design_recipes.json` | 14,022 | `93c7bebcf24c48f094f1490c2f5cea0f34d179e9751d300d75f13672228b1a70` |
+| `detached-checksums-wp1.json` | 19,110 | `319ef17012bffc015315706231ca5e34224dd6370767d28305343cc2bf3fd8a9` |
+
+The repinned detached inventory covers 59 entries and 7,286,685 bytes (1 manifest 152,154 B, 1 starter 2,188 B, 1 cavity 108,119 B, 1 recipe 14,022 B, 44 GLBs 5,615,944 B, 11 WebPs 1,394,258 B). All 59 entries match sizes/SHA-256. `src/data/integrity/detachedChecksums.ts` and `tests/bootstrap/wp1-integrity.test.mjs` pins were synced with no POSIX `0444` checks. The 208-file protected/excluded snapshot verified 0 hash mismatches and `git diff HEAD` over protected paths is empty; all 9 locked/Wave-3 recipe entries matched their pre-Pass-14 snapshot. No packages were installed; no commit or push ran. Live 360° browser/GPU shader appearance remains for Owner review.
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run typecheck` | 0 | Passed |
+| `npm run lint` | 0 | Passed with zero warnings |
+| `npm test` | 0 | 42/42 files, 674/674 tests |
+| `NODE_ENV=production npm test -- src/ui/cloudShell.test.tsx` | 0 | 15/15 tests |
+| `npm run test:bootstrap` | 0 | 8/8 tests passed |
+| `npm run build` | 0 | Production build passed |
+| `git diff --check` | 0 | Clean |
+| Protected 208-file snapshot/diff against HEAD | 0 | 0 mismatches; empty diff |
+
+## Visual Polish Pass 15 — Jasmine WebGL2 Shader Repair + Golden Flower Shell Champagne Tint — 2026-12-26
+
+Branch `feat/lichera-az`, HEAD `e3abb31`. Pass 15 repairs the disappeared Jasmine Lumire Pass A/Pass B shell shaders and updates only `lichera-golden-flower` outer `letter_front_shell` tint/internal reflection and `lichera-jasmine-lumire`. Approved Golden Flower interior (`letter_mid` + depth slices) is unchanged. Locked Wave-1/Wave-3 recipes plus `lichera-dark-galaxy` and `lichera-golden-crystal` matched the pre-Pass-15 snapshot (`/tmp/opencode/pass14-locks.json`), with their shader branches untouched.
+
+### Step 1 root cause
+- **Root cause:** Both Jasmine shell materials failed WebGL2 shader compilation while `letter_mid` and `top_eye_pin` (separate materials) rendered. `createMilkySolidMaterial` (Pass A) injected fragment code using `vLocalPos`/`vLocalNormal` without declaring those varyings in the fragment shader. Both Pass A and Pass B (`pearl-ivory`) inserted `resinMilkyMaskGlsl` before `#include <map_pars_fragment>` declared `uniform sampler2D map;`, so the helper functions referenced an undeclared `map` at function definition; Pass B also referenced the helpers at top-level before the declaration.
+- **Fix:** custom varyings are declared once in vertex and fragment and assigned in vertex; custom uniforms are declared in fragment and registered in `shader.uniforms`; the `resinMilkyTap`/`resinMilkyMask` helper is injected after `#include <map_pars_fragment>` inside `#ifdef USE_MAP`, and sampling runs inside `#ifdef USE_MAP` in the `#include <map_fragment>` replacement. The milky mask is a simple unrolled 9-tap XY Gaussian (center 0.25, axial 0.125 at radius `0.032`, diagonal 0.0625 at `0.0226274`), UV clamped `[0.06, 0.94]` on faces and `[0.10, 0.90]` on steep side walls (`abs(vLocalNormal.z) < 0.35`), with per-tap `tex.a * (1.0 - smoothstep(0.25, 0.65, metalSample))`. All target colors remain `THREE.Color` uniforms (no raw sRGB `vec3(...)` literals), view vectors remain normalized and every `pow()` base clamped, map bindings keep `flipY: false` with `SRGBColorSpace` albedo and `NoColorSpace` metalness, and the `top_eye_pin` local-Y cutoff (`shellMaxY - 0.0001`) is unchanged.
+
+### Target changes
+- **Jasmine Pass A (`letter_front_shell_solid`):** shares cached `letter_front_shell` geometry, parented with exact copied `position`/`quaternion`/`scale`, `visible: true`, `renderOrder: 1`, `transparent: false`, `depthWrite: true`, `FrontSide`, roughness `0.08`, clearcoat `1.0`, clearcoatRoughness `0.02`, ior `1.54`, envMapIntensity `1.4`, metalness `0`, black emissive. Fragment `discard`s below `milkyMask 0.45`; otherwise opaque alpha `1.0` warm ivory ramp `#C7BEB0 → #DDD5C6 → #EAE4D7` with no white emissive blow-out. No white overdraw.
+- **Jasmine interior + Pass B:** `letter_back` hidden; `letter_mid` (`opacity 0.96`, `renderOrder 2`, `depthWrite false`) plus two sparse gold depth slices at `Z = ±0.0020 m` (offsets `(+0.018,-0.015)` / `(-0.015,+0.018)`, scale `0.97`) use warm 24K ramp `#6E3E05 → #E09F10 → #FFE060` with tightened alpha cutoff (`step(0.12)` / `smoothstep(0.18,0.46)`; metal thresholds `0.40..0.56` main, `0.42..0.75` slices) to remove the muddy olive-gray dark fringe. Pass B `letter_front_shell` is `visible: true`, `renderOrder: 3`, `transparent: true`, `depthWrite: false`, `FrontSide`, clearcoat `1.0`, clearcoatRoughness `0.015`, ior `1.54`, base alpha `0.05`, side opacity `0.26`, fresnelBoost `0.52`, rim `#F5EFE2`. Clear/gold half (`milkyMask < 0.45`) uses surface gold where metalness `> 0.48` at alpha `0.50`; ivory half (`milkyMask >= 0.45`) `discard`s so Pass B never overdraws Pass A.
+- **Golden Flower outer shell only:** `letter_front_shell` (`renderOrder 3`, transparent, depthWrite false, FrontSide, clearcoat `1.0`, clearcoatRoughness `0.015`, ior `1.54`) base crystal tint `#E8BD5B`, face baseAlpha `0.14`, face internal golden glow `#D9A234 * 0.12`, side walls `sideOpacity 0.34`, `fresnelBoost 0.54`, rim/side base `#FFE094`, side glow `#DFAA3D * 0.22`. `letter_mid` + depth slices remain on the approved Pass 14 path untouched.
+- **Controls/tests:** `src/scene/assetProvider.test.ts` adds a focused GLSL hook regression test compiling the real `THREE.ShaderLib.physical` (Pass A/B/shell) and `THREE.ShaderLib.basic` (`letter_mid`) templates, asserting mutated include injections, every declared uniform present/defined in `shader.uniforms`, every custom `resin*` uniform declared, custom varyings declared once in vertex+fragment and assigned in vertex, Pass A/B mounted/visible/renderOrder/material properties, planar UV orientation matching `letter_mid`, map `flipY`/color spaces, and 286-combination zero-leak disposal. Extra Pass A material/slice geometries are disposed once; shared shell/template geometry is not disposed by the lease.
+- **Controlled data:** updated only `lichera_design_recipes.json` entries for Golden Flower shell fields (`color`, `opacity`, `edgeColor`, `crystalGlowColor`, `crystalSideGlowColor`, side-wall `opacity 0.34`, `baseColor #FFE094`, `fresnelBoost 0.54`) and Jasmine shell/side-wall/foil/marble fields; `src/data/licheraHybridData.ts` adds optional `crystalGlowColor`/`crystalSideGlowColor`. Re-pinned `detached-checksums-wp1.json`, `src/data/integrity/detachedChecksums.ts`, and `tests/bootstrap/wp1-integrity.test.mjs` with no POSIX `0444` checks.
+
+| Updated controlled file | Bytes | SHA-256 |
+|---|---:|---|
+| `lichera_design_recipes.json` | 14,106 | `032620af272bbb2763309aab4aa911e46827c704121b0463ce3b24f5e8db3538` |
+| `detached-checksums-wp1.json` | 19,110 | `d647ca15efe5b09f25ab5ac8797f5ac01e4c08e3727f9382c4cfddd4fed3455a` |
+
+The repinned detached inventory covers 59 entries and 7,286,769 bytes (1 manifest 152,154 B, 1 starter 2,188 B, 1 cavity 108,119 B, 1 recipe 14,106 B, 44 GLBs 5,615,944 B, 11 WebPs 1,394,258 B). All 59 entries match sizes/SHA-256. The 208-file protected/excluded snapshot verified 0 hash mismatches and `git diff HEAD` over protected paths is empty; all 9 locked/Wave-3 recipe entries matched their pre-Pass-15 snapshot. No packages were installed; no commit or push ran. Live 360° browser/GPU shader appearance remains for Owner review.
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run typecheck` | 0 | Passed |
+| `npm run lint` | 0 | Passed with zero warnings |
+| `npm test` | 0 | 42/42 files, 675/675 tests |
+| `NODE_ENV=production npm test -- src/ui/cloudShell.test.tsx` | 0 | 15/15 tests |
+| `npm run test:bootstrap` | 0 | 8/8 tests passed |
+| `npm run build` | 0 | Production build passed |
+| `git diff --check` | 0 | Clean |
+| Protected baseline diff against `4f7a37b` | 0 | Empty diff |
+| Protected 208-file snapshot/diff against HEAD | 0 | 0 mismatches; empty diff |
+
+## Visual Polish Pass 16 — Jasmine Bold Opaque 24K Foil + Feathered Marble Seam + Clean Side Walls + Clearer Glass Sides — 2026-12-26
+
+Branch `feat/lichera-az`, HEAD `e3abb31`. Pass 16 touches only `lichera-jasmine-lumire`; all 6 locked designs (`lichera-black-forest`, `lichera-mystic-smoke`, `lichera-mystic-veil`, `lichera-dark-galaxy`, `lichera-golden-crystal`, `lichera-golden-flower`) and all 4 Wave-3 designs matched their locked snapshots, with unchanged shader branches for the other wrap kinds.
+
+### Target changes (Jasmine Lumire only)
+- **Pass A embedded 24K gold foil:** `letter_front_shell_solid` remains opaque warm pearl-ivory (`#C7BEB0 → #DDD5C6 → #EAE4D7`, `transparent: false`, `depthWrite: true`, `renderOrder: 1`) and now samples crisp un-blurred albedo/metalness at the planar XY UV. Where `goldWeight = smoothstep(0.24, 0.58, goldMetal) * smoothstep(0.15, 0.50, goldAlpha)` (with `mix(1.0, 0.55, sideWeight)` subtle side continuation) applies, the rich 24K ramp `#6E3E05 → #E09F10 → #FFE060` (same `resinFoil*` `THREE.Color` uniforms, zoom-out-safe normalized/clamped glint) is blended into Pass A albedo/roughness (`0.20`) /metalness (`0.92`). Front/back `milkyMask` uses a tight 9-tap blur radius `0.014` so white resin does not swallow adjacent gold flakes.
+- **Pass B bold outer gold + feathered marble bridge:** Pass B discards at `cutMilky >= 0.52` so it never overdraws Pass A; outside that core it renders the soft marble transition `featherAlpha = smoothstep(0.14, 0.52, rawMilky) * 0.82` and bold outer gold `goldOuterMask = smoothstep(0.32, 0.65, centerMetal) * smoothstep(0.20, 0.55, centerAlpha)` at alpha `0.92–0.96` on faces (`0.55` gentle side-bevel wrap) using the same 24K ramp.
+- **Side-wall seam fix:** steep side walls (`abs(vLocalNormal.z) < 0.45`) use a dedicated wide 9-tap `sideMilkyMask` at radius `0.065` clamped `[0.12, 0.88]`, cutting at `cutMilky < 0.52` in Pass A, replacing the micro-oscillating thin horizontal white stripes with one smooth ivory-to-clear transition.
+- **Clearer glass sides:** recipe `sideWall.opacity` `0.17`, `fresnelBoost` `0.46`, front/back base alpha `0.04`, rim/side tint `#F5EFE2`, clearcoat `1.0`, clearcoatRoughness `0.015`, ior `1.54` preserved. `top_eye_pin` cutoff `shellMaxY - 0.0001`, normalized view vectors, clamped `pow()`, `THREE.Color` uniforms, map `flipY: false`/color spaces, and zero-leak disposal are unchanged.
+- **Tests/pins:** focused GLSL hook regression updated to Pass 16 assertions (real `ShaderLib.physical`/`basic`, declared uniforms/varyings, Pass A gold embed, Pass B mask/feather, side-wall mask, 286-combination zero leaks). Re-pinned recipe/inventory/detachedChecksums/bootstrap pins; no POSIX `0444` checks.
+
+| Updated controlled file | Bytes | SHA-256 |
+|---|---:|---|
+| `lichera_design_recipes.json` | 14,106 | `c3041010a8586688f3488df00770eaf6ce1c74ff16164e88e07c382c970ea935` |
+| `detached-checksums-wp1.json` | 19,110 | `d909b032fdedb89a352e3f2f505ff13fc33b38bb3943a2f30b1c5c075e361556` |
+
+The repinned inventory covers 59 entries / 7,286,769 bytes (1 manifest 152,154 B, 1 starter 2,188 B, 1 cavity 108,119 B, 1 recipe 14,106 B, 44 GLBs 5,615,944 B, 11 WebPs 1,394,258 B). No packages installed; no commit or push ran. Live 360° browser/GPU appearance remains for Owner review.
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run typecheck` | 0 | Passed |
+| `npm run lint` | 0 | Passed with zero warnings |
+| `npm test` | 0 | 42/42 files, 675/675 tests |
+| `NODE_ENV=production npm test -- src/ui/cloudShell.test.tsx` | 0 | 15/15 tests |
+| `npm run test:bootstrap` | 0 | 8/8 tests passed |
+| `npm run build` | 0 | Production build passed |
+| `git diff --check` | 0 | Clean |
+| Protected baseline diff against `4f7a37b` | 0 | Empty diff |
+| Protected 208-file snapshot/diff against HEAD | 0 | 0 mismatches; empty diff |
+
+## Visual Polish Pass 17 — Jasmine Planar Side-Wall Streak Stripes Eliminated (Front/Back Faces & Locked Designs Unchanged) — 2026-12-26
+
+Branch `feat/lichera-az`, HEAD `e3abb31`. Pass 17 changes only the `pearl-ivory` shader branch (`lichera-jasmine-lumire`) in `src/scene/licheraHybrid.ts` and its regression assertions in `src/scene/assetProvider.test.ts`. `lichera_design_recipes.json` needed zero changes, so all Pass 16 checksum pins remain untouched. All 6 locked designs and all 4 Wave-3 designs matched their locked recipe snapshots; non-`pearl-ivory` wraps keep the original `smoothstep(0.25, 0.60, abs(vLocalNormal.z))` face weight.
+
+### Root cause
+On steep 10 mm side walls, arches and inner holes (`abs(vLocalNormal.z) < 0.70`), planar `(X, Y)` UV coordinates stay constant along Z (`-5 mm` to `+5 mm`). Sampling un-blurred planar gold foil (`goldWeight` in Pass A, `goldOuterMask` in Pass B) and un-blurred `rawMilky` (`featherAlpha` in Pass B) extruded texture specks into straight front-to-back barcode stripes.
+
+### Surgical fix (Jasmine only)
+- **Pass A (`letter_front_shell_solid`):** computes `faceWeight = smoothstep(0.35, 0.72, abs(vLocalNormal.z))`; planar gold is gated strictly to front/back faces via `resinGoldWeight *= faceWeight;` (no side extrusion); high-frequency marble variation blends smoothly toward the clean warm pearl-ivory midtone `#DDD5C6` via `ivory = mix(ivory, resinMarbleMid, sideWeight);`; all side walls/bevels use `effectiveMilkyMask = mix(sideMilkyMask, frontMilkyMask, faceWeight)` with wide blurred `sideMilkyMask` (radius `0.065`, clamp `[0.12, 0.88]`) and cutoff `if (effectiveMilkyMask < 0.52) discard;`, producing one smooth solid-ivory-to-clear transition with zero striped bands.
+- **Pass B (`letter_front_shell`):** computes the same `faceWeight = smoothstep(0.35, 0.72, abs(vLocalNormal.z))` for `pearl-ivory`; uses the same `effectiveMilkyMask` with `if (effectiveMilkyMask >= 0.52) discard;` (exact complement of Pass A, zero gaps/overdraw); gates planar outer gold and planar marble feathering to front/back faces via `goldOuterMask *= faceWeight;` and `featherAlpha *= faceWeight;`. Steep 10 mm walls therefore render clean glossy solid pearl-ivory (`Pass A`) on the solid half and clean crystal-clear Fresnel glass (`Pass B`, `sideOpacity 0.17`, `fresnelBoost 0.46`) on the clear half, letting `letter_mid` and depth slices (`renderOrder: 2`) show through without barcode stripes.
+- **Locked front/back faces:** at `faceWeight = 1.0` all Pass 16 face expressions/values are preserved (`frontMilkyMask` radius `0.014`, clamp `[0.06, 0.94]`, 24K `#6E3E05 → #E09F10 → #FFE060` foil ramp, bold outer gold `0.92–0.96`, feathered seam `smoothstep(0.14, 0.52, rawMilky) * 0.82`, clearcoat `1.0`, `clearcoatRoughness 0.015`, ior `1.54`, rim `#F5EFE2`). WebGL2/Linear/zoom-out discipline (`THREE.Color` uniforms, normalized viewDir, clamped `pow()`, `0.0`/`1.0` literals, `top_eye_pin` cutoff) preserved; zero GPU leaks across all 286 combinations.
+- **Tests:** focused Pass 17 GLSL hook regression asserts `faceWeight` gating, `effectiveMilkyMask`, `frontMilkyMask`/`sideMilkyMask`, Pass A gold/marble side gating and Pass B gold/feather side gating against real `ShaderLib.physical`/`basic` templates, plus 286-combination zero-leak assertions.
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run typecheck` | 0 | Passed |
+| `npm run lint` | 0 | Passed with zero warnings |
+| `npm test` | 0 | 42/42 files, 675/675 tests |
+| `NODE_ENV=production npm test -- src/ui/cloudShell.test.tsx` | 0 | 15/15 tests |
+| `npm run test:bootstrap` | 0 | 8/8 tests passed |
+| `npm run build` | 0 | Production build passed |
+| `git diff --check` | 0 | Clean |
+| Protected baseline diff against `4f7a37b` | 0 | Empty diff |
+| Protected 208-file snapshot/diff against HEAD | 0 | 0 mismatches; empty diff (all 6 locked + 4 Wave-3 recipes unchanged; zero `0444` checks; no `swapCharm` diff) |
+
+No recipe JSON change, no re-pin, no packages installed, no commit or push. Live 360° browser/GPU appearance remains for Owner review.

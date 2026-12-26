@@ -10,12 +10,12 @@ const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
 // Q2 hardening: the detached inventory itself is hash-pinned so same-commit
 // tampering of assets + inventory fails closed.
-const INVENTORY_PIN = '3bd8b97545631994704aaa54200715d862404cc1f373739a7aeff2f131e3c865';
+const INVENTORY_PIN = 'd909b032fdedb89a352e3f2f505ff13fc33b38bb3943a2f30b1c5c075e361556';
 const JSON_PINS = {
   'manifest': '553c5e302ffd6025c9f306877259ab2623f1911270dd109eea7af6b94c66bddf',
   'starter-v3': '742aa653b906315d30ee55e2f65856c172ffd0b3b4cad76d5548865050a51c5a',
   'cavity-points': 'c486e6cd505c7cfa6d639368d82d6ffd50987e133215d2a4f1bcff60a508bd1c',
-  'design-recipes': 'fd1c61536f57cef23274396bd7b2e753a382b68800d14043d11e1a5b678abd1b',
+  'design-recipes': 'c3041010a8586688f3488df00770eaf6ce1c74ff16164e88e07c382c970ea935',
 };
 const INVENTORY_BYTES = 19110;
 const FO01_PIN = '5e67be37077735517a7d3f25f7492bbd2d4fa1ef596c1b91bc03d757eaa0315a';

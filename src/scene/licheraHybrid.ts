@@ -1,7 +1,7 @@
 import {
   BufferGeometry, Float32BufferAttribute, CanvasTexture, ClampToEdgeWrapping, Color, DoubleSide, FrontSide, Group, InstancedMesh,
-  Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, MirroredRepeatWrapping, NoColorSpace, Object3D,
-  RepeatWrapping, SRGBColorSpace, Texture, Vector3,
+  LinearFilter, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
+  MirroredRepeatWrapping, NoColorSpace, Object3D, RepeatWrapping, SRGBColorSpace, Texture, Vector3, type Material,
 } from 'three';
 import type { AllowedColor } from '../domain/controlledData';
 import {
@@ -46,6 +46,9 @@ export async function webpTexture(bytes: ArrayBuffer, wrapping: string, metalnes
   texture.wrapS = texture.wrapT = wrap;
   texture.flipY = false;
   texture.colorSpace = metalness ? NoColorSpace : SRGBColorSpace;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.magFilter = LinearFilter;
+  texture.generateMipmaps = true;
   texture.needsUpdate = true;
   texture.addEventListener('dispose', () => bitmap.close?.());
   return texture;
@@ -100,7 +103,8 @@ interface ShellRecipe extends LicheraRecipeShell {
   readonly specularIntensity: number;
   readonly edgeColor: string;
   readonly edgeAlpha: number;
-  readonly wrap?: 'emerald-smoke' | 'pastel-smoke' | 'flowers-and-foil';
+  readonly wrap?: 'emerald-smoke' | 'pastel-smoke' | 'flowers-and-foil'
+    | 'crystal-epoxy' | 'pearl-ivory' | 'rose-split' | 'galaxy-obsidian';
   readonly opaque?: boolean;
   readonly palette?: readonly string[];
   readonly pigmentOpacity?: number;
@@ -108,8 +112,192 @@ interface ShellRecipe extends LicheraRecipeShell {
   readonly metalness?: number;
   readonly pearlColor?: string;
   readonly pearlHighlight?: string;
+  readonly clearRim?: string;
+  readonly foilPalette?: readonly string[];
+  readonly floralPalette?: readonly string[];
+  readonly marblePalette?: readonly string[];
+  readonly roseGlowColor?: string;
+  readonly roseGlowRimColor?: string;
+  readonly crystalGlowColor?: string;
+  readonly crystalSideGlowColor?: string;
 }
 type LicheraRecipeShell = LicheraRecipe['letterFrontShell'];
+type InlayKind = 'crystal-epoxy' | 'pearl-ivory' | 'rose-split';
+type InlayVariant = 'main' | 'slice';
+const defaultFoilPalette = ['#4E2802', '#8F5105', '#D9930C', '#FFD64F'] as const;
+const defaultFloralPalette = ['#C8AD7E', '#E4D1A9'] as const;
+const defaultMilkyPalette = ['#C7BEB0', '#DDD5C6', '#EAE4D7'] as const;
+const defaultRoseGlow = '#E86BA0';
+const defaultRoseGlowRim = '#FFA8CE';
+
+function resolveFoilPalette(palette: readonly string[] | undefined) {
+  if (palette?.length === 3) {
+    return [palette[0], palette[1], palette[2], palette[2]] as const;
+  }
+  const foil = palette ?? defaultFoilPalette;
+  return [
+    foil[0] ?? defaultFoilPalette[0],
+    foil[1] ?? defaultFoilPalette[1],
+    foil[2] ?? defaultFoilPalette[2],
+    foil[3] ?? defaultFoilPalette[3],
+  ] as const;
+}
+
+const resinNoiseGlsl = `float resinHash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+float resinValueNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = resinHash(i);
+  float b = resinHash(i + vec2(1.0, 0.0));
+  float c = resinHash(i + vec2(0.0, 1.0));
+  float d = resinHash(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+float resinFbm(vec2 p) {
+  mat2 rotA = mat2(0.80, -0.60, 0.60, 0.80);
+  mat2 rotB = mat2(0.60, -0.80, 0.80, 0.60);
+  float n1 = resinValueNoise(p);
+  float n2 = resinValueNoise(rotA * p * 2.03 + vec2(13.7, 4.9));
+  float n3 = resinValueNoise(rotB * p * 2.11 + vec2(5.2, 17.4));
+  return (0.5 * n1 + 0.25 * n2 + 0.125 * n3) / 0.875;
+}`;
+
+const resinMilkyMaskGlsl = `#ifdef USE_MAP
+float resinMilkyTap(vec2 uv, vec2 uvMin, vec2 uvMax) {
+  vec2 clampedUv = clamp(uv, uvMin, uvMax);
+  float texAlpha = clamp(texture2D(map, clampedUv).a, 0.0, 1.0);
+  float metalSample = clamp(texture2D(resinShellMetalnessMap, clampedUv).b, 0.0, 1.0);
+  return texAlpha * (1.0 - smoothstep(0.25, 0.65, metalSample));
+}
+float resinMilkyRaw(vec2 uv, vec2 uvMin, vec2 uvMax) {
+  vec2 clampedUv = clamp(uv, uvMin, uvMax);
+  float texAlpha = clamp(texture2D(map, clampedUv).a, 0.0, 1.0);
+  float metalSample = clamp(texture2D(resinShellMetalnessMap, clampedUv).b, 0.0, 1.0);
+  return texAlpha * (1.0 - smoothstep(0.25, 0.65, metalSample));
+}
+float resinMilkyMask(vec2 uv, vec2 uvMin, vec2 uvMax, float radius) {
+  float milky = 0.25 * resinMilkyTap(uv, uvMin, uvMax);
+  milky += 0.125 * (
+    resinMilkyTap(uv + vec2(radius, 0.0), uvMin, uvMax)
+    + resinMilkyTap(uv - vec2(radius, 0.0), uvMin, uvMax)
+    + resinMilkyTap(uv + vec2(0.0, radius), uvMin, uvMax)
+    + resinMilkyTap(uv - vec2(0.0, radius), uvMin, uvMax)
+  );
+  float diagonal = radius * 0.7071068;
+  milky += 0.0625 * (
+    resinMilkyTap(uv + vec2(diagonal, diagonal), uvMin, uvMax)
+    + resinMilkyTap(uv + vec2(diagonal, -diagonal), uvMin, uvMax)
+    + resinMilkyTap(uv - vec2(diagonal, diagonal), uvMin, uvMax)
+    + resinMilkyTap(uv - vec2(diagonal, -diagonal), uvMin, uvMax)
+  );
+  return milky;
+}
+#endif`;
+
+const resinMilkySampleGlsl = `vec2 uvMin = mix(vec2(0.10), vec2(0.06), faceWeight);
+      vec2 uvMax = mix(vec2(0.90), vec2(0.94), faceWeight);
+      float frontMilkyMask = resinMilkyMask(vMapUv, uvMin, uvMax, 0.014);
+      float sideMilkyMask = resinMilkyMask(vMapUv, vec2(0.12), vec2(0.88), 0.065);
+      float effectiveMilkyMask = mix(sideMilkyMask, frontMilkyMask, faceWeight);
+      float rawMilky = resinMilkyRaw(vMapUv, uvMin, uvMax);`;
+
+const goldFoilRampGlsl = `uniform vec3 resinFoilShadow, resinFoilAmber, resinFoilGold, resinFoilGlint;
+vec3 resinFoilRamp(float foilLum) {
+  vec3 color = mix(resinFoilShadow, resinFoilAmber, smoothstep(0.0, 0.35, foilLum));
+  color = mix(color, resinFoilGold, smoothstep(0.35, 0.75, foilLum));
+  color = mix(color, resinFoilGlint, smoothstep(0.75, 1.0, foilLum));
+  return color;
+}`;
+
+const goldFoilSparkleGlsl = `${goldFoilRampGlsl}
+vec3 resinGoldFoil(vec3 texRgb, vec3 perturbNormal, vec3 viewDir) {
+  vec3 safeTex = clamp(texRgb, 0.0, 1.0);
+  float foilLum = clamp(dot(safeTex, vec3(0.299, 0.587, 0.114)), 0.0, 1.0);
+  vec3 foilColor = resinFoilRamp(foilLum);
+  vec3 safeViewDir = normalize(viewDir);
+  vec3 safeNormal = normalize(perturbNormal);
+  float foilSparkle = pow(clamp(abs(dot(safeViewDir, safeNormal)), 0.0, 1.0), 10.0);
+  float foilGlint = clamp(0.30 * foilSparkle, 0.0, 0.55);
+  return foilColor + resinFoilGlint * foilGlint;
+}`;
+
+function createMilkySolidMaterial(
+  shell: ShellRecipe, colorId: string, map: Texture | null, metalnessMap: Texture | null,
+) {
+  const marble = shell.marblePalette ?? defaultMilkyPalette;
+  const [foilShadow, foilAmber, foilGold, foilGlint] = resolveFoilPalette(shell.foilPalette);
+  const material = new MeshPhysicalMaterial({
+    color: marble[1] ?? defaultMilkyPalette[1], roughness: 0.08, clearcoat: 1.0,
+    clearcoatRoughness: 0.02, ior: 1.54, envMapIntensity: 1.4, metalness: 0,
+    side: FrontSide, transparent: false, depthWrite: true, map,
+  });
+  material.customProgramCacheKey = () => 'lichera-milky-solid-v3:' + colorId;
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 vLocalPos;\nvarying vec3 vLocalNormal;\n' + shader.vertexShader
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvLocalNormal = normal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocalPos = position;');
+    shader.uniforms.resinMarbleShadow = { value: new Color(marble[0] ?? defaultMilkyPalette[0]) };
+    shader.uniforms.resinMarbleMid = { value: new Color(marble[1] ?? defaultMilkyPalette[1]) };
+    shader.uniforms.resinMarbleLight = { value: new Color(marble[2] ?? defaultMilkyPalette[2]) };
+    shader.uniforms.resinFoilShadow = { value: new Color(foilShadow) };
+    shader.uniforms.resinFoilAmber = { value: new Color(foilAmber) };
+    shader.uniforms.resinFoilGold = { value: new Color(foilGold) };
+    shader.uniforms.resinFoilGlint = { value: new Color(foilGlint) };
+    shader.uniforms.resinShellMetalnessMap = { value: metalnessMap };
+    shader.fragmentShader = `
+      varying vec3 vLocalPos;
+      varying vec3 vLocalNormal;
+      uniform vec3 resinMarbleShadow, resinMarbleMid, resinMarbleLight;
+      uniform sampler2D resinShellMetalnessMap;
+      ${resinNoiseGlsl}
+      ${goldFoilRampGlsl}
+    ` + shader.fragmentShader
+      .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\n' + resinMilkyMaskGlsl)
+      .replace('#include <map_fragment>', `
+      float resinGoldWeight = 0.0;
+      #ifdef USE_MAP
+        float faceWeight = smoothstep(0.35, 0.72, abs(vLocalNormal.z));
+        float sideWeight = 1.0 - faceWeight;
+        ${resinMilkySampleGlsl}
+        if (effectiveMilkyMask < 0.52) discard;
+        float swirl = resinFbm(vLocalPos.xy * 28.0 + vMapUv * 4.0);
+        float marbleLift = clamp(0.24 + 0.56 * effectiveMilkyMask + 0.20 * (swirl - 0.5), 0.0, 1.0);
+        vec3 ivory = mix(resinMarbleShadow, resinMarbleMid, smoothstep(0.0, 0.55, marbleLift));
+        ivory = mix(ivory, resinMarbleLight, smoothstep(0.55, 1.0, marbleLift));
+        ivory = mix(ivory, resinMarbleMid, sideWeight);
+        vec2 goldUv = clamp(vMapUv, uvMin, uvMax);
+        vec4 goldSample = texture2D(map, goldUv);
+        float goldAlpha = clamp(goldSample.a, 0.0, 1.0);
+        float goldMetal = clamp(texture2D(resinShellMetalnessMap, goldUv).b, 0.0, 1.0);
+        resinGoldWeight = smoothstep(0.24, 0.58, goldMetal) * smoothstep(0.15, 0.50, goldAlpha);
+        resinGoldWeight *= faceWeight;
+        float goldLuma = clamp(dot(clamp(goldSample.rgb, 0.0, 1.0), vec3(0.299, 0.587, 0.114)), 0.0, 1.0);
+        vec3 goldFoil = resinFoilRamp(goldLuma);
+        diffuseColor.rgb = mix(ivory, goldFoil, resinGoldWeight);
+        diffuseColor.a = 1.0;
+      #else
+        discard;
+      #endif
+      `)
+      .replace('#include <roughnessmap_fragment>', `
+        #include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, 0.20, resinGoldWeight);
+      `)
+      .replace('#include <metalnessmap_fragment>', `
+        #include <metalnessmap_fragment>
+        metalnessFactor = mix(metalnessFactor, 0.92, resinGoldWeight);
+      `)
+      .replace('#include <opaque_fragment>', `
+        float goldGlint = pow(clamp(abs(dot(normalize(normal), normalize(geometryViewDir))), 0.0, 1.0), 10.0);
+        outgoingLight += resinFoilGlint * (clamp(0.30 * goldGlint, 0.0, 0.55) * resinGoldWeight);
+        #include <opaque_fragment>
+      `);
+  };
+  return material;
+}
 
 function createShell(
   shell: ShellRecipe, colorId: string, map: Texture | null, metalnessMap: Texture | null,
@@ -123,7 +311,7 @@ function createShell(
     side: FrontSide, transparent: !shell.opaque, depthWrite: !!shell.opaque,
     metalness: shell.metalness ?? 0, map, metalnessMap,
   });
-  material.customProgramCacheKey = () => 'lichera-epoxy-v4:' + colorId;
+  material.customProgramCacheKey = () => 'lichera-epoxy-v8:' + colorId;
   material.onBeforeCompile = shader => {
     if (shell.wrap) {
       shader.vertexShader = 'varying vec3 vLocalPos;\nvarying vec3 vLocalNormal;\n' + shader.vertexShader
@@ -143,6 +331,56 @@ function createShell(
       shader.uniforms.resinSideWallMirrored = { value: mirroredSideWrap ? 1 : 0 };
       shader.uniforms.resinPearl = { value: new Color(shell.pearlColor ?? '#ffffff') };
       shader.uniforms.resinPearlHighlight = { value: new Color(shell.pearlHighlight ?? '#ffffff') };
+      const wave2 = shell.wrap === 'crystal-epoxy' || shell.wrap === 'pearl-ivory'
+        || shell.wrap === 'rose-split' || shell.wrap === 'galaxy-obsidian';
+      if (wave2) {
+        shader.uniforms.resinGoldBase = { value: new Color(palette[0] ?? '#ffffff') };
+        shader.uniforms.resinGoldHighlight = { value: new Color(palette[1] ?? '#ffffff') };
+      }
+      if (shell.wrap === 'crystal-epoxy' || shell.wrap === 'pearl-ivory') {
+        shader.uniforms.resinShellMetalnessMap = { value: metalnessMap };
+      }
+      if (shell.wrap === 'crystal-epoxy') {
+        shader.uniforms.resinCrystalGlow = { value: new Color(shell.crystalGlowColor ?? '#D9A234') };
+        shader.uniforms.resinCrystalSideGlow = { value: new Color(shell.crystalSideGlowColor ?? '#DFAA3D') };
+      }
+      if (shell.wrap === 'pearl-ivory') {
+        const [shadow, amber, gold, glint] = resolveFoilPalette(shell.foilPalette);
+        shader.uniforms.resinFoilShadow = { value: new Color(shadow) };
+        shader.uniforms.resinFoilAmber = { value: new Color(amber) };
+        shader.uniforms.resinFoilGold = { value: new Color(gold) };
+        shader.uniforms.resinFoilGlint = { value: new Color(glint) };
+        const marble = shell.marblePalette ?? defaultMilkyPalette;
+        shader.uniforms.resinMarbleShadow = { value: new Color(marble[0] ?? defaultMilkyPalette[0]) };
+        shader.uniforms.resinMarbleMid = { value: new Color(marble[1] ?? defaultMilkyPalette[1]) };
+        shader.uniforms.resinMarbleLight = { value: new Color(marble[2] ?? defaultMilkyPalette[2]) };
+      }
+      if (shell.wrap === 'rose-split') {
+        shader.uniforms.resinEdgeClear = { value: new Color(shell.clearRim ?? '#FFF6E5') };
+        shader.uniforms.resinRoseGlow = { value: new Color(shell.roseGlowColor ?? defaultRoseGlow) };
+        shader.uniforms.resinRoseGlowRim = { value: new Color(shell.roseGlowRimColor ?? defaultRoseGlowRim) };
+      }
+      if (shell.wrap === 'galaxy-obsidian') {
+        shader.uniforms.resinGalaxyObsidian = { value: new Color(palette[0] ?? '#04070B') };
+        shader.uniforms.resinGalaxyDeep = { value: new Color(palette[1] ?? '#062538') };
+        shader.uniforms.resinGalaxyOcean = { value: new Color(palette[2] ?? '#005A7E') };
+        shader.uniforms.resinGalaxyCyan = { value: new Color(palette[3] ?? '#058AB3') };
+        shader.uniforms.resinGalaxyBright = { value: new Color(palette[4] ?? '#18A4C8') };
+        shader.uniforms.resinGalaxyGlow = { value: new Color(palette[2] ?? '#005A7E') };
+      }
+      const extraUniforms = [
+        wave2 ? 'uniform vec3 resinGoldBase, resinGoldHighlight;' : '',
+        shell.wrap === 'crystal-epoxy' ? 'uniform vec3 resinCrystalGlow, resinCrystalSideGlow;' : '',
+        shell.wrap === 'crystal-epoxy' || shell.wrap === 'pearl-ivory'
+          ? 'uniform sampler2D resinShellMetalnessMap;' : '',
+        shell.wrap === 'pearl-ivory'
+          ? 'uniform vec3 resinMarbleShadow, resinMarbleMid, resinMarbleLight;\n' + goldFoilRampGlsl : '',
+        shell.wrap === 'rose-split'
+          ? 'uniform vec3 resinEdgeClear, resinRoseGlow, resinRoseGlowRim;' : '',
+        shell.wrap === 'galaxy-obsidian'
+          ? 'uniform vec3 resinGalaxyObsidian, resinGalaxyDeep, resinGalaxyOcean, resinGalaxyCyan, resinGalaxyBright, resinGalaxyGlow;'
+          : '',
+      ].filter(Boolean).join('\n');
       const composite = {
         'emerald-smoke': `
           float sideTexAlpha = sideSample.a;
@@ -169,18 +407,82 @@ function createShell(
           diffuseColor.rgb = mix(diffuseColor.rgb, frontSample.rgb, frontSample.a * faceWeight);
           diffuseColor.rgb = mix(diffuseColor.rgb, sideArtifact.rgb, sideArtifact.a * sideBlend);
         `,
+        'crystal-epoxy': `
+          vec2 planarUv = clamp(vMapUv, vec2(0.0), vec2(1.0));
+          vec4 crystalSample = texture2D(map, planarUv);
+          float crystalMetal = smoothstep(0.25, 0.75, clamp(texture2D(resinShellMetalnessMap, planarUv).b, 0.0, 1.0));
+          float goldDepth = clamp(crystalSample.a, 0.0, 1.0) * crystalMetal * sideWeight * resinSideWallMotifStrength;
+          vec3 warmGold = mix(resinGoldBase, resinGoldHighlight, 0.35);
+          vec3 sideCrystal = mix(resinSideWallBase, warmGold, clamp(goldDepth * 0.85, 0.0, 1.0));
+          diffuseColor.rgb = mix(diffuse, sideCrystal, sideWeight);
+          diffuseColor.a = mix(opacity, resinSideWallOpacity, sideWeight);
+        `,
+        'pearl-ivory': `
+          if (effectiveMilkyMask >= 0.52) discard;
+          vec2 planarUv = clamp(vMapUv, uvMin, uvMax);
+          vec4 pearlSample = texture2D(map, planarUv);
+          float centerMetal = clamp(texture2D(resinShellMetalnessMap, planarUv).b, 0.0, 1.0);
+          float centerAlpha = clamp(pearlSample.a, 0.0, 1.0);
+          float centerLuma = clamp(dot(clamp(pearlSample.rgb, 0.0, 1.0), vec3(0.299, 0.587, 0.114)), 0.0, 1.0);
+          vec3 outerGold = resinFoilRamp(centerLuma);
+          float goldOuterMask = smoothstep(0.32, 0.65, centerMetal) * smoothstep(0.20, 0.55, centerAlpha);
+          float featherAlpha = smoothstep(0.14, 0.52, rawMilky) * 0.82;
+          goldOuterMask *= faceWeight;
+          featherAlpha *= faceWeight;
+          float goldFaceAlpha = mix(0.92, 0.96, goldOuterMask);
+          float faceGoldAlpha = mix(0.55, goldFaceAlpha, faceWeight);
+          float featherLift = clamp(0.30 + 0.52 * rawMilky + 0.18 * (resinFbm(vLocalPos.xy * 28.0 + vMapUv * 4.0) - 0.5), 0.0, 1.0);
+          vec3 featherColor = mix(resinMarbleShadow, resinMarbleMid, smoothstep(0.0, 0.55, featherLift));
+          featherColor = mix(featherColor, resinMarbleLight, smoothstep(0.55, 1.0, featherLift));
+          vec3 baseColor = mix(resinEdge, resinSideWallBase, sideWeight);
+          float baseAlpha = mix(opacity, resinSideWallOpacity, sideWeight);
+          vec3 bridgeColor = mix(baseColor, featherColor, featherAlpha);
+          float bridgeAlpha = max(baseAlpha, featherAlpha);
+          diffuseColor.rgb = mix(bridgeColor, outerGold, goldOuterMask);
+          diffuseColor.a = mix(bridgeAlpha, max(bridgeAlpha, faceGoldAlpha), goldOuterMask);
+        `,
+        'rose-split': `
+          vec2 planarUv = clamp(vMapUv, vec2(0.0), vec2(1.0));
+          float splitVal = planarUv.y - planarUv.x;
+          float roseMask = smoothstep(-0.14, 0.14, splitVal);
+          float resinRoseMask = roseMask;
+          vec3 faceColor = mix(diffuse, resinPigmentTint, roseMask);
+          float faceAlpha = mix(opacity, resinPigmentOpacity, roseMask);
+          vec3 sideColor = mix(diffuse, resinSideWallBase, roseMask);
+          float sideAlpha = mix(0.22, resinSideWallOpacity, roseMask);
+          diffuseColor.rgb = mix(faceColor, sideColor, sideWeight);
+          diffuseColor.a = mix(faceAlpha, sideAlpha, sideWeight);
+        `,
+        'galaxy-obsidian': `
+          vec2 galaxyUv = clamp(vMapUv + sideWeight * vec2(vLocalPos.z * 2.2, -vLocalPos.z * 1.8), vec2(0.005), vec2(0.995));
+          vec4 galaxySample = texture2D(map, galaxyUv);
+          vec3 galaxyTex = galaxySample.rgb;
+          float galaxyLuma = dot(galaxyTex, vec3(0.2126, 0.7152, 0.0722));
+          float galaxyChroma = max(max(galaxyTex.r, galaxyTex.g), galaxyTex.b) - min(min(galaxyTex.r, galaxyTex.g), galaxyTex.b);
+          float blueRich = clamp((galaxyTex.b - galaxyTex.r) * 3.0 + galaxyTex.g * 0.25, 0.0, 1.0)
+            * smoothstep(0.02, 0.15, galaxyChroma);
+          float resinGalaxyBlue = smoothstep(0.03, 0.28, blueRich) * smoothstep(0.012, 0.24, galaxyLuma);
+          vec3 galaxyGraded = resinGalaxyObsidian;
+          galaxyGraded = mix(galaxyGraded, resinGalaxyDeep, smoothstep(0.0, 0.20, resinGalaxyBlue));
+          galaxyGraded = mix(galaxyGraded, resinGalaxyOcean, smoothstep(0.20, 0.46, resinGalaxyBlue));
+          galaxyGraded = mix(galaxyGraded, resinGalaxyCyan, smoothstep(0.46, 0.74, resinGalaxyBlue));
+          galaxyGraded = mix(galaxyGraded, resinGalaxyBright, smoothstep(0.74, 1.0, resinGalaxyBlue));
+          diffuseColor.rgb = galaxyGraded;
+          diffuseColor.a = 1.0;
+        `,
       }[shell.wrap];
       shader.fragmentShader = `
         varying vec3 vLocalPos;
         varying vec3 vLocalNormal;
         uniform vec3 resinDeep, resinJade, resinMint, resinPigmentTint, resinPearl, resinPearlHighlight, resinSideWallBase;
         uniform float resinPigmentOpacity, resinSideWallMotifStrength, resinSideWallOpacity,
-          resinSideWallMetalnessScale, resinSideWallFresnelBoost, resinSideWallMirrored;
+          resinSideWallMetalnessScale, resinSideWallFresnelBoost, resinSideWallMirrored;${extraUniforms ? '\n        ' + extraUniforms : ''}
         vec2 resinWrapSideUv(vec2 uv) {
           vec2 repeated = fract(uv);
           vec2 mirrored = 1.0 - abs(mod(uv, 2.0) - 1.0);
           return mix(repeated, mirrored, resinSideWallMirrored);
         }
+        ${shell.wrap === 'pearl-ivory' ? resinNoiseGlsl : ''}
         ${shell.wrap === 'emerald-smoke' ? `
         vec3 resinVeilRamp(float s) {
           vec3 color = mix(resinDeep, resinJade, smoothstep(0.0, 0.30, s));
@@ -190,13 +492,17 @@ function createShell(
           color = mix(color, resinPearlHighlight, smoothstep(0.88, 1.0, s));
           return color;
         }` : ''}
-      ` + shader.fragmentShader.replace('#include <map_fragment>', `
-        float faceWeight = smoothstep(0.25, 0.60, abs(vLocalNormal.z));
+      ` + shader.fragmentShader
+        .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\n' + (shell.wrap === 'pearl-ivory' ? resinMilkyMaskGlsl : ''))
+        .replace('#include <map_fragment>', `
+        float faceWeight = smoothstep(${shell.wrap === 'pearl-ivory' ? '0.35, 0.72' : '0.25, 0.60'}, abs(vLocalNormal.z));
         float resinFace = faceWeight;
         float sideWeight = 1.0 - faceWeight;
         diffuseColor.rgb = mix(diffuseColor.rgb, resinSideWallBase, sideWeight);
         #ifdef USE_MAP
+          ${shell.wrap === 'pearl-ivory' ? resinMilkySampleGlsl : ''}
           vec4 frontSample = texture2D(map, vMapUv);
+          ${shell.wrap === 'pearl-ivory' ? '' : `
           vec2 sideUv = abs(vLocalNormal.x) >= abs(vLocalNormal.y)
             ? vec2(vLocalPos.z / 0.05 + 0.35, vLocalPos.y / 0.05 + 0.5)
             : vec2(vLocalPos.x / 0.05 + 0.5, vLocalPos.z / 0.05 + 0.35);
@@ -204,6 +510,7 @@ function createShell(
           vec4 sideSample = texture2D(map, sideUv);
           vec4 sideArtifact = vec4(sideSample.rgb, sideSample.a * resinSideWallOpacity);
           float sideBlend = sideWeight * resinSideWallMotifStrength;
+          `}
           ${composite}
         #endif
       `).replace('#include <metalnessmap_fragment>', `
@@ -219,18 +526,31 @@ function createShell(
       uniform vec3 resinEdge;
       uniform float resinEdgeAlpha, resinReflectivity;
     ` + shader.fragmentShader.replace('#include <opaque_fragment>', `
-      float resinFresnel = pow(1.0 - clamp(abs(dot(normal, geometryViewDir)), 0.0, 1.0), 2.4);
-      ${shell.opaque ? '' : 'diffuseColor.a = mix(diffuseColor.a, max(diffuseColor.a, resinEdgeAlpha), resinFresnel);'}
-      outgoingLight += ${shell.wrap
-        ? 'resinEdge * (0.16 * resinReflectivity * resinFresnel + resinSideWallFresnelBoost * resinFresnel * sideWeight)'
-        : 'resinEdge * (0.16 * resinReflectivity * resinFresnel)'};
+      float resinFresnel = pow(clamp(1.0 - abs(dot(normalize(normal), normalize(geometryViewDir))), 0.0, 1.0), 2.4);
+      ${shell.opaque ? '' : shell.wrap === 'pearl-ivory'
+        ? 'diffuseColor.a = mix(diffuseColor.a, max(diffuseColor.a, resinEdgeAlpha), resinFresnel);'
+        : 'diffuseColor.a = mix(diffuseColor.a, max(diffuseColor.a, resinEdgeAlpha), resinFresnel);'}
+      outgoingLight += ${shell.wrap === 'rose-split'
+        ? 'mix(resinEdgeClear, resinEdge, resinRoseMask) * (0.16 * resinReflectivity * resinFresnel + mix(0.50, resinSideWallFresnelBoost, resinRoseMask) * resinFresnel * sideWeight)'
+        : shell.wrap
+          ? 'resinEdge * (0.16 * resinReflectivity * resinFresnel + resinSideWallFresnelBoost * resinFresnel * sideWeight)'
+          : 'resinEdge * (0.16 * resinReflectivity * resinFresnel)'};${shell.wrap === 'crystal-epoxy'
+        ? `\n      outgoingLight += resinCrystalGlow * (0.12 * faceWeight);
+      outgoingLight += resinCrystalSideGlow * (0.22 * sideWeight);` : ''}${shell.wrap === 'galaxy-obsidian'
+        ? '\n      outgoingLight += resinGalaxyGlow * (0.08 * resinGalaxyBlue);' : ''}${shell.wrap === 'rose-split'
+        ? `\n      float roseGlowMix = clamp(resinFresnel + 0.85 * sideWeight, 0.0, 1.0);
+      outgoingLight += mix(resinRoseGlow * 0.28, resinRoseGlowRim * 0.42, roseGlowMix) * resinRoseMask;` : ''}
       vec3 resinSpecular = totalSpecular;
       #ifdef USE_CLEARCOAT
         resinSpecular += (clearcoatSpecularDirect + clearcoatSpecularIndirect) * material.clearcoat;
       #endif
       #include <opaque_fragment>
-      ${shell.opaque ? '' : `float specLum = dot(resinSpecular, vec3(0.2126, 0.7152, 0.0722));
+      ${shell.opaque ? '' : shell.wrap === 'pearl-ivory'
+        ? `float specLum = dot(resinSpecular, vec3(0.2126, 0.7152, 0.0722));
+      gl_FragColor.a = max(gl_FragColor.a, clamp(specLum * 0.95, 0.0, 0.50));`
+        : `float specLum = dot(resinSpecular, vec3(0.2126, 0.7152, 0.0722));
       gl_FragColor.a = max(gl_FragColor.a, clamp(specLum * 0.95, 0.0, 0.92));`}
+      gl_FragColor.a = clamp(gl_FragColor.a, 0.0, 1.0);
     `);
   };
   return material;
@@ -252,7 +572,7 @@ function createSwirlMaterial(shell: ShellRecipe, map: Texture | null, opacity: n
       vec3 swirlColor = clamp(diffuseColor.rgb, 0.0, 1.0);
       float swirlLuma = dot(swirlColor, vec3(0.2126, 0.7152, 0.0722));
       swirlColor = clamp(mix(vec3(swirlLuma), swirlColor, 1.65), 0.0, 1.0);
-      swirlColor = pow(swirlColor, vec3(1.18));
+      swirlColor = pow(clamp(swirlColor, 0.0, 1.0), vec3(1.18));
       swirlColor = clamp((swirlColor - 0.5) * 1.38 + 0.5, 0.0, 1.0);
       float swirlCool = smoothstep(-0.04, 0.06, swirlColor.b - swirlColor.r);
       vec3 swirlPastel = mix(resinSwirlPeach, resinSwirlBlue, swirlCool);
@@ -297,6 +617,132 @@ function createVeilSmokeMaterial(shell: ShellRecipe, map: Texture | null, lowOpa
       float s = smoothstep(0.05, 0.88, pow(clamp(density, 0.0, 1.0), 1.08));
       diffuseColor.rgb = resinVeilRamp(s);
       diffuseColor.a = mix(resinVeilOpacityLow, resinVeilOpacityHigh, s);
+    `);
+  };
+  return material;
+}
+
+function createInlayMaterial(
+  kind: InlayKind, variant: InlayVariant, shell: ShellRecipe, map: Texture | null, metalnessMap: Texture | null,
+  opacityLow: number, opacityHigh: number,
+) {
+  const material = new MeshBasicMaterial({
+    map, opacity: opacityHigh, transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true,
+  });
+  const foil = resolveFoilPalette(shell.foilPalette);
+  const floral = shell.floralPalette ?? defaultFloralPalette;
+  material.customProgramCacheKey = () => `lichera-inlay-v4:${kind}:${variant}`;
+  material.onBeforeCompile = shader => {
+    shader.uniforms.resinFoilShadow = { value: new Color(foil[0]) };
+    shader.uniforms.resinFoilAmber = { value: new Color(foil[1]) };
+    shader.uniforms.resinFoilGold = { value: new Color(foil[2]) };
+    shader.uniforms.resinFoilGlint = { value: new Color(foil[3]) };
+    shader.uniforms.resinFloralColor = { value: new Color(floral[0] ?? defaultFloralPalette[0]) };
+    shader.uniforms.resinFloralHighlight = { value: new Color(floral[1] ?? defaultFloralPalette[1]) };
+    shader.uniforms.resinInlayOpacityLow = { value: opacityLow };
+    shader.uniforms.resinInlayOpacityHigh = { value: opacityHigh };
+    shader.uniforms.resinMetalnessMap = { value: metalnessMap };
+    shader.vertexShader = 'varying vec3 resinInlayNormal;\nvarying vec3 vViewDir;\nvarying vec3 vLocalPos;\n'
+      + shader.vertexShader
+        .replace('#include <begin_vertex>',
+          '#include <begin_vertex>\nresinInlayNormal = normalMatrix * normal;\nvLocalPos = position;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvViewDir = -mvPosition.xyz;');
+    const inlayUv = kind === 'crystal-epoxy' && variant === 'main'
+      ? 'clamp((vMapUv - 0.5) * 0.74 + 0.5, vec2(0.005), vec2(0.995))'
+      : 'clamp(vMapUv, vec2(0.005), vec2(0.995))';
+    const composite = {
+      'crystal-epoxy': `
+        float metalMask = smoothstep(0.25, 0.75, rawMetal);
+        vec3 goldColor = resinGoldFoil(inlaySample.rgb, perturbNormal, viewDir);
+        float floralLift = clamp(0.28 + 0.58 * smoothstep(0.03, 0.55, texLuma) + 0.14 * inlaySheen, 0.0, 1.0);
+        vec3 floralColor = mix(resinFloralColor, resinFloralHighlight, floralLift);
+        diffuseColor.rgb = mix(floralColor, goldColor, metalMask);
+        float inlayOpacity = mix(resinInlayOpacityLow, resinInlayOpacityHigh, metalMask);
+        float baseAlpha = step(0.08, texAlpha) * smoothstep(0.06, 0.35, texAlpha) * inlayOpacity;
+        ${variant === 'main' ? `
+        float fbmVal = resinFbm(vLocalPos.xy * 55.0);
+        float floralMask = smoothstep(0.53, 0.65, fbmVal);
+        float fbmGold = resinFbm(vLocalPos.xy * 41.0 + vec2(9.2, 13.7));
+        float goldDustMask = smoothstep(0.28, 0.46, fbmGold);
+        float boldGold = step(0.45, rawMetal);
+        float nonGoldMask = 1.0 - step(0.30, rawMetal);
+        float floralAlpha = min(baseAlpha * floralMask, 0.88);
+        float goldAlpha = mix(baseAlpha * goldDustMask, baseAlpha, boldGold);
+        diffuseColor.a = mix(goldAlpha, floralAlpha, nonGoldMask);
+        ` : `
+        diffuseColor.rgb = goldColor;
+        float flakeNoise = 0.5 + 0.5 * sin(vLocalPos.x * 260.0 + vLocalPos.y * 190.0)
+          * cos(vLocalPos.y * 230.0 - vLocalPos.x * 170.0);
+        float sparseVariation = 0.42 + 0.58 * flakeNoise;
+        float sliceAlpha = baseAlpha;
+        sliceAlpha *= step(0.45, rawMetal);
+        sliceAlpha *= sparseVariation;
+        diffuseColor.a = sliceAlpha;
+        `}
+      `,
+      'pearl-ivory': `
+        float metalMask = smoothstep(0.40, 0.56, rawMetal);
+        vec3 goldColor = resinGoldFoil(inlaySample.rgb, perturbNormal, viewDir);
+        float inlayOpacity = mix(resinInlayOpacityLow, resinInlayOpacityHigh, metalMask);
+        diffuseColor.rgb = goldColor;
+        ${variant === 'main' ? `
+        float baseAlpha = step(0.12, texAlpha) * smoothstep(0.18, 0.46, texAlpha) * inlayOpacity;
+        diffuseColor.a = baseAlpha * metalMask;
+        ` : `
+        float sparseNoise = resinFbm(vLocalPos.xy * 140.0 + inlayUv * 6.0);
+        float sparseVariation = 0.35 + 0.65 * smoothstep(0.30, 0.75, sparseNoise);
+        float sliceAlpha = step(0.12, texAlpha) * smoothstep(0.18, 0.46, texAlpha) * inlayOpacity;
+        sliceAlpha *= smoothstep(0.42, 0.75, rawMetal) * sparseVariation;
+        diffuseColor.a = sliceAlpha;
+        `}
+      `,
+      'rose-split': `
+        vec3 goldColor = resinGoldFoil(inlaySample.rgb, perturbNormal, viewDir);
+        diffuseColor.rgb = goldColor;
+        float metalMask = smoothstep(0.14, 0.52, rawMetal);
+        float inlayOpacity = mix(resinInlayOpacityLow, resinInlayOpacityHigh, metalMask);
+        ${variant === 'main' ? `
+        diffuseColor.a = smoothstep(0.14, 0.52, texAlpha) * inlayOpacity;
+        ` : `
+        float sliceField = sin(inlayUv.x * 31.0 - inlayUv.y * 23.0
+            + vLocalPos.x * 310.0 + vLocalPos.y * 140.0)
+          * cos(vLocalPos.y * 280.0 - vLocalPos.x * 170.0 + inlayUv.y * 19.0);
+        float sliceFragment = smoothstep(0.18, 0.55, sliceField);
+        float sliceAlpha = smoothstep(0.45, 0.85, texAlpha) * sliceFragment * inlayOpacity;
+        diffuseColor.a = sliceAlpha;
+        `}
+      `,
+    }[kind];
+    shader.fragmentShader = `
+      uniform vec3 resinFloralColor, resinFloralHighlight;
+      uniform float resinInlayOpacityLow, resinInlayOpacityHigh;
+      uniform sampler2D resinMetalnessMap;
+      varying vec3 resinInlayNormal;
+      varying vec3 vViewDir;
+      varying vec3 vLocalPos;
+      ${goldFoilSparkleGlsl}
+      ${kind === 'rose-split' ? '' : resinNoiseGlsl}
+    ` + shader.fragmentShader.replace('#include <map_fragment>', `
+      vec4 inlaySample = vec4(1.0);
+      float texAlpha = 0.0;
+      float rawMetal = 0.0;
+      vec2 inlayUv = vec2(0.5);
+      #ifdef USE_MAP
+        inlayUv = ${inlayUv};
+        inlaySample = texture2D(map, inlayUv);
+        texAlpha = clamp(inlaySample.a, 0.0, 1.0);
+        rawMetal = clamp(texture2D(resinMetalnessMap, inlayUv).b, 0.0, 1.0);
+      #endif
+      float texLuma = dot(inlaySample.rgb, vec3(0.2126, 0.7152, 0.0722));
+      vec3 viewDir = normalize(vViewDir);
+      vec3 inlayN = normalize(resinInlayNormal);
+      vec3 inlayView = viewDir;
+      float inlayFacing = clamp(abs(dot(inlayN, inlayView)), 0.0, 1.0);
+      float inlaySheen = pow(clamp(1.0 - inlayFacing, 0.0, 1.0), 2.0);
+      float foilCrinkleX = sin(inlayUv.x * 173.0 + texLuma * 17.0) * cos(inlayUv.y * 139.0 - rawMetal * 13.0);
+      float foilCrinkleY = cos(inlayUv.x * 151.0 - texLuma * 11.0) * sin(inlayUv.y * 181.0 + rawMetal * 9.0);
+      vec3 perturbNormal = normalize(inlayN + vec3(foilCrinkleX, foilCrinkleY, 0.0) * 0.42);
+      ${composite}
     `);
   };
   return material;
@@ -434,7 +880,16 @@ export function decorateHybrid(
   const showMid = mid.visible;
   const swirl = shell.wrap === 'pastel-smoke';
   const veilSmoke = shell.wrap === 'emerald-smoke';
+  const crystalEpoxy = shell.wrap === 'crystal-epoxy';
+  const pearlIvory = shell.wrap === 'pearl-ivory';
+  const roseSplit = shell.wrap === 'rose-split';
+  const inlayKind: InlayKind | undefined = crystalEpoxy ? 'crystal-epoxy'
+    : pearlIvory ? 'pearl-ivory' : roseSplit ? 'rose-split' : undefined;
   const midMap = showMid ? textures.get(ref('mid')) ?? null : null;
+  const midMetalnessMap = showMid ? textures.get(ref('metalness')) ?? null : null;
+  const shellMap = wrapped ? textures.get(ref('mid')) ?? null : null;
+  const shellMetalnessMap = wrapped ? textures.get(ref('metalness')) ?? null : null;
+  const mainInlayOpacity = mid.opacity ?? .96;
   const materials = {
     top_eye_pin: new MeshPhysicalMaterial({ color: pin.hex, metalness: pin.metalness, roughness: pin.roughness }),
     letter_back: new MeshPhysicalMaterial({
@@ -446,14 +901,15 @@ export function decorateHybrid(
       ? createSwirlMaterial(shell, midMap, mid.opacity ?? .92)
       : veilSmoke && showMid
         ? createVeilSmokeMaterial(shell, midMap, .76, mid.opacity ?? .96)
-        : new MeshStandardMaterial({
-          map: midMap,
-          metalnessMap: showMid ? textures.get(ref('metalness')) ?? null : null,
-          roughness: mid.roughness ?? .5, metalness: mid.metalness ?? 0, opacity: mid.opacity ?? 1,
-          transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true,
-        }),
-    letter_front_shell: createShell(shell, colorId, wrapped ? textures.get(ref('mid')) ?? null : null,
-      wrapped ? textures.get(ref('metalness')) ?? null : null, recipe.sideWall,
+        : inlayKind && showMid
+          ? createInlayMaterial(inlayKind, 'main', shell, midMap, midMetalnessMap, mainInlayOpacity, mainInlayOpacity)
+          : new MeshStandardMaterial({
+            map: midMap,
+            metalnessMap: midMetalnessMap,
+            roughness: mid.roughness ?? .5, metalness: mid.metalness ?? 0, opacity: mid.opacity ?? 1,
+            transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true,
+          }),
+    letter_front_shell: createShell(shell, colorId, shellMap, shellMetalnessMap, recipe.sideWall,
       recipe.letterMid.wrapping === 'mirrored-repeat'),
   };
   const cutoff = { value: nodes.letter_front_shell.geometry.boundingBox!.max.y - .0001 };
@@ -461,13 +917,28 @@ export function decorateHybrid(
   clipPin(materials.top_eye_pin, cutoff);
   nodes.letter_back.visible = !wrapped;
   nodes.letter_mid.visible = showMid;
+  nodes.letter_front_shell.visible = true;
   for (const name of Object.keys(nodes) as (keyof typeof nodes)[]) {
     nodes[name].material = materials[name];
     nodes[name].renderOrder = letterRenderOrder[name];
   }
   const extraMeshes: Mesh[] = [];
-  const extraMaterials: MeshBasicMaterial[] = [];
+  const extraMaterials: Material[] = [];
   const extraGeometries: BufferGeometry[] = [];
+  if (pearlIvory && nodes.letter_front_shell.parent) {
+    const solidMaterial = createMilkySolidMaterial(shell, colorId, shellMap, shellMetalnessMap);
+    const solidShell = new Mesh(nodes.letter_front_shell.geometry, solidMaterial);
+    solidShell.name = 'letter_front_shell_solid';
+    solidShell.position.copy(nodes.letter_front_shell.position);
+    solidShell.quaternion.copy(nodes.letter_front_shell.quaternion);
+    solidShell.scale.copy(nodes.letter_front_shell.scale);
+    solidShell.visible = true;
+    solidShell.renderOrder = 1;
+    solidShell.raycast = () => {};
+    nodes.letter_front_shell.parent.add(solidShell);
+    extraMeshes.push(solidShell);
+    extraMaterials.push(solidMaterial);
+  }
   if (swirl && showMid && nodes.letter_mid.parent) {
     const sliceMaterial = createSwirlMaterial(shell, midMap, .35);
     extraMaterials.push(sliceMaterial);
@@ -489,6 +960,39 @@ export function decorateHybrid(
       { z: 0.0022, du: 0.06, dv: -0.05 },
       { z: -0.0022, du: -0.05, dv: 0.06 },
     ];
+    depths.forEach(({ z, du, dv }, index) => {
+      const geometry = nodes.letter_mid.geometry.clone();
+      const sourceUv = geometry.getAttribute('uv');
+      const uv = new Float32Array(sourceUv.count * 2);
+      for (let i = 0; i < sourceUv.count; i++) {
+        uv[i * 2] = sourceUv.getX(i) + du;
+        uv[i * 2 + 1] = sourceUv.getY(i) + dv;
+      }
+      geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+      extraGeometries.push(geometry);
+      const slice = nodes.letter_mid.clone();
+      slice.name = `letter_mid_depth_${index + 1}`;
+      slice.geometry = geometry;
+      slice.position.z += z;
+      slice.scale.x *= .97;
+      slice.scale.y *= .97;
+      slice.material = sliceMaterial;
+      slice.renderOrder = letterRenderOrder.letter_mid;
+      slice.raycast = () => {};
+      parent.add(slice);
+      extraMeshes.push(slice);
+    });
+  } else if (inlayKind && showMid && nodes.letter_mid.parent) {
+    const parent = nodes.letter_mid.parent;
+    const sliceLow = crystalEpoxy ? .42 : .55;
+    const sliceHigh = crystalEpoxy ? .58 : .55;
+    const sliceMaterial = createInlayMaterial(inlayKind, 'slice', shell, midMap, midMetalnessMap, sliceLow, sliceHigh);
+    extraMaterials.push(sliceMaterial);
+    const depths = crystalEpoxy
+      ? [{ z: 0.0020, du: 0.035, dv: -0.025 }, { z: -0.0020, du: -0.03, dv: 0.03 }]
+      : pearlIvory
+        ? [{ z: 0.0020, du: 0.018, dv: -0.015 }, { z: -0.0020, du: -0.015, dv: 0.018 }]
+        : [{ z: 0.0018, du: 0.025, dv: -0.02 }, { z: -0.0018, du: -0.02, dv: 0.025 }];
     depths.forEach(({ z, du, dv }, index) => {
       const geometry = nodes.letter_mid.geometry.clone();
       const sourceUv = geometry.getAttribute('uv');

@@ -337,9 +337,7 @@
       "mode": "parallax-25d",
       "multiColorNote": false,
       "letterBack": {
-        "color": "#F5E6B8",
-        "opacity": 0.34,
-        "roughness": 0.15,
+        "roughness": 0.03,
         "metalness": 0.0
       },
       "letterMid": {
@@ -348,20 +346,45 @@
         "metalnessMap": "textures/Tex_Lichera_GoldenFlower_metalness.webp",
         "wrapping": "clamp-to-edge",
         "roughness": 0.32,
-        "metalness": 0.95
+        "metalness": 0.95,
+        "opacity": 0.96
       },
       "letterFrontShell": {
-        "color": "#FFF8E6",
-        "opacity": 0.06,
+        "color": "#E8BD5B",
+        "opacity": 0.14,
         "roughness": 0.03,
         "clearcoat": 1.0,
-        "clearcoatRoughness": 0.02,
+        "clearcoatRoughness": 0.015,
         "ior": 1.54,
         "reflectivity": 0.9,
-        "envMapIntensity": 1.85,
+        "envMapIntensity": 2.0,
         "specularIntensity": 1.0,
-        "edgeColor": "#C9ECFF",
-        "edgeAlpha": 0.5
+        "edgeColor": "#FFE094",
+        "edgeAlpha": 0.5,
+        "wrap": "crystal-epoxy",
+        "opaque": false,
+        "palette": [
+          "#D9930C",
+          "#FFD64F"
+        ],
+        "floralPalette": [
+          "#D2B47D",
+          "#EAD8AC"
+        ],
+        "foilPalette": [
+          "#7A4606",
+          "#E5A412",
+          "#FFE46B"
+        ],
+        "crystalGlowColor": "#D9A234",
+        "crystalSideGlowColor": "#DFAA3D"
+      },
+      "sideWall": {
+        "motifStrength": 0.16,
+        "opacity": 0.34,
+        "baseColor": "#FFE094",
+        "metalnessScale": 0.0,
+        "fresnelBoost": 0.54
       }
     },
     "lichera-jasmine-lumire": {
@@ -369,9 +392,7 @@
       "mode": "parallax-25d",
       "multiColorNote": false,
       "letterBack": {
-        "color": "#FBF8F1",
-        "opacity": 0.2,
-        "roughness": 0.12,
+        "roughness": 0.03,
         "metalness": 0.0
       },
       "letterMid": {
@@ -380,20 +401,47 @@
         "metalnessMap": "textures/Tex_Lichera_JasmineLumire_metalness.webp",
         "wrapping": "clamp-to-edge",
         "roughness": 0.28,
-        "metalness": 0.95
+        "metalness": 0.95,
+        "opacity": 0.96
       },
       "letterFrontShell": {
         "color": "#FFFFFF",
-        "opacity": 0.06,
+        "opacity": 0.04,
         "roughness": 0.03,
         "clearcoat": 1.0,
-        "clearcoatRoughness": 0.02,
+        "clearcoatRoughness": 0.015,
         "ior": 1.54,
         "reflectivity": 0.9,
-        "envMapIntensity": 1.85,
+        "envMapIntensity": 2.0,
         "specularIntensity": 1.0,
-        "edgeColor": "#C9ECFF",
-        "edgeAlpha": 0.5
+        "edgeColor": "#F5EFE2",
+        "edgeAlpha": 0.5,
+        "wrap": "pearl-ivory",
+        "opaque": false,
+        "pigmentOpacity": 0.02,
+        "palette": [
+          "#D9930C",
+          "#FFD64F"
+        ],
+        "pearlColor": "#DFD8C8",
+        "pearlHighlight": "#ECE6DA",
+        "foilPalette": [
+          "#6E3E05",
+          "#E09F10",
+          "#FFE060"
+        ],
+        "marblePalette": [
+          "#C7BEB0",
+          "#DDD5C6",
+          "#EAE4D7"
+        ]
+      },
+      "sideWall": {
+        "motifStrength": 1.0,
+        "opacity": 0.17,
+        "baseColor": "#F5EFE2",
+        "metalnessScale": 0.0,
+        "fresnelBoost": 0.46
       }
     },
     "lichera-golden-crystal": {
@@ -401,12 +449,7 @@
       "mode": "parallax-25d",
       "multiColorNote": true,
       "letterBack": {
-        "proceduralSplit": "diagonal-half",
-        "solidSideColor": "#E88CA8",
-        "solidSideOpacity": 0.62,
-        "clearSideColor": "#FFF7EA",
-        "clearSideOpacity": 0.2,
-        "roughness": 0.14,
+        "roughness": 0.03,
         "metalness": 0.0
       },
       "letterMid": {
@@ -415,20 +458,45 @@
         "metalnessMap": "textures/Tex_Lichera_GoldenCrystal_metalness.webp",
         "wrapping": "clamp-to-edge",
         "roughness": 0.22,
-        "metalness": 0.96
+        "metalness": 0.96,
+        "opacity": 0.96
       },
       "letterFrontShell": {
-        "color": "#FFFDF8",
-        "opacity": 0.06,
+        "color": "#FFFFFF",
+        "opacity": 0.04,
         "roughness": 0.03,
         "clearcoat": 1.0,
-        "clearcoatRoughness": 0.02,
+        "clearcoatRoughness": 0.015,
         "ior": 1.54,
         "reflectivity": 0.9,
-        "envMapIntensity": 1.85,
+        "envMapIntensity": 2.0,
         "specularIntensity": 1.0,
-        "edgeColor": "#C9ECFF",
-        "edgeAlpha": 0.5
+        "edgeColor": "#FFB5D6",
+        "edgeAlpha": 0.5,
+        "wrap": "rose-split",
+        "opaque": false,
+        "palette": [
+          "#D9930C",
+          "#FFD64F"
+        ],
+        "pigmentTint": "#F47DB0",
+        "pigmentOpacity": 0.34,
+        "clearRim": "#FFF6E5",
+        "foilPalette": [
+          "#4E2802",
+          "#8F5105",
+          "#D9930C",
+          "#FFD64F"
+        ],
+        "roseGlowColor": "#E86BA0",
+        "roseGlowRimColor": "#FFA8CE"
+      },
+      "sideWall": {
+        "motifStrength": 0.3,
+        "opacity": 0.58,
+        "baseColor": "#F47DB0",
+        "metalnessScale": 0.0,
+        "fresnelBoost": 0.58
       }
     },
     "lichera-dark-galaxy": {
@@ -436,27 +504,44 @@
       "mode": "textured-2d",
       "multiColorNote": true,
       "letterBack": {
+        "roughness": 0.03,
+        "metalness": 0.0
+      },
+      "letterMid": {
+        "visible": false,
         "map": "textures/Tex_Lichera_DarkGalaxy.webp",
         "wrapping": "clamp-to-edge",
-        "opacity": 1.0,
         "roughness": 0.24,
         "metalness": 0.12
       },
-      "letterMid": {
-        "visible": false
-      },
       "letterFrontShell": {
-        "color": "#D8F6F8",
-        "opacity": 0.06,
-        "roughness": 0.03,
+        "color": "#FFFFFF",
+        "opacity": 1.0,
+        "roughness": 0.04,
         "clearcoat": 1.0,
-        "clearcoatRoughness": 0.02,
+        "clearcoatRoughness": 0.015,
         "ior": 1.54,
         "reflectivity": 0.9,
-        "envMapIntensity": 1.85,
+        "envMapIntensity": 1.9,
         "specularIntensity": 1.0,
-        "edgeColor": "#C9ECFF",
-        "edgeAlpha": 0.5
+        "edgeColor": "#18A4C8",
+        "edgeAlpha": 0.5,
+        "wrap": "galaxy-obsidian",
+        "opaque": true,
+        "palette": [
+          "#04070B",
+          "#062538",
+          "#005A7E",
+          "#058AB3",
+          "#18A4C8"
+        ]
+      },
+      "sideWall": {
+        "motifStrength": 1.0,
+        "opacity": 1.0,
+        "baseColor": "#04070B",
+        "metalnessScale": 0.0,
+        "fresnelBoost": 0.5
       }
     }
   }

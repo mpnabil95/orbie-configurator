@@ -59,7 +59,8 @@ export interface LicheraRecipe {
     readonly specularIntensity?: number;
     readonly edgeColor?: string;
     readonly edgeAlpha?: number;
-    readonly wrap?: 'emerald-smoke' | 'pastel-smoke' | 'flowers-and-foil';
+    readonly wrap?: 'emerald-smoke' | 'pastel-smoke' | 'flowers-and-foil'
+      | 'crystal-epoxy' | 'pearl-ivory' | 'rose-split' | 'galaxy-obsidian';
     readonly opaque?: boolean;
     readonly palette?: readonly string[];
     readonly pigmentOpacity?: number;
@@ -67,6 +68,14 @@ export interface LicheraRecipe {
     readonly metalness?: number;
     readonly pearlColor?: string;
     readonly pearlHighlight?: string;
+    readonly clearRim?: string;
+    readonly foilPalette?: readonly string[];
+    readonly floralPalette?: readonly string[];
+    readonly marblePalette?: readonly string[];
+    readonly roseGlowColor?: string;
+    readonly roseGlowRimColor?: string;
+    readonly crystalGlowColor?: string;
+    readonly crystalSideGlowColor?: string;
   };
   readonly sideWall?: LicheraSideWall;
   readonly inclusions?: {
