@@ -10,6 +10,7 @@ import { isColorArchived, visibleProducts } from '../../application/catalogAvail
 import { useAvailability } from '../catalog/catalogContext';
 import CatalogConnectorSpotlight from '../components/catalog/CatalogConnectorSpotlight';
 import CatalogInspectDialog from '../components/catalog/CatalogInspectDialog';
+import LicheraCatalogCard, { type LicheraChoice } from '../components/catalog/LicheraCatalogCard';
 import LicheraDesignCard from '../components/catalog/LicheraDesignCard';
 import LicheraInspectDialog from '../components/catalog/LicheraInspectDialog';
 import { LICHERA_DESIGNS } from '../components/catalog/licheraPhotos';
@@ -102,6 +103,7 @@ function KatalogView({
   const { copy } = useLocale();
   const page = copy.catalogPage;
   const navigate = useNavigate();
+  const [licheraChoice, setLicheraChoice] = useState<LicheraChoice>();
   const availability = useAvailability();
   const [inspectedDesign, setInspectedDesign] = useState<string | null>(null);
   const [filter, setFilter] = useState<CatalogFilter>(
@@ -117,20 +119,17 @@ function KatalogView({
 
   const grouped = useMemo(() => {
     const byRole: Record<ProductRole, Product[]> = { base: [], connector: [], chain: [], charm: [] };
-    // Charms are shown as LICHÉRA designs below; every charm stays available in the Studio.
-    for (const product of catalog.selectableCards) if (product.role !== 'charm') byRole[product.role].push(product);
+    for (const product of catalog.selectableCards) byRole[product.role].push(product);
     return byRole;
   }, [catalog]);
 
-  const charmDesigns = useMemo(() => {
+  const photoDesigns = useMemo(() => {
     const onSale = catalog.selectableCards.filter(product => product.series);
     return LICHERA_DESIGNS.map(design => ({
       design,
       letters: onSale.filter(({ id }) => !design.colorId || !isColorArchived(availability, id, design.colorId)),
     })).filter(({ letters }) => letters.length > 0);
   }, [catalog, availability]);
-
-  const cardCount = (role: ProductRole) => role === 'charm' ? charmDesigns.length : grouped[role].length;
 
   useEffect(() => {
     if (
@@ -146,15 +145,16 @@ function KatalogView({
     return () => window.clearTimeout(timer);
   }, [anchor]);
 
-  const shownCount = GROUP_ORDER.filter((role) => filter === 'all' || filter === role)
-    .reduce((sum, role) => sum + cardCount(role), 0);
+  const filteredCount = catalog.selectableCards.filter(
+    (product) => filter === 'all' || product.role === filter,
+  ).length;
 
   const counterText =
     filter === 'all'
       ? replaceTemplate(page.countAll, {
-          cards: shownCount,
+          cards: catalog.selectableCards.length,
         })
-      : replaceTemplate(page.countFiltered, { count: shownCount });
+      : replaceTemplate(page.countFiltered, { count: filteredCount });
 
   return (
     <div className="relative overflow-hidden bg-orbie-light">
@@ -261,7 +261,7 @@ function KatalogView({
                     <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
                       {page.selectableLabel} •{' '}
                       {replaceTemplate(page.count, {
-                        count: cardCount(group),
+                        count: groupItems.length,
                       })}
                     </p>
                     <h2
@@ -272,7 +272,7 @@ function KatalogView({
                     </h2>
                   </div>
 
-                  {cardCount(group) === 0 ? (
+                  {groupItems.length === 0 && !(group === 'charm' && licheraChoice) ? (
                     <p className="mt-6 rounded-card border border-dashed border-chrome-silver bg-paper-white p-6 text-sm text-ink-muted">
                       {page.empty}
                     </p>
@@ -283,12 +283,21 @@ function KatalogView({
                       })}
                       className="mt-6 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3"
                     >
-                      {group === 'charm' && charmDesigns.map((offered) => (
-                        <li data-aos="up" key={offered.design.slug} className="h-full">
-                          <LicheraDesignCard offered={offered} onInspect={() => setInspectedDesign(offered.design.slug)} />
-                        </li>
-                      ))}
-                      {groupItems.map((product) => (
+                      {group === 'charm' && <li className="md:col-span-2">
+                        <LicheraCatalogCard letters={catalog.products.filter(product => product.series)}
+                          picked={licheraChoice} onPick={setLicheraChoice}
+                          actions={(product, colorId, unavailable) => <div className="flex flex-wrap gap-2">
+                            <button type="button" disabled={!colorId} className="orbie-btn border border-chrome-silver bg-paper-white px-4 py-2 text-xs"
+                              onClick={() => { if (colorId) setInspectedProduct({ productId: product.id, colorId }); }}>
+                              {copy.lichera.preview}
+                            </button>
+                            <button type="button" disabled={unavailable} className="orbie-btn orbie-btn--blue px-4 py-2 text-xs disabled:opacity-50"
+                              onClick={() => navigate(ROUTE_PATHS.studio, { state: { licheraChoice: { productId: product.id, colorId } } })}>
+                              {copy.lichera.addInStudio}
+                            </button>
+                          </div>} />
+                      </li>}
+                      {groupItems.filter(product => !product.series).map((product) => (
                         <li data-aos="up" key={product.id} className="h-full">
                           <CatalogProductCard
                             product={product}
@@ -299,6 +308,20 @@ function KatalogView({
                       ))}
                     </ul>
                   )}
+
+                  {group === 'charm' && photoDesigns.length > 0 && <>
+                    <h3 id="catalog-lichera-photos-title" className="mt-12 font-display text-xl font-bold tracking-[-0.01em] text-deep-ink">
+                      {copy.lichera.photoCardsTitle}
+                    </h3>
+                    <ul aria-labelledby="catalog-lichera-photos-title"
+                      className="mt-6 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
+                      {photoDesigns.map((offered) => (
+                        <li data-aos="up" key={offered.design.slug} className="h-full">
+                          <LicheraDesignCard offered={offered} onInspect={() => setInspectedDesign(offered.design.slug)} />
+                        </li>
+                      ))}
+                    </ul>
+                  </>}
                 </section>
               );
             })}
@@ -321,9 +344,9 @@ function KatalogView({
           </div>
 
           <LicheraInspectDialog catalog={catalog}
-            offered={charmDesigns.find(({ design }) => design.slug === inspectedDesign)}
+            offered={photoDesigns.find(({ design }) => design.slug === inspectedDesign)}
             onClose={() => setInspectedDesign(null)}
-            onAdd={licheraChoice => navigate(ROUTE_PATHS.studio, { state: { licheraChoice } })}
+            onAdd={choice => navigate(ROUTE_PATHS.studio, { state: { licheraChoice: choice } })}
           />
 
           <CatalogInspectDialog catalog={catalog}

@@ -56,7 +56,7 @@ it('shows server names and prices everywhere and no bundled price', () => {
     for (const price of bundled) expect(html, `${name} ${price}`).not.toMatch(new RegExp(`${price.replace('.', '\\.')}(?![\\d.])`));
     for (const { nameId } of wp5Context.catalog.products) expect(html, name).not.toContain(`>${nameId}<`);
   }
-  for (const product of products.filter(p => p.role !== 'charm' || p.id === 'charm-lichera-letter-g')) {
+  for (const product of products.filter(p => !p.series || p.id === 'charm-lichera-letter-a')) {
     expect(pages.catalog).toContain(formatSimulatedIdr(product.unitPriceIdr));
   }
   for (const html of [pages.home, pages.studio, pages.order]) expect(html).toContain(formatSimulatedIdr(total));
@@ -159,6 +159,25 @@ it('warns about a quantity above the stock in the dialog and in the message', ()
 });
 
 
+it('groups active letters and displays the selected live price and preorder lead time', () => {
+  const live = fromApi(editedCatalog((data, product) => {
+    data.products['charm-lichera-letter-w'].status = 'archived';
+    Object.assign(data.products['charm-lichera-letter-a'], {
+      fulfillmentType: 'preorder_resin', poLeadTimeDays: 23, archivedColorIds: ['lichera-frozen'],
+    });
+    product('charm-lichera-letter-a').unitPriceIdr = 12700;
+  }));
+  const html = page('/katalog#charm', live);
+  const card = html.split('data-lichera-card')[1].split('</article>')[0];
+  expect(card).toContain('Charm Inisial Resin A–Z');
+  expect(card).toContain('Pre-order 23 hari');
+  expect(card).toContain('Rp 12.700');
+  expect(card.match(/data-lichera-letter=/g)).toHaveLength(25);
+  expect(card.match(/data-color-id=/g)).toHaveLength(10);
+  expect(card).not.toContain('data-lichera-letter="W"');
+  expect(card).toContain('Tambah di Studio');
+});
+
 it('shows each LICHÉRA design with the live price, lead time and letters on sale', () => {
   const live = fromApi(editedCatalog((data, product) => {
     data.products['charm-lichera-letter-w'].status = 'archived';
@@ -187,6 +206,16 @@ it('shows each LICHÉRA design with the live price, lead time and letters on sal
     return provide(live, <LicheraInspectDialog catalog={live.context.catalog} offered={{ design, letters }}
       onClose={() => {}} onAdd={() => {}} />);
   };
+  const shown = page('/katalog', fromApi());
+  expect([...shown.matchAll(/data-lichera-design="([^"]+)"/g)].map(match => match[1])).toEqual([
+    'black-forest', 'blank', 'broken-crystal', 'dark-galaxy', 'dreamy-cloud', 'frozen',
+    'golden-crystal', 'golden-flower', 'mystic-smoke', 'mystic-veil', 'violet-allure',
+  ]);
+  // Photo, name and price only; letters, 3D and the Studio button wait behind Inspeksi.
+  const compact = shown.split('data-lichera-design="dark-galaxy"')[1].split('</article>')[0];
+  expect(compact).toContain('Inspeksi →<span class="sr-only"> Dark Galaxy</span>');
+  for (const inside of ['Tampilkan 3D', 'Tambah di Studio', 'type="range"']) expect(compact).not.toContain(inside);
+
   const popup = inspect('dark-galaxy');
   for (const part of ['Rp 12.700', 'Pre-order 23 hari', 'max="24"', 'Tampilkan 3D', 'Tambah di Studio', 'alt="Foto charm Dark Galaxy huruf G"']) {
     expect(popup).toContain(part);

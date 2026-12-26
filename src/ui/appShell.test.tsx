@@ -202,19 +202,12 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(manifestoText).not.toContain('lolos verifikasi integritas');
   });
 
-  it('renders /katalog with the parts and one photo card per LICHÉRA design', () => {
+  it('renders /katalog with 41 selectable cards across all four groups', () => {
     const html = renderRoute('/katalog');
     const ids = [...html.matchAll(/data-selectable-card="([^"]+)"/g)].map(match => match[1]);
-    expect(ids.sort()).toEqual(context.catalog.selectableCards.filter(product => product.role !== 'charm').map(product => product.id).sort());
-    expect([...html.matchAll(/data-lichera-design="([^"]+)"/g)].map(match => match[1])).toEqual([
-      'black-forest', 'blank', 'broken-crystal', 'dark-galaxy', 'dreamy-cloud', 'frozen',
-      'golden-crystal', 'golden-flower', 'mystic-smoke', 'mystic-veil', 'violet-allure',
-    ]);
-    // The cards hold photo, name and price; letters, 3D and the Studio button wait behind Inspeksi.
-    expect(html).toContain('Inspeksi →<span class="sr-only"> Dark Galaxy</span>');
-    for (const inside of ['Tampilkan 3D', 'Tambah di Studio', 'type="range"', 'data-anatomy-preview']) expect(html).not.toContain(inside);
-    expect(html).toContain('alt="Foto charm Dark Galaxy huruf G"');
-    expect(html).toContain(`${ids.length + 11} komponen`);
+    expect(ids.sort()).toEqual(context.catalog.selectableCards.filter(product => !product.series).map(product => product.id).sort());
+    expect(html.match(/data-lichera-card/g)).toHaveLength(1);
+    expect(html.match(/data-lichera-letter=/g)).toHaveLength(26);
     expect(html).toContain('Konektor yang bisa dipilih');
     expect(html).toContain('Flat Split Ring');
     expect(html).toContain('Figure-8');
@@ -225,7 +218,7 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(groupPositions.every(position => position > 0)).toBe(true);
     expect(groupPositions).toEqual([...groupPositions].sort((a, b) => a - b));
 
-    for (const product of context.catalog.selectableCards.filter(product => product.role !== 'charm')) {
+    for (const product of context.catalog.selectableCards.filter(product => !product.series)) {
       expect(html).toContain(`/image/components/${product.id}.svg`);
       for (const token of product.allowedColors.slice(0, 5)) {
         expect(html).toContain(`data-color-id="${token.colorId}"`);

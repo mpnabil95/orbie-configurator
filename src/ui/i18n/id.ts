@@ -416,6 +416,8 @@ const idCopy = {
     design: 'Desain resin',
     add: 'Tambah',
     addInStudio: 'Tambah di Studio',
+    preview: 'Pratinjau 3D',
+    photoCardsTitle: 'Desain resin LICHÉRA',
     show3d: 'Tampilkan 3D',
     showPhoto: 'Tampilkan foto',
     dragHint: 'Geser untuk memutar 360°',

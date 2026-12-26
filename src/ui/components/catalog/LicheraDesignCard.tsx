@@ -98,7 +98,7 @@ export default function LicheraDesignCard({ offered, onInspect }: {
 
           <div className="relative flex flex-1 items-center justify-between gap-3 px-1 pb-1 pt-4">
             <div>
-              <h3 className="font-display text-[17px] font-bold leading-snug tracking-[-0.01em] text-deep-ink">{name}</h3>
+              <h4 className="font-display text-[17px] font-bold leading-snug tracking-[-0.01em] text-deep-ink">{name}</h4>
               {color && <p className="mt-1 font-display text-base font-bold tabular-nums text-[#5263FF]">
                 {formatSimulatedIdr(product.unitPriceIdr)}
               </p>}

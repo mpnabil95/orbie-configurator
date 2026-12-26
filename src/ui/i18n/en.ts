@@ -417,6 +417,8 @@ const enCopy: SiteCopy = {
     design: 'Resin design',
     add: 'Add',
     addInStudio: 'Add in Studio',
+    preview: '3D preview',
+    photoCardsTitle: 'LICHÉRA resin designs',
     show3d: 'Show 3D',
     showPhoto: 'Show photo',
     dragHint: 'Drag to rotate 360°',
