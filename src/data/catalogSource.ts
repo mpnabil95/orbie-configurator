@@ -2,6 +2,7 @@ import type { CatalogAvailability, CatalogData, CatalogSource, ModelAssets } fro
 import { assetPaths, buildValidatedContext, deepFreeze } from '../domain/catalogProjection';
 import { CONTROLLED_IDENTITIES, type Manifest } from '../domain/controlledData';
 import { validateManifestAndStarter } from '../domain/validateControlledData';
+import { checkHybridInventory, checkLetterCalibration } from './licheraHybridData';
 import { createApiClient, type ApiClientOptions } from './apiClient';
 import { createBrowserByteProvider } from './loaders/browserByteProvider';
 import { loadControlledData } from './loaders/controlledDataLoader';
@@ -29,7 +30,7 @@ function checkTexts(manifest: Manifest) {
 }
 
 function decodeAvailability(raw: unknown, manifest: Manifest): CatalogAvailability {
-  if (!isRecord(raw)) return fail('products');
+  if (!isRecord(raw) || Object.keys(raw).length !== manifest.products.length) return fail('products');
   return Object.fromEntries(manifest.products.map(({ id, allowedColors }) => {
     const row = raw[id];
     if (!isRecord(row)) return fail(`products.${id}`);
@@ -49,8 +50,9 @@ function decodeAvailability(raw: unknown, manifest: Manifest): CatalogAvailabili
 }
 
 function decodeAssets(raw: unknown, manifest: Manifest): ModelAssets {
-  if (!isRecord(raw)) return fail('assets');
-  return Object.fromEntries([...new Set(manifest.products.flatMap(assetPaths))].map(path => {
+  const paths = new Set(manifest.products.flatMap(assetPaths));
+  if (!isRecord(raw) || Object.keys(raw).length !== paths.size) return fail('assets');
+  return Object.fromEntries([...paths].map(path => {
     const row = raw[path];
     if (!isRecord(row)) return fail(`assets.${path}`);
     const { url, sha256, byteSize } = row;
@@ -74,6 +76,8 @@ export function decodeCatalog(body: unknown): CatalogData {
     if (identity[key] !== CONTROLLED_IDENTITIES[key]) fail(`unsupported ${key}`);
   }
   checkTexts(manifest);
+  checkHybridInventory();
+  checkLetterCalibration(manifest.products);
   const availability = deepFreeze(decodeAvailability(data.products, manifest));
   const assets = deepFreeze(decodeAssets(data.assets, manifest));
   return {

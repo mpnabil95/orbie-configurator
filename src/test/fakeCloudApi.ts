@@ -20,7 +20,7 @@ export function createFakeCloudApi() {
 
   function resource(design: FakeDesign) {
     return {
-      id: design.id, slotNumber: null, displayName: design.displayName, catalogVersionSnapshot: '1.4.0',
+      id: design.id, slotNumber: null, displayName: design.displayName, catalogVersionSnapshot: '1.5.0',
       payloadV3: design.payloadV3, revisionToken: design.revisionToken,
       thumbnailUrl: design.thumbnail && `https://r2.example/${design.id}?signature=${next()}`,
       shareCode: design.shareCode, isPublicShare: design.isPublicShare, lastSavedAt: design.lastSavedAt,
@@ -60,7 +60,7 @@ export function createFakeCloudApi() {
       if (path.startsWith('/api/v1/shared/')) {
         const design = [...designs.values()].find(row => row.isPublicShare && row.shareCode === path.split('/').at(-1));
         return design ? reply(200, { data: { shareCode: design.shareCode, displayName: design.displayName,
-          payloadV3: design.payloadV3, thumbnailUrl: null, catalogVersionSnapshot: '1.4.0', lastSavedAt: design.lastSavedAt } })
+          payloadV3: design.payloadV3, thumbnailUrl: null, catalogVersionSnapshot: '1.5.0', lastSavedAt: design.lastSavedAt } })
           : fail(404, 'NOT_FOUND');
       }
       let id = jar.get('session') ?? '';

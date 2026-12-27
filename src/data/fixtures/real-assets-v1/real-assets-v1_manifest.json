@@ -2,10 +2,10 @@
   "fixtureIdentity": {
     "artifactId": "REAL-ASSETS-V1",
     "starterId": "bag-charm-real-asset-starter",
-    "fixtureVersion": "2.4.0",
+    "fixtureVersion": "2.5.0",
     "designSchemaVersion": 3,
     "catalogId": "real-assets-v1",
-    "catalogVersion": "1.4.0",
+    "catalogVersion": "1.5.0",
     "catalogDisplayName": "Real Assets Catalog v1",
     "referenceOnlyNotice": true,
     "pricingSimulationOnly": true
@@ -27,7 +27,7 @@
   "assetIntegrity": {
     "hashAlgorithm": "SHA-256",
     "manifestSha256": "PENDING_COMPUTE_AT_WP1_STAGING",
-    "starterPayloadSha256": "6b4d026f56a717b2bb40d4c69c374c5691467aa5f33fd02dba2f3f2c1a65acbe",
+    "starterPayloadSha256": "742aa653b906315d30ee55e2f65856c172ffd0b3b4cad76d5548865050a51c5a",
     "glbFiles": [
       {
         "productId": "base-01-star-ring",
@@ -114,32 +114,164 @@
         "optimizationGateRequired": false
       },
       {
-        "productId": "charm-lichera-letter-k",
-        "glbPath": "assets/glb/Charm_04_Lichera_K_MysticVeil.glb",
+        "productId": "chain-01-metal-extender-4link",
+        "glbPath": "assets/glb/Chain_01_Link.glb",
         "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
         "optimizationGateRequired": false
       },
       {
-        "productId": "charm-lichera-letter-k",
-        "glbPath": "assets/glb/Charm_04_Lichera_K_VioletAllure.glb",
+        "productId": "charm-lichera-letter-a",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_A.glb",
         "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
         "optimizationGateRequired": false
       },
       {
-        "productId": "charm-lichera-letter-o",
-        "glbPath": "assets/glb/Charm_04_Lichera_O_DreamyCloud.glb",
+        "productId": "charm-lichera-letter-b",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_B.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-c",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_C.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-d",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_D.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-e",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_E.glb",
         "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
         "optimizationGateRequired": false
       },
       {
         "productId": "charm-lichera-letter-f",
-        "glbPath": "assets/glb/Charm_04_Lichera_F_DarkGalaxy.glb",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_F.glb",
         "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
         "optimizationGateRequired": false
       },
       {
-        "productId": "chain-01-metal-extender-4link",
-        "glbPath": "assets/glb/Chain_01_Link.glb",
+        "productId": "charm-lichera-letter-g",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_G.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-h",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_H.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-i",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_I.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-j",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_J.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-k",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_K.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-l",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_L.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-m",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_M.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-n",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_N.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-o",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_O.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-p",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_P.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-q",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_Q.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-r",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_R.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-s",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_S.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-t",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_T.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-u",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_U.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-v",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_V.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-w",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_W.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-x",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_X.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-y",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_Y.glb",
+        "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
+        "optimizationGateRequired": false
+      },
+      {
+        "productId": "charm-lichera-letter-z",
+        "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_Z.glb",
         "sha256": "PENDING_COMPUTE_AT_WP1_STAGING",
         "optimizationGateRequired": false
       }
@@ -165,9 +297,32 @@
       "charm-01-double-starburst",
       "charm-02-crescent-moon-star",
       "charm-03-mini-star",
+      "charm-lichera-letter-a",
+      "charm-lichera-letter-b",
+      "charm-lichera-letter-c",
+      "charm-lichera-letter-d",
+      "charm-lichera-letter-e",
+      "charm-lichera-letter-f",
+      "charm-lichera-letter-g",
+      "charm-lichera-letter-h",
+      "charm-lichera-letter-i",
+      "charm-lichera-letter-j",
       "charm-lichera-letter-k",
+      "charm-lichera-letter-l",
+      "charm-lichera-letter-m",
+      "charm-lichera-letter-n",
       "charm-lichera-letter-o",
-      "charm-lichera-letter-f"
+      "charm-lichera-letter-p",
+      "charm-lichera-letter-q",
+      "charm-lichera-letter-r",
+      "charm-lichera-letter-s",
+      "charm-lichera-letter-t",
+      "charm-lichera-letter-u",
+      "charm-lichera-letter-v",
+      "charm-lichera-letter-w",
+      "charm-lichera-letter-x",
+      "charm-lichera-letter-y",
+      "charm-lichera-letter-z"
     ],
     "decorativeSideAnchorId": "top-bail",
     "connectorRuleId": "RING_TO_BAIL",
@@ -185,7 +340,7 @@
     "structuralInstances": 5,
     "structuralAttachments": 4,
     "decorativeInstances": 1,
-    "totalCatalogProducts": 18
+    "totalCatalogProducts": 41
   },
   "products": [
     {
@@ -2229,159 +2384,6 @@
       ]
     },
     {
-      "id": "charm-lichera-letter-k",
-      "nameEn": "LICHÉRA K",
-      "nameId": "LICHÉRA K",
-      "role": "charm",
-      "selectable": true,
-      "glbPath": "assets/glb/Charm_04_Lichera_K_MysticVeil.glb",
-      "dimensionsMm": {
-        "width": 40,
-        "height": 44.55,
-        "thickness": 10
-      },
-      "material": "resin",
-      "unitPriceIdr": 5000,
-      "defaultColorId": "lichera-mystic-veil",
-      "allowedColors": [
-        {
-          "colorId": "lichera-mystic-veil",
-          "labelId": "Mystic Veil",
-          "labelEn": "Mystic Veil",
-          "hex": "#FFFFFF",
-          "metalness": 0,
-          "roughness": 0.1
-        },
-        {
-          "colorId": "lichera-violet-allure",
-          "labelId": "Violet Allure",
-          "labelEn": "Violet Allure",
-          "hex": "#FFFFFF",
-          "metalness": 0,
-          "roughness": 0.1
-        }
-      ],
-      "anchors": [
-        {
-          "id": "top-bail",
-          "anchorRole": "decorative",
-          "connectorType": "bail",
-          "position": [
-            -0.145,
-            0.222,
-            0
-          ],
-          "rotation": [
-            0,
-            0,
-            0.0,
-            1.0
-          ],
-          "optionalGlbNodeName": "anchor_top_bail"
-        }
-      ],
-      "variantPaths": {
-        "lichera-mystic-veil": "assets/glb/Charm_04_Lichera_K_MysticVeil.glb",
-        "lichera-violet-allure": "assets/glb/Charm_04_Lichera_K_VioletAllure.glb"
-      }
-    },
-    {
-      "id": "charm-lichera-letter-o",
-      "nameEn": "LICHÉRA O",
-      "nameId": "LICHÉRA O",
-      "role": "charm",
-      "selectable": true,
-      "glbPath": "assets/glb/Charm_04_Lichera_O_DreamyCloud.glb",
-      "dimensionsMm": {
-        "width": 40,
-        "height": 44.55,
-        "thickness": 10
-      },
-      "material": "resin",
-      "unitPriceIdr": 5000,
-      "defaultColorId": "lichera-dreamy-cloud",
-      "allowedColors": [
-        {
-          "colorId": "lichera-dreamy-cloud",
-          "labelId": "Dreamy Cloud",
-          "labelEn": "Dreamy Cloud",
-          "hex": "#FFFFFF",
-          "metalness": 0,
-          "roughness": 0.1
-        }
-      ],
-      "anchors": [
-        {
-          "id": "top-bail",
-          "anchorRole": "decorative",
-          "connectorType": "bail",
-          "position": [
-            0,
-            0.222,
-            0
-          ],
-          "rotation": [
-            0,
-            0,
-            0.0,
-            1.0
-          ],
-          "optionalGlbNodeName": "anchor_top_bail"
-        }
-      ],
-      "variantPaths": {
-        "lichera-dreamy-cloud": "assets/glb/Charm_04_Lichera_O_DreamyCloud.glb"
-      }
-    },
-    {
-      "id": "charm-lichera-letter-f",
-      "nameEn": "LICHÉRA F",
-      "nameId": "LICHÉRA F",
-      "role": "charm",
-      "selectable": true,
-      "glbPath": "assets/glb/Charm_04_Lichera_F_DarkGalaxy.glb",
-      "dimensionsMm": {
-        "width": 32,
-        "height": 44.55,
-        "thickness": 10
-      },
-      "material": "resin",
-      "unitPriceIdr": 5000,
-      "defaultColorId": "lichera-dark-galaxy",
-      "allowedColors": [
-        {
-          "colorId": "lichera-dark-galaxy",
-          "labelId": "Dark Galaxy",
-          "labelEn": "Dark Galaxy",
-          "hex": "#FFFFFF",
-          "metalness": 0,
-          "roughness": 0.1
-        }
-      ],
-      "anchors": [
-        {
-          "id": "top-bail",
-          "anchorRole": "decorative",
-          "connectorType": "bail",
-          "position": [
-            0,
-            0.222,
-            0
-          ],
-          "rotation": [
-            0,
-            0,
-            0.0,
-            1.0
-          ],
-          "optionalGlbNodeName": "anchor_top_bail"
-        }
-      ],
-      "variantPaths": {
-        "lichera-dark-galaxy": "assets/glb/Charm_04_Lichera_F_DarkGalaxy.glb"
-      }
-    },
-    {
       "id": "chain-01-metal-extender-4link",
       "nameEn": "Metal Extender Chain (4-Link)",
       "nameId": "Rantai Besi / Extender Chain (4-Link)",
@@ -2556,14 +2558,3290 @@
           }
         ]
       }
+    },
+    {
+      "id": "charm-lichera-letter-a",
+      "nameEn": "LICHÉRA A",
+      "nameId": "LICHÉRA A",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_A.glb",
+      "dimensionsMm": {
+        "width": 39.93,
+        "height": 42.28,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            0.0,
+            0.2109,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-b",
+      "nameEn": "LICHÉRA B",
+      "nameId": "LICHÉRA B",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_B.glb",
+      "dimensionsMm": {
+        "width": 35.0,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            -0.03,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-c",
+      "nameEn": "LICHÉRA C",
+      "nameId": "LICHÉRA C",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_C.glb",
+      "dimensionsMm": {
+        "width": 36.5,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            0.005,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-d",
+      "nameEn": "LICHÉRA D",
+      "nameId": "LICHÉRA D",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_D.glb",
+      "dimensionsMm": {
+        "width": 35.0,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            -0.03,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-e",
+      "nameEn": "LICHÉRA E",
+      "nameId": "LICHÉRA E",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_E.glb",
+      "dimensionsMm": {
+        "width": 35.0,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            -0.005,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-f",
+      "nameEn": "LICHÉRA F",
+      "nameId": "LICHÉRA F",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_F.glb",
+      "dimensionsMm": {
+        "width": 32.0,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dark-galaxy",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            0.0,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-g",
+      "nameEn": "LICHÉRA G",
+      "nameId": "LICHÉRA G",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_G.glb",
+      "dimensionsMm": {
+        "width": 36.98,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            0.005,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-h",
+      "nameEn": "LICHÉRA H",
+      "nameId": "LICHÉRA H",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_H.glb",
+      "dimensionsMm": {
+        "width": 35.0,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            -0.125,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-i",
+      "nameEn": "LICHÉRA I",
+      "nameId": "LICHÉRA I",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_I.glb",
+      "dimensionsMm": {
+        "width": 10.0,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            0.0,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-j",
+      "nameEn": "LICHÉRA J",
+      "nameId": "LICHÉRA J",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_J.glb",
+      "dimensionsMm": {
+        "width": 28.0,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            0.09,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-k",
+      "nameEn": "LICHÉRA K",
+      "nameId": "LICHÉRA K",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_K.glb",
+      "dimensionsMm": {
+        "width": 40.0,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-mystic-veil",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            -0.145,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-l",
+      "nameEn": "LICHÉRA L",
+      "nameId": "LICHÉRA L",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_L.glb",
+      "dimensionsMm": {
+        "width": 32.0,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            -0.11,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-m",
+      "nameEn": "LICHÉRA M",
+      "nameId": "LICHÉRA M",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_M.glb",
+      "dimensionsMm": {
+        "width": 44.92,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            -0.155,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-n",
+      "nameEn": "LICHÉRA N",
+      "nameId": "LICHÉRA N",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_N.glb",
+      "dimensionsMm": {
+        "width": 38.0,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            -0.13,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-o",
+      "nameEn": "LICHÉRA O",
+      "nameId": "LICHÉRA O",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_O.glb",
+      "dimensionsMm": {
+        "width": 40.0,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            0.0,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-p",
+      "nameEn": "LICHÉRA P",
+      "nameId": "LICHÉRA P",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_P.glb",
+      "dimensionsMm": {
+        "width": 35.0,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            -0.03,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-q",
+      "nameEn": "LICHÉRA Q",
+      "nameId": "LICHÉRA Q",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_Q.glb",
+      "dimensionsMm": {
+        "width": 42.75,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            0.0,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-r",
+      "nameEn": "LICHÉRA R",
+      "nameId": "LICHÉRA R",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_R.glb",
+      "dimensionsMm": {
+        "width": 35.0,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            -0.025,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-s",
+      "nameEn": "LICHÉRA S",
+      "nameId": "LICHÉRA S",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_S.glb",
+      "dimensionsMm": {
+        "width": 35.01,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            -0.005,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-t",
+      "nameEn": "LICHÉRA T",
+      "nameId": "LICHÉRA T",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_T.glb",
+      "dimensionsMm": {
+        "width": 38.0,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            0.0,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-u",
+      "nameEn": "LICHÉRA U",
+      "nameId": "LICHÉRA U",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_U.glb",
+      "dimensionsMm": {
+        "width": 35.0,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            -0.125,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-v",
+      "nameEn": "LICHÉRA V",
+      "nameId": "LICHÉRA V",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_V.glb",
+      "dimensionsMm": {
+        "width": 35.31,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            -0.127,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-w",
+      "nameEn": "LICHÉRA W",
+      "nameId": "LICHÉRA W",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_W.glb",
+      "dimensionsMm": {
+        "width": 54.92,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            -0.2225,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-x",
+      "nameEn": "LICHÉRA X",
+      "nameId": "LICHÉRA X",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_X.glb",
+      "dimensionsMm": {
+        "width": 39.99,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            -0.142,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-y",
+      "nameEn": "LICHÉRA Y",
+      "nameId": "LICHÉRA Y",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_Y.glb",
+      "dimensionsMm": {
+        "width": 37.99,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            -0.137,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
+    },
+    {
+      "id": "charm-lichera-letter-z",
+      "nameEn": "LICHÉRA Z",
+      "nameId": "LICHÉRA Z",
+      "role": "charm",
+      "selectable": true,
+      "glbPath": "assets/glb/lichera/letters/Charm_04_Lichera_Z.glb",
+      "dimensionsMm": {
+        "width": 35.0,
+        "height": 44.7,
+        "thickness": 10.0
+      },
+      "material": "resin",
+      "unitPriceIdr": 5000,
+      "defaultColorId": "lichera-dreamy-cloud",
+      "allowedColors": [
+        {
+          "colorId": "lichera-dreamy-cloud",
+          "labelId": "Dreamy Cloud",
+          "labelEn": "Dreamy Cloud",
+          "hex": "#2FA4B5",
+          "metalness": 0.0,
+          "roughness": 0.18
+        },
+        {
+          "colorId": "lichera-violet-allure",
+          "labelId": "Violet Allure",
+          "labelEn": "Violet Allure",
+          "hex": "#9333EA",
+          "metalness": 0.0,
+          "roughness": 0.34
+        },
+        {
+          "colorId": "lichera-frozen",
+          "labelId": "Frozen",
+          "labelEn": "Frozen",
+          "hex": "#6BBBE6",
+          "metalness": 0.0,
+          "roughness": 0.22
+        },
+        {
+          "colorId": "lichera-broken-crystal",
+          "labelId": "Broken Crystal",
+          "labelEn": "Broken Crystal",
+          "hex": "#181A20",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-veil",
+          "labelId": "Mystic Veil",
+          "labelEn": "Mystic Veil",
+          "hex": "#121418",
+          "metalness": 0.0,
+          "roughness": 0.2
+        },
+        {
+          "colorId": "lichera-mystic-smoke",
+          "labelId": "Mystic Smoke",
+          "labelEn": "Mystic Smoke",
+          "hex": "#F6F3F2",
+          "metalness": 0.0,
+          "roughness": 0.26
+        },
+        {
+          "colorId": "lichera-black-forest",
+          "labelId": "Black Forest",
+          "labelEn": "Black Forest",
+          "hex": "#111216",
+          "metalness": 0.0,
+          "roughness": 0.16
+        },
+        {
+          "colorId": "lichera-golden-flower",
+          "labelId": "Golden Flower",
+          "labelEn": "Golden Flower",
+          "hex": "#F5E6B8",
+          "metalness": 0.0,
+          "roughness": 0.15
+        },
+        {
+          "colorId": "lichera-jasmine-lumire",
+          "labelId": "Jasmine Lumire",
+          "labelEn": "Jasmine Lumire",
+          "hex": "#FBF8F1",
+          "metalness": 0.0,
+          "roughness": 0.12
+        },
+        {
+          "colorId": "lichera-golden-crystal",
+          "labelId": "Golden Crystal",
+          "labelEn": "Golden Crystal",
+          "hex": "#E88CA8",
+          "metalness": 0.0,
+          "roughness": 0.14
+        },
+        {
+          "colorId": "lichera-dark-galaxy",
+          "labelId": "Dark Galaxy",
+          "labelEn": "Dark Galaxy",
+          "hex": "#1B2436",
+          "metalness": 0.12,
+          "roughness": 0.24
+        }
+      ],
+      "anchors": [
+        {
+          "id": "top-bail",
+          "anchorRole": "decorative",
+          "connectorType": "bail",
+          "position": [
+            0.0,
+            0.223,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "optionalGlbNodeName": "anchor_top_bail"
+        }
+      ],
+      "series": "lichera-artisan"
     }
   ],
   "initialSavedDesignV3": {
     "designSchemaVersion": 3,
     "starterId": "bag-charm-real-asset-starter",
-    "fixtureVersion": "2.4.0",
+    "fixtureVersion": "2.5.0",
     "catalogId": "real-assets-v1",
-    "catalogVersion": "1.4.0",
+    "catalogVersion": "1.5.0",
     "instances": [
       {
         "id": "instance-base",

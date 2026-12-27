@@ -2,6 +2,7 @@ import type { PersistenceNotice } from '../../../application/studioPersistenceCo
 import type { StudioNotice as StudioNoticeState } from '../../../application/studioController';
 import { useLocale } from '../../i18n/localeContext';
 import { workspaceCopy } from '../../i18n/workspace';
+import { catalogCopy } from '../../i18n/catalog';
 import { replaceTemplate } from '../../format/display';
 import type { SiteCopy } from '../../i18n/id';
 
@@ -44,6 +45,9 @@ export default function StudioNotice({
       break;
     case 'resin-sibling-bridge':
       body = studio.preview.resinSiblingBridge;
+      break;
+    case 'archived-choice':
+      body = catalogCopy[locale].archivedChoice;
       break;
     case 'command-failure':
       body = replaceTemplate(copy.commandFailure, { message: notice.message });

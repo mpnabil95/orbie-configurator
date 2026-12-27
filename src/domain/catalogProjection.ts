@@ -20,7 +20,7 @@ export function deepFreeze<T>(value: T): T {
 }
 
 export function assetPaths(product: Product): string[] {
-  return product.variantPaths ? Object.values(product.variantPaths) : [product.glbPath];
+  return [product.glbPath];
 }
 
 export function buildCatalogProjection(manifest: Manifest): CatalogProjection {

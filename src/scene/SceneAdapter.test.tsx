@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import {
-  Color, MOUSE, TOUCH, BoxGeometry, Group, Mesh, MeshStandardMaterial, type Material, PerspectiveCamera, Raycaster, Scene, Vector3,
+  Color, MOUSE, TOUCH, BoxGeometry, Group, Mesh, MeshStandardMaterial, ShaderMaterial, type Material, PerspectiveCamera, Raycaster, Scene, Vector3,
   type WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -19,14 +19,14 @@ const starter = chainAssemblyFixture();
 
 const { catalog } = buildValidatedContext(
   JSON.parse(readFileSync('src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json','utf8')),
-  { verifiedFiles: 19, totalBytes: 3814171 },
+  { verifiedFiles: 59, totalBytes: 7280703 },
 );
 
 function setup() {
   const root = new Group();
   const release = vi.fn();
   const model = createAssembly(root, {
-    preload: async () => [],
+    prepare: async () => ({ diagnostics: [], release() {} }),
     dispose() {},
     acquire() {
       const object = new Group();
@@ -301,4 +301,34 @@ it('captures the Reset View from a detached camera and preserves the live view o
   expect(invalidate).toHaveBeenCalledTimes(2);
   captureScenePreview(renderer, scene, group, camera, controls, invalidate);
   expect(render).toHaveBeenLastCalledWith(scene, camera);
+});
+
+
+it('clips the selected pin outline with the same local-Y uniform as the resin pin', () => {
+  const root = new Group();
+  const assets = new Group();
+  assets.userData.licheraHybrid = true;
+  const pin = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
+  const shell = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
+  pin.name = 'top_eye_pin';
+  shell.name = 'letter_front_shell';
+  const cutoff = { value: .0183 };
+  pin.userData.resinPinCutoffY = cutoff;
+  assets.add(pin, shell);
+  const model = createAssembly(root, {
+    prepare: async () => ({ diagnostics: [], release() {} }),
+    dispose() {},
+    acquire: () => ({ object: assets, release() {} }),
+  });
+  const design = { ...starter, instances: [{ id: 'letter', productId: 'charm-lichera-letter-a', colorId: 'lichera-mystic-smoke' }],
+    attachments: [] };
+  model.update(design, new Map([['letter', { position: [0, 0, 0], rotation: [0, 0, 0, 1] }]]), 'letter');
+  const pinOutline = (pin.children[0] as Mesh).material as ShaderMaterial;
+  const shellOutline = (shell.children[0] as Mesh).material as ShaderMaterial;
+  expect(pinOutline.uniforms.resinPinCutoffY).toBe(cutoff);
+  expect(pinOutline.fragmentShader).toContain('resinPinLocalY < resinPinCutoffY');
+  expect(shellOutline.uniforms.resinPinCutoffY).toBeUndefined();
+  const dispose = vi.spyOn(pinOutline, 'dispose');
+  model.dispose();
+  expect(dispose).toHaveBeenCalledOnce();
 });

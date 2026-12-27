@@ -1,9 +1,9 @@
 {
   "designSchemaVersion": 3,
   "starterId": "bag-charm-real-asset-starter",
-  "fixtureVersion": "2.4.0",
+  "fixtureVersion": "2.5.0",
   "catalogId": "real-assets-v1",
-  "catalogVersion": "1.4.0",
+  "catalogVersion": "1.5.0",
   "instances": [
     {
       "id": "instance-base",

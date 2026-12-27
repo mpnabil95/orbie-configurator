@@ -8,10 +8,10 @@ import {
 } from './showcaseCatalog';
 
 describe('showcaseCatalog', () => {
-  it('orders starter defaults first and includes all 18 selectable products', () => {
+  it('orders starter defaults first and includes all 41 selectable products', () => {
     const products = buildShowcaseProducts(context.catalog, context.starter);
 
-    expect(products).toHaveLength(18);
+    expect(products).toHaveLength(41);
     expect(products.slice(0, 5).map((product) => product.id)).toEqual([
       'base-04-lobster-clasp',
       'connector-01-jump-ring-10mm',
@@ -27,7 +27,7 @@ describe('showcaseCatalog', () => {
   it('windows four cards and reaches the final range without empty slots', () => {
     const products = buildShowcaseProducts(context.catalog, context.starter);
     const first = getShowcaseWindow(products, 0);
-    const last = getShowcaseWindow(products, 14);
+    const last = getShowcaseWindow(products, products.length);
 
     expect(first.visible).toHaveLength(4);
     expect(first.start).toBe(0);
@@ -36,8 +36,8 @@ describe('showcaseCatalog', () => {
     expect(first.canNext).toBe(true);
 
     expect(last.visible).toHaveLength(4);
-    expect(last.start).toBe(14);
-    expect(last.end).toBe(18);
+    expect(last.start).toBe(37);
+    expect(last.end).toBe(41);
     expect(last.canPrev).toBe(true);
     expect(last.canNext).toBe(false);
   });
@@ -54,6 +54,6 @@ describe('showcaseCatalog', () => {
   });
 
   it('formats the short catalog version from the controlled version', () => {
-    expect(shortCatalogVersion(context.catalog.identities.catalogVersion)).toBe('1.4');
+    expect(shortCatalogVersion(context.catalog.identities.catalogVersion)).toBe('1.5');
   });
 });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type {
   CatalogProjection,
   Product,
@@ -10,6 +10,7 @@ import { visibleProducts } from '../../application/catalogAvailability';
 import { useAvailability } from '../catalog/catalogContext';
 import CatalogConnectorSpotlight from '../components/catalog/CatalogConnectorSpotlight';
 import CatalogInspectDialog from '../components/catalog/CatalogInspectDialog';
+import LicheraCatalogCard, { type LicheraChoice } from '../components/catalog/LicheraCatalogCard';
 import CatalogProductCard from '../components/catalog/CatalogProductCard';
 import {
   CapsuleButton,
@@ -98,6 +99,8 @@ function KatalogView({
 }) {
   const { copy } = useLocale();
   const page = copy.catalogPage;
+  const navigate = useNavigate();
+  const [licheraChoice, setLicheraChoice] = useState<LicheraChoice>();
   const [filter, setFilter] = useState<CatalogFilter>(
     () => ANCHOR_TO_FILTER[anchor] ?? 'all',
   );
@@ -256,7 +259,7 @@ function KatalogView({
                     </h2>
                   </div>
 
-                  {groupItems.length === 0 ? (
+                  {groupItems.length === 0 && !(group === 'charm' && licheraChoice) ? (
                     <p className="mt-6 rounded-card border border-dashed border-chrome-silver bg-paper-white p-6 text-sm text-ink-muted">
                       {page.empty}
                     </p>
@@ -267,7 +270,21 @@ function KatalogView({
                       })}
                       className="mt-6 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3"
                     >
-                      {groupItems.map((product) => (
+                      {group === 'charm' && <li className="md:col-span-2">
+                        <LicheraCatalogCard letters={catalog.products.filter(product => product.series)}
+                          picked={licheraChoice} onPick={setLicheraChoice}
+                          actions={(product, colorId, unavailable) => <div className="flex flex-wrap gap-2">
+                            <button type="button" disabled={!colorId} className="orbie-btn border border-chrome-silver bg-paper-white px-4 py-2 text-xs"
+                              onClick={() => { if (colorId) setInspectedProduct({ productId: product.id, colorId }); }}>
+                              {copy.lichera.preview}
+                            </button>
+                            <button type="button" disabled={unavailable} className="orbie-btn orbie-btn--blue px-4 py-2 text-xs disabled:opacity-50"
+                              onClick={() => navigate(ROUTE_PATHS.studio, { state: { licheraChoice: { productId: product.id, colorId } } })}>
+                              {copy.lichera.addInStudio}
+                            </button>
+                          </div>} />
+                      </li>}
+                      {groupItems.filter(product => !product.series).map((product) => (
                         <li data-aos="up" key={product.id} className="h-full">
                           <CatalogProductCard
                             product={product}

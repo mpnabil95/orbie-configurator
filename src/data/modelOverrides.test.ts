@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { DefaultLoadingManager } from 'three';
@@ -102,4 +103,43 @@ it('releases a file once it is no longer used', async () => {
   expect(URL.revokeObjectURL).not.toHaveBeenCalled();
   vi.advanceTimersByTime(60_000);
   expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:test/1');
+});
+
+
+it('activates a verified repackaged letter and rejects a byte-verified change to its rig', async () => {
+  const path = 'assets/glb/lichera/letters/Charm_04_Lichera_W.glb';
+  const control = new Uint8Array(readFileSync('public/' + path));
+  const raw = new DataView(control.buffer);
+  const length = raw.getUint32(12, true);
+  const json = new TextDecoder().decode(control.slice(20, 20 + length));
+  const changedFile = (replacement: string, pattern: string) => {
+    const output = control.slice();
+    const edited = json.replace(pattern, replacement);
+    expect(edited).not.toBe(json);
+    output.set(new TextEncoder().encode(edited), 20);
+    return output;
+  };
+  const compatible = changedFile('Asset_W_02_Root', 'Asset_W_01_Root');
+  const incompatible = changedFile('letter_bad!', 'letter_back');
+  const send = vi.fn(async (url: string) => new Response(
+    url.startsWith('/sub/') ? control : url.endsWith('compatible.glb') && !url.endsWith('incompatible.glb')
+      ? compatible : incompatible,
+  ));
+  let resolve = (url: string) => url;
+  const models = createModelOverrides({
+    baseUrl: '/sub/', fetch: send as unknown as typeof fetch,
+    install: async modifier => { resolve = modifier; },
+  });
+  const assets = (name: string, content: Uint8Array) => ({ [path]: {
+    url: 'https://files.test/' + name + '.glb', byteSize: content.length,
+    sha256: createHash('sha256').update(content).digest('hex'),
+  } });
+  const accepted = await models.prepare(assets('compatible', compatible));
+  expect(accepted.key).not.toBe('');
+  accepted.activate();
+  expect(resolve('/sub/' + path)).toBe('blob:test/1');
+  const rejected = await models.prepare(assets('incompatible', incompatible));
+  expect(rejected.key).toBe('');
+  rejected.activate();
+  expect(resolve('/sub/' + path)).toBe('/sub/' + path);
 });

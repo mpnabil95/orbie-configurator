@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ACESFilmicToneMapping, DirectionalLight, Group, PerspectiveCamera,
   PMREMGenerator, Scene, WebGLRenderer, type Vector3,
@@ -6,7 +6,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { AllowedColor, CatalogProjection, Product } from '../../../domain/controlledData';
-import { createAssetProvider, type AssetProvider } from '../../../scene/assetProvider';
+import { createAssetProvider, type AssetProvider, type AssetLease } from '../../../scene/assetProvider';
 import { fitAnatomyCamera, normalizeAnatomyScene } from './anatomyPreviewMath';
 
 export interface AnatomyGlbPreviewProps {
@@ -16,7 +16,7 @@ export interface AnatomyGlbPreviewProps {
   readonly previewAria: string;
   readonly loadingLabel: string;
   readonly fallbackLabel: string;
-  readonly fallbackImage: string;
+  readonly fallbackVisual: ReactNode;
 }
 
 interface PreviewView {
@@ -27,12 +27,13 @@ interface PreviewView {
 }
 
 export default function AnatomyGlbPreview({
-  catalog, product, color, previewAria, loadingLabel, fallbackLabel, fallbackImage,
+  catalog, product, color, previewAria, loadingLabel, fallbackLabel, fallbackVisual,
 }: AnatomyGlbPreviewProps) {
   const viewport = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<PreviewView>();
   const [webglFailed, setWebglFailed] = useState(false);
   const [model, setModel] = useState<{ key: string; ready: boolean }>();
+  const showing = useRef<{ view: PreviewView; object: Group; lease: AssetLease } | null>(null);
   const key = `${product.id}/${color.colorId}`;
 
   useEffect(() => {
@@ -97,15 +98,12 @@ export default function AnatomyGlbPreview({
       light.position.set(4, 5, 6);
       scene.add(light);
       resize();
-      void provider.preload().then(() => {
-        if (!active) return;
-        setView({ provider, root, render, frame(size) {
-          fitAnatomyCamera(camera, size, host.clientWidth, host.clientHeight);
-          controls.target.set(0, 0, 0);
-          controls.update();
-          render();
-        } });
-      }, () => { if (active) setWebglFailed(true); });
+      if (active) setView({ provider, root, render, frame(size) {
+        fitAnatomyCamera(camera, size, host.clientWidth, host.clientHeight);
+        controls.target.set(0, 0, 0);
+        controls.update();
+        render();
+      } });
     } catch {
       setWebglFailed(true);
     }
@@ -118,6 +116,10 @@ export default function AnatomyGlbPreview({
       renderer.domElement.removeEventListener('webglcontextlost', lost);
       renderer.domElement.remove();
       environment?.dispose();
+      if (showing.current?.view.provider === provider) {
+        showing.current.lease.release();
+        showing.current = null;
+      }
       provider.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
@@ -126,24 +128,29 @@ export default function AnatomyGlbPreview({
 
   useEffect(() => {
     if (!view || webglFailed) return;
-    let lease;
-    try {
-      lease = view.provider.acquire(product.id, color.colorId);
-      const framed = normalizeAnatomyScene(lease.object);
-      view.root.add(framed.object);
-      view.frame(framed.size);
-      setModel({ key, ready: true });
-      const acquired = lease;
-      return () => {
-        view.root.remove(framed.object);
-        acquired.release();
-        view.render();
-      };
-    } catch {
-      view.root.clear();
-      lease?.release();
-      setModel({ key, ready: false });
-    }
+    let active = true;
+    void view.provider.prepare([{ productId: product.id, colorId: color.colorId }]).then(reservation => {
+      let lease: AssetLease | undefined;
+      try {
+        if (!active) return;
+        lease = view.provider.acquire(product.id, color.colorId);
+        const framed = normalizeAnatomyScene(lease.object, false);
+        const previous = showing.current;
+        previous?.object.removeFromParent();
+        previous?.lease.release();
+        view.root.add(framed.object);
+        showing.current = { view, object: framed.object, lease };
+        view.frame(framed.size);
+        setModel({ key, ready: true });
+        lease = undefined;
+      } catch {
+        if (active) setModel({ key, ready: false });
+      } finally {
+        lease?.release();
+        reservation.release();
+      }
+    }, () => { if (active) setModel({ key, ready: false }); });
+    return () => { active = false; };
   }, [view, webglFailed, key, product.id, color.colorId]);
 
   const failed = webglFailed || (model?.key === key && !model.ready);
@@ -152,7 +159,7 @@ export default function AnatomyGlbPreview({
     <div ref={viewport} className="absolute inset-0" aria-hidden="true" />
     <span className="sr-only">{previewAria}</span>
     {(loading || failed) && <div className="pointer-events-none absolute inset-0 grid content-center justify-items-center gap-3 p-4 text-center">
-      <img src={fallbackImage} alt="" className="h-28 w-28 object-contain" />
+      {fallbackVisual}
       <p className="rounded-pill bg-paper-white/90 px-4 py-2 text-xs text-deep-ink" role="status">
         {failed ? fallbackLabel : loadingLabel}
       </p>

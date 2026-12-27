@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react';
 import type { AllowedColor, CatalogProjection, Product, ProductRole } from '../../../domain/controlledData';
 import { useSceneCatalog } from '../../catalog/catalogContext';
-import { productVisualPath } from '../catalog/catalogView';
+import CatalogProductVisual from '../catalog/CatalogProductVisual';
 import PartGlyph from '../shared/PartGlyph';
 
 const AnatomyGlbPreview = lazy(() => import('./AnatomyGlbPreview'));
@@ -24,10 +24,10 @@ export default function AnatomyPreviewHost({ catalog, product, color, role, prev
   readonly fallbackLabel: string;
 }) {
   const sceneCatalog = useSceneCatalog(catalog);
-  const image = product && productVisualPath(product);
+  const visual = product && <CatalogProductVisual product={product} className="h-28 w-28 object-contain" />;
   const placeholder = (label: string, failed = false) => (
     <div data-anatomy-preview={failed ? 'fallback' : 'placeholder'} className="absolute inset-0 grid content-center justify-items-center gap-3 p-4 text-center">
-      {image ? <img src={image} alt="" className="h-28 w-28 object-contain" /> : <PartGlyph kind={role} className="h-28 w-28" />}
+      {visual ?? <PartGlyph kind={role} className="h-28 w-28" />}
       <p className="rounded-pill bg-paper-white/90 px-4 py-2 text-xs text-deep-ink" role="status">{label}</p>
     </div>
   );
@@ -36,7 +36,7 @@ export default function AnatomyPreviewHost({ catalog, product, color, role, prev
   return <PreviewBoundary fallback={placeholder(fallbackLabel, true)}>
     <Suspense fallback={placeholder(loadingLabel)}>
       <AnatomyGlbPreview catalog={sceneCatalog} product={product} color={color} previewAria={previewAria}
-        loadingLabel={loadingLabel} fallbackLabel={fallbackLabel} fallbackImage={productVisualPath(product)} />
+        loadingLabel={loadingLabel} fallbackLabel={fallbackLabel} fallbackVisual={visual} />
     </Suspense>
   </PreviewBoundary>;
 }

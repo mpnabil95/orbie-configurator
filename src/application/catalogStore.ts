@@ -30,8 +30,8 @@ export type CatalogSnapshot =
 function sceneKey({ catalog, starter }: ValidatedReferenceContext, modelKey: string): string {
   return JSON.stringify([
     modelKey, starter, catalog.rules, catalog.decorativePlacementPolicy, catalog.coordinateSystem,
-    catalog.products.map(({ id, role, glbPath, variantPaths, chainLinks, anchors, allowedColors }) => [
-      id, role, glbPath, variantPaths, chainLinks, anchors,
+    catalog.products.map(({ id, role, glbPath, series, chainLinks, anchors, allowedColors }) => [
+      id, role, glbPath, series, chainLinks, anchors,
       allowedColors.map(({ colorId, hex, metalness, roughness }) => [colorId, hex, metalness, roughness]),
     ]),
   ]);

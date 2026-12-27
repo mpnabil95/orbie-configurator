@@ -1,0 +1,29 @@
+import { isColorArchived, offeredColors } from '../../../application/catalogAvailability';
+import { licheraRecipe } from '../../../data/licheraHybridData';
+import type { Product } from '../../../domain/controlledData';
+import { useAvailability } from '../../catalog/catalogContext';
+import { localizeColorLabel } from '../../format/display';
+import { useLocale } from '../../i18n/localeContext';
+
+export default function LicheraDesignSwatches({ product, colorId, onColor }: {
+  product: Product; colorId?: string; onColor: (colorId: string) => void;
+}) {
+  const { locale, copy } = useLocale();
+  const availability = useAvailability();
+  return <>
+    <div role="group" aria-label={copy.lichera.design} className="flex flex-wrap gap-1.5">
+      {offeredColors(product, availability, colorId).map(color =>
+        <button type="button" key={color.colorId} aria-pressed={colorId === color.colorId}
+          data-color-id={color.colorId} disabled={isColorArchived(availability, product.id, color.colorId)}
+          onClick={() => onColor(color.colorId)}
+          className="inline-flex items-center gap-1.5 rounded-pill border border-chrome-silver bg-paper-white px-2.5 py-1 text-xs aria-pressed:border-electric-blue aria-pressed:font-semibold disabled:opacity-60">
+          <span aria-hidden="true" className="size-3 rounded-full border border-chrome-silver"
+            style={{ backgroundColor: color.hex }} />
+          {localizeColorLabel(color, locale)}
+        </button>)}
+    </div>
+    {colorId && licheraRecipe(colorId)?.multiColorNote && <p className="text-xs leading-relaxed">
+      {copy.lichera.multiColorRequestNote}
+    </p>}
+  </>;
+}

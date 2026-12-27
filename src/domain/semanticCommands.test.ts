@@ -16,6 +16,7 @@ import {
   setInstanceColor,
   swapBase,
   swapChain,
+  swapCharm,
 } from './semanticCommands';
 import type { CommandResult, SemanticDesignState } from './semanticState';
 
@@ -500,6 +501,128 @@ describe('WP2-DOM-12 swapChain overflow reject with zero partial re-map', () => 
   });
 });
 
+describe('LICHÉRA swapCharm direct in-place replacement', () => {
+  const withResinCharm = (colorId = 'lichera-violet-allure'): SemanticDesignState => {
+    const added = addDecorativeCharm(starterState(), catalog, {
+      productId: 'charm-lichera-letter-k',
+      colorId,
+      createInstanceId: () => 'instance-charm-swap',
+    });
+    if (!added.ok) throw new Error(`Expected charm add success, got ${added.reasonCode}`);
+    return added.nextState;
+  };
+
+  it('replaces product and color on the exact instance, preserves attachments and is atomic', () => {
+    const state = withResinCharm();
+    const before = JSON.stringify(state);
+    const result = swapCharm(state, catalog, {
+      instanceId: 'instance-charm-swap',
+      productId: 'charm-03-mini-star',
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.affectedInstanceId).toBe('instance-charm-swap');
+    expect(result.nextState.instances.find(instance => instance.id === 'instance-charm-swap')).toEqual({
+      id: 'instance-charm-swap',
+      productId: 'charm-03-mini-star',
+      colorId: 'silver',
+    });
+    expect(result.nextState.attachments).toEqual(state.attachments);
+    expect(result.nextState.instances.filter(instance => instance.id !== 'instance-charm-swap'))
+      .toEqual(state.instances.filter(instance => instance.id !== 'instance-charm-swap'));
+    expectFrozenSuccess(result.nextState);
+    expect(JSON.stringify(state)).toBe(before);
+  });
+
+  it('preserves the current color when allowed and falls back to the target default otherwise', () => {
+    const state = withResinCharm('lichera-mystic-veil');
+    const preserve = swapCharm(state, catalog, {
+      instanceId: 'instance-charm-swap',
+      productId: 'charm-lichera-letter-f',
+    });
+    expect(preserve.ok).toBe(true);
+    if (!preserve.ok) return;
+    expect(preserve.nextState.instances.find(instance => instance.id === 'instance-charm-swap')).toEqual({
+      id: 'instance-charm-swap',
+      productId: 'charm-lichera-letter-f',
+      colorId: 'lichera-mystic-veil',
+    });
+
+    const explicit = swapCharm(preserve.nextState, catalog, {
+      instanceId: 'instance-charm-swap',
+      productId: 'charm-lichera-letter-a',
+      colorId: 'lichera-black-forest',
+    });
+    expect(explicit.ok).toBe(true);
+    if (!explicit.ok) return;
+    expect(explicit.nextState.instances.find(instance => instance.id === 'instance-charm-swap')?.colorId)
+      .toBe('lichera-black-forest');
+
+    const metal = swapCharm(explicit.nextState, catalog, {
+      instanceId: 'instance-charm-swap',
+      productId: 'charm-01-double-starburst',
+    });
+    expect(metal.ok).toBe(true);
+    if (!metal.ok) return;
+    expect(metal.nextState.instances.find(instance => instance.id === 'instance-charm-swap')).toEqual({
+      id: 'instance-charm-swap',
+      productId: 'charm-01-double-starburst',
+      colorId: 'silver',
+    });
+  });
+
+  it('rejects missing/non-charm targets, unknown/unselectable/non-charm products and disallowed colors atomically', () => {
+    const state = withResinCharm();
+    const before = JSON.stringify(state);
+    const unchanged = () => {
+      expect(JSON.stringify(state)).toBe(before);
+    };
+    expectFailure(swapCharm(state, catalog, {
+      instanceId: 'ghost-instance', productId: 'charm-03-mini-star',
+    }), 'WP2-INSTANCE-NOT-FOUND');
+    expectFailure(swapCharm(state, catalog, {
+      instanceId: 'instance-base', productId: 'charm-03-mini-star',
+    }), 'WP2-INVALID-PRODUCT-ROLE');
+    expectFailure(swapCharm(state, catalog, {
+      instanceId: 'instance-charm-swap', productId: 'ghost-product',
+    }), 'WP2-PRODUCT-NOT-FOUND');
+    expectFailure(swapCharm(state, catalog, {
+      instanceId: 'instance-charm-swap', productId: 'base-01-star-ring',
+    }), 'WP2-INVALID-PRODUCT-ROLE');
+    expectFailure(swapCharm(state, catalog, {
+      instanceId: 'instance-charm-swap', productId: 'charm-03-mini-star', colorId: 'gold',
+    }), 'WP2-COLOR-NOT-ALLOWED');
+
+    const tamperedManifest = JSON.parse(manifestJson) as Manifest;
+    const charm = tamperedManifest.products.find(product => product.id === 'charm-03-mini-star');
+    if (!charm) throw new Error('missing charm fixture');
+    (charm as { selectable: boolean }).selectable = false;
+    const tamperedCatalog = buildCatalogProjection(tamperedManifest);
+    expectFailure(swapCharm(state, tamperedCatalog, {
+      instanceId: 'instance-charm-swap', productId: 'charm-03-mini-star',
+    }), 'WP2-PRODUCT-NOT-SELECTABLE');
+    unchanged();
+  });
+
+  it('runs full semantic validation on the candidate and leaves input state untouched on failure', () => {
+    const state = withResinCharm();
+    const invalid = {
+      ...state,
+      instances: state.instances.map(instance => instance.id === 'instance-base'
+        ? { ...instance, colorId: 'bogus-color' } : instance),
+    };
+    const before = JSON.stringify(invalid);
+    const failure = swapCharm(invalid, catalog, {
+      instanceId: 'instance-charm-swap', productId: 'charm-03-mini-star',
+    });
+    expectFailure(failure, 'WP2-COLOR-NOT-ALLOWED');
+    expect(failure).toMatchObject({ stateUnchanged: true });
+    expect(JSON.stringify(invalid)).toBe(before);
+    if (failure.ok) return;
+    expect(failure.message).toContain('bogus-color');
+  });
+});
+
 describe('WP2-DOM-13 setInstanceColor including selectable connector', () => {
   it('changes connector-01-jump-ring color and other roles atomically', () => {
     const state = starterState();
@@ -876,7 +999,7 @@ it('keeps a clear 6 mm end-slot branch and rejects a swap into a blocked 6 mm jo
   expect(movedBase.nextState.attachments).toEqual(branch.nextState.attachments);
 });
 
-it('checks the selected K visual when offering or validating a 6 mm plastic bridge', () => {
+it('keeps all K designs on the same plastic bridge policy', () => {
   const swapped = swapChain(starterState(), catalog, { targetProductId: 'chain-02-plastic-oval' });
   if (!swapped.ok) throw Error(swapped.message);
   const state = swapped.nextState;
@@ -889,17 +1012,18 @@ it('checks the selected K visual when offering or validating a 6 mm plastic brid
   const port = (colorId: string) => listAvailableAnchors(state,catalog,request.productId,request.bridgeProductId,colorId)
     .find(a => a.instanceId === request.parentInstanceId && a.anchorId === request.parentAnchorId);
   expect(port('lichera-mystic-veil')).toBeUndefined();
-  expect(port('lichera-violet-allure')).toMatchObject({ canAttachDirectly: false, canAutoBridge: true });
-  const violet = attachComponent(state,catalog,{...request,colorId:'lichera-violet-allure'});
-  if (!violet.ok) throw Error(violet.message);
-  expectFailure(setInstanceColor(violet.nextState,catalog,{
-    instanceId: violet.affectedInstanceId,targetColorId:'lichera-mystic-veil',
-  }),'WP2-RULE-NOT-ALLOWED');
+  expect(port('lichera-violet-allure')).toBeUndefined();
+  expectFailure(attachComponent(state,catalog,{...request,colorId:'lichera-violet-allure'}), 'WP2-INVALID-PRODUCT-ROLE');
   const auto = attachComponent(state,catalog,{
     ...request,bridgeProductId:undefined,colorId:'lichera-mystic-veil',
   });
   if (!auto.ok) throw Error(auto.message);
   expect(auto.nextState.instances.find(i => i.id === auto.bridgeInstanceId)?.productId).toBe('connector-01-jump-ring-10mm');
+  for (const { colorId } of catalog.productById[request.productId].allowedColors) {
+    const changed = setInstanceColor(auto.nextState,catalog,{instanceId:auto.affectedInstanceId,targetColorId:colorId});
+    expect(changed).toMatchObject({ ok: true });
+    if (changed.ok) expect(changed.nextState.attachments).toEqual(auto.nextState.attachments);
+  }
 });
 
 it('uses a bridge when the chainless placement helper reaches an occupied resin ring', () => {

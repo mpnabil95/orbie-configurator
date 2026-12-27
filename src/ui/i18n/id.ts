@@ -410,6 +410,15 @@ const idCopy = {
     disclaimer:
       'Demo referensi digital MVP-D06 • Simpan manual tanpa akun atau sinkronisasi cloud.',
   },
+  lichera: {
+    title: 'Charm Inisial Resin A–Z — ORBIÉ × LICHÉRA',
+    letter: 'Huruf',
+    design: 'Desain resin',
+    add: 'Tambah',
+    addInStudio: 'Tambah di Studio',
+    preview: 'Pratinjau 3D',
+    multiColorRequestNote: 'Pratinjau 3D menampilkan 1 warna perwakilan desain. Ingin kombinasi warna resin berbeda? Tuliskan permintaanmu di catatan pemesanan.',
+  },
   studio: {
     banner: {
       badge: 'MVP-D06',
@@ -434,6 +443,12 @@ const idCopy = {
       badge: 'Instans terpilih',
       colorGroup: 'Warna komponen',
       addCharm: 'Tambah charm',
+      swapCharm: 'Ganti Charm',
+      swapSelectedCharm: 'Ganti Charm Terpilih',
+      addAsNew: 'Tambah sebagai Baru',
+      swapCharmLetters: 'Ganti huruf LICHÉRA',
+      swapCharmOtherMetal: 'Charm logam lain',
+      swapCharmMetal: 'Charm logam cepat',
       removeCharm: 'Hapus charm',
       protectedNote: 'Komponen dasar dilindungi. Pilih komponen lain untuk menghapusnya.',
       deleteComponent: 'Hapus Komponen',

@@ -11,7 +11,7 @@ import { resolveTransforms } from './resolveTransforms';
 const starter = chainAssemblyFixture();
 
 const manifest: Manifest = JSON.parse(readFileSync('src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json','utf8'));
-const { catalog } = buildValidatedContext(manifest, { verifiedFiles: 19, totalBytes: 3814171 });
+const { catalog } = buildValidatedContext(manifest, { verifiedFiles: 59, totalBytes: 7280703 });
 const products = (role: string) => catalog.products.filter(p => p.role === role);
 function next(result: CommandResult) {
   if (!result.ok) throw Error(result.message);

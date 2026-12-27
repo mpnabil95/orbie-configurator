@@ -222,7 +222,12 @@ describe('WP3-SD-07 malformed payload text and non-object roots', () => {
   });
 });
 
-it.each([['2.0.0','1.0.0'], ['2.1.0','1.1.0'], ['2.2.0','1.2.0'], ['2.3.0','1.2.0'], ['2.2.0','1.3.0'], ['2.3.0','1.3.0'], ['2.4.0','1.3.0'], ['2.3.0','1.4.0']])('rejects obsolete fixture %s and catalog %s', (fixtureVersion,catalogVersion) => {
+const versionPairs = [0, 1, 2, 3, 4, 5].flatMap(fixture =>
+  [0, 1, 2, 3, 4, 5].filter(catalog => fixture !== 5 || catalog !== 5)
+    .map(catalog => [`2.${fixture}.0`, `1.${catalog}.0`] as const),
+);
+
+it.each(versionPairs)('rejects obsolete fixture %s and catalog %s', (fixtureVersion,catalogVersion) => {
   const result = expectFailure(parseSavedDesignV3({ ...rawStarter(), fixtureVersion, catalogVersion }));
   expect(result.reasonCode).toBe('WP3-IDENTITY-MISMATCH');
 });

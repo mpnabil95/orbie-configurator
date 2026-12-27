@@ -1,6 +1,6 @@
-import { offeredColors } from '../../../application/catalogAvailability';
+import { isArchived, offeredColors, offeredDesignId } from '../../../application/catalogAvailability';
 import { useAvailability } from '../../catalog/catalogContext';
-import type { CatalogProjection } from '../../../domain/controlledData';
+import { LICHERA_PRODUCT_PREFIX, type CatalogProjection } from '../../../domain/controlledData';
 import type { FixtureCompatibilityEvaluation } from '../../../domain/d08Compatibility';
 import type { SemanticInstance } from '../../../domain/semanticState';
 import {
@@ -8,7 +8,7 @@ import {
   localizeColorLabel,
   localizeProductName,
 } from '../../format/display';
-import { workspaceCopy } from '../../i18n/workspace';
+import LicheraDesignSwatches from '../catalog/LicheraDesignSwatches';
 import { useLocale } from '../../i18n/localeContext';
 
 export interface InspectorPanelProps {
@@ -16,6 +16,7 @@ export interface InspectorPanelProps {
   readonly catalog: CatalogProjection;
   readonly fixtureCompatibility: FixtureCompatibilityEvaluation;
   readonly onColorChange: (colorId: string) => void;
+  readonly onSwapCharm?: (choice: { readonly productId: string; readonly colorId?: string }) => void;
   readonly canRemove: boolean;
   readonly onRemove: () => void;
   readonly onCheckCompatibility: () => void;
@@ -32,6 +33,7 @@ export default function InspectorPanel({
   catalog,
   fixtureCompatibility,
   onColorChange,
+  onSwapCharm,
   canRemove,
   onRemove,
   onCheckCompatibility,
@@ -93,7 +95,56 @@ export default function InspectorPanel({
             </span>
           </div>
 
-          <div
+          {product.role === 'charm' && onSwapCharm && <div data-swap-charms className="mt-4 grid gap-2 rounded-card border border-chrome-silver/70 bg-paper-white p-3">
+            <p className="text-xs font-semibold text-deep-ink">{inspectorCopy.swapCharm}</p>
+            {(() => {
+              const letters = catalog.selectableCards.filter(candidate => candidate.series);
+              const metalCharms = catalog.selectableCards.filter(candidate => candidate.role === 'charm' && !candidate.series);
+              const metalTargets = metalCharms.filter(candidate => product.series || candidate.id !== product.id)
+                .filter(candidate => !isArchived(availability, candidate.id) &&
+                  !!offeredDesignId(candidate, availability, selectedInstance.colorId));
+              const letterEligible = product.series || letters.some(letter => !isArchived(availability, letter.id) &&
+                !!offeredDesignId(letter, availability, selectedInstance.colorId));
+              return <>
+                {letterEligible && <div className="grid gap-1">
+                  <p className="text-[11px] font-medium text-deep-ink/70">{inspectorCopy.swapCharmLetters}</p>
+                  <div role="group" aria-label={inspectorCopy.swapCharmLetters} className="grid grid-cols-7 gap-1">
+                    {letters.map(letter => {
+                      const token = letter.id.slice(LICHERA_PRODUCT_PREFIX.length).toUpperCase();
+                      const colorId = offeredDesignId(letter, availability, selectedInstance.colorId);
+                      const active = letter.id === product.id;
+                      const disabled = isArchived(availability, letter.id) || !colorId;
+                      return <button key={letter.id} type="button" data-swap-letter={token} aria-pressed={active}
+                        disabled={disabled}
+                        onClick={() => { if (!disabled && !active && colorId) onSwapCharm({ productId: letter.id, colorId }); }}
+                        className="min-h-7 rounded-md border border-chrome-silver bg-paper-white text-[11px] font-medium aria-pressed:border-electric-blue aria-pressed:bg-soft-pink disabled:opacity-50">
+                        {token}
+                      </button>;
+                    })}
+                  </div>
+                </div>}
+                {metalTargets.length > 0 && <div className="grid gap-1">
+                  <p className="text-[11px] font-medium text-deep-ink/70">
+                    {product.series ? inspectorCopy.swapCharmMetal : inspectorCopy.swapCharmOtherMetal}
+                  </p>
+                  <div role="group" aria-label={product.series ? inspectorCopy.swapCharmMetal : inspectorCopy.swapCharmOtherMetal}
+                    className="flex flex-wrap gap-1.5">
+                    {metalTargets.map(target => {
+                      const colorId = offeredDesignId(target, availability, selectedInstance.colorId);
+                      return <button key={target.id} type="button" data-swap-metal={target.id}
+                        disabled={!colorId}
+                        onClick={() => { if (colorId) onSwapCharm({ productId: target.id, colorId }); }}
+                        className="rounded-pill border border-chrome-silver bg-paper-white px-2.5 py-1 text-[11px] font-medium disabled:opacity-50">
+                        {localizeProductName(target, locale)}
+                      </button>;
+                    })}
+                  </div>
+                </div>}
+              </>;
+            })()}
+          </div>}
+          {product.series ? <div className="mt-4 grid gap-2"><LicheraDesignSwatches product={product}
+            colorId={selectedInstance.colorId} onColor={onColorChange} /></div> : <div
             role="group"
             aria-label={inspectorCopy.colorGroup}
             className="mt-4 flex flex-wrap gap-2"
@@ -122,9 +173,7 @@ export default function InspectorPanel({
                 </button>
               );
             })}
-          </div>
-
-          {product.variantPaths && <p className="mt-3 text-xs">{workspaceCopy[locale].resin}</p>}
+          </div>}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <button type="button" disabled={!canRemove} data-persistence-trigger aria-describedby={selectedInstance.id === 'instance-base' ? 'studio-root-protection' : undefined} onClick={onRemove} className={secondaryAction}>
               {inspectorCopy.deleteComponent}

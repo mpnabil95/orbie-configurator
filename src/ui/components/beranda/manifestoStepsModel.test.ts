@@ -12,7 +12,7 @@ describe('manifesto steps model', () => {
     expect(deriveManifestoFacts(context.catalog)).toEqual({
       baseCount: 4,
       chainCount: 4,
-      charmCount: 6,
+      charmCount: 29,
       slotMin: 4,
       slotMax: 19,
       localSlotCount: 5,

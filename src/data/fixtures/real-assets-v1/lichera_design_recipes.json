@@ -1,0 +1,797 @@
+{
+  "schemaVersion": 1,
+  "brandSeries": "lichera-artisan",
+  "eyePinColorPolicy": "inherit-parent-jump-ring",
+  "silhouetteTargetNodes": [
+    "letter_front_shell",
+    "top_eye_pin"
+  ],
+  "multiColorRequestNote": {
+    "id": "Pratinjau 3D menampilkan 1 warna perwakilan desain. Ingin kombinasi warna resin berbeda? Tuliskan permintaanmu di catatan pemesanan.",
+    "en": "The 3D preview shows a representative color for this design. Want a different resin color? Add your request in the order note."
+  },
+  "renderOrder": {
+    "top_eye_pin": 0,
+    "letter_back": 1,
+    "letter_mid": 2,
+    "inclusions": 2,
+    "letter_front_shell": 3
+  },
+  "designs": {
+    "lichera-dreamy-cloud": {
+      "label": "Dreamy Cloud",
+      "mode": "procedural-cotton",
+      "multiColorNote": false,
+      "letterBack": {
+        "color": "#0086B3",
+        "opacity": 0.3,
+        "roughness": 0.03,
+        "metalness": 0
+      },
+      "letterMid": {
+        "visible": false
+      },
+      "letterFrontShell": {
+        "color": "#005A78",
+        "opacity": 0.14,
+        "roughness": 0.015,
+        "clearcoat": 1,
+        "clearcoatRoughness": 0.015,
+        "ior": 1.54,
+        "reflectivity": 0.9,
+        "envMapIntensity": 2,
+        "specularIntensity": 1,
+        "edgeColor": "#2CA6C8",
+        "edgeAlpha": 0.55,
+        "wrap": "dreamy-cloud",
+        "opaque": false,
+        "glowColor": "#006E8E",
+        "glowStrength": 0.03,
+        "sideGlowColor": "#005C7A",
+        "sideGlowStrength": 0.1,
+        "rearVolumeColor": "#00455E",
+        "rearOpacity": 0.86,
+        "rearGlowColor": "#006B8C",
+        "rearGlowStrength": 0.12,
+        "rearShimmerStrength": 0.04
+      },
+      "sideWall": {
+        "motifStrength": 0.22,
+        "opacity": 0.62,
+        "baseColor": "#2CA6C8",
+        "metalnessScale": 0,
+        "fresnelBoost": 0.4
+      },
+      "inclusions": {
+        "source": "clouds",
+        "models": [
+          "glb/inclusions/Inclusion_Cloud_01.glb",
+          "glb/inclusions/Inclusion_Cloud_02.glb",
+          "glb/inclusions/Inclusion_Cloud_03.glb"
+        ],
+        "palette": [
+          "#F0F6F8",
+          "#B8CCD4",
+          "#5A7582"
+        ],
+        "roughness": 0.96,
+        "metalness": 0,
+        "envMapIntensity": 0.18,
+        "seedOffset": 101,
+        "placementMode": "sculpted-clouds",
+        "instanceCountRange": [
+          4,
+          7
+        ],
+        "cloudWidthMmRange": [
+          7.4,
+          10.6
+        ],
+        "cloudHeightMmRange": [
+          3.2,
+          4.5
+        ],
+        "cloudDepthMmRange": [
+          2.2,
+          2.9
+        ],
+        "interiorMarginMeters": 0.00012,
+        "tiltDegrees": 10,
+        "displacementRatio": 0.16
+      }
+    },
+    "lichera-violet-allure": {
+      "label": "Violet Allure",
+      "mode": "instanced-glitter",
+      "multiColorNote": false,
+      "letterBack": {
+        "color": "#D4D0DC",
+        "opacity": 1,
+        "roughness": 0.08,
+        "metalness": 0,
+        "opaque": true,
+        "clearcoat": 1,
+        "clearcoatRoughness": 0.02,
+        "ior": 1.54,
+        "envMapIntensity": 1.15,
+        "emissive": "#0D0C12",
+        "emissiveIntensity": 0.2
+      },
+      "letterMid": {
+        "visible": false
+      },
+      "letterFrontShell": {
+        "color": "#FFFFFF",
+        "opacity": 0.04,
+        "roughness": 0.03,
+        "clearcoat": 1,
+        "clearcoatRoughness": 0.015,
+        "ior": 1.54,
+        "reflectivity": 0.9,
+        "envMapIntensity": 2,
+        "specularIntensity": 1,
+        "edgeColor": "#F8F5FD",
+        "edgeAlpha": 0.45,
+        "wrap": "violet-allure",
+        "opaque": false,
+        "sideGlowColor": "#DCD7E8",
+        "sideGlowStrength": 0.12
+      },
+      "sideWall": {
+        "motifStrength": 0.25,
+        "opacity": 0.24,
+        "baseColor": "#E8E4F0",
+        "metalnessScale": 0,
+        "fresnelBoost": 0.44
+      },
+      "inclusions": {
+        "source": "glitter",
+        "models": [
+          "glb/inclusions/Inclusion_HexGlitter.glb"
+        ],
+        "palette": [
+          "#1B0338",
+          "#3B0875",
+          "#6414BD",
+          "#A242F5"
+        ],
+        "paletteWeights": [
+          0.35,
+          0.35,
+          0.2,
+          0.1
+        ],
+        "glintColor": "#F2D4FF",
+        "roughness": 0.35,
+        "metalness": 0.44,
+        "envMapIntensity": 0.48,
+        "maxRadiusToClearanceRatio": 0.85,
+        "seedOffset": 202,
+        "placementMode": "diagonal-clusters",
+        "zoneCountRange": [
+          2,
+          3
+        ],
+        "cleanSpaceFraction": 0.3,
+        "instanceCountRange": [
+          240,
+          300
+        ],
+        "tiers": [
+          {
+            "min": 1.35,
+            "max": 1.75,
+            "share": 0.15
+          },
+          {
+            "min": 0.85,
+            "max": 1.3,
+            "share": 0.25
+          },
+          {
+            "min": 0.42,
+            "max": 0.7,
+            "share": 0.25
+          },
+          {
+            "min": 0.16,
+            "max": 0.32,
+            "share": 0.35
+          }
+        ],
+        "depthRange": [
+          0.0009,
+          0.0033
+        ],
+        "tiltDegrees": 18,
+        "facetMode": "cone",
+        "facetConeDegrees": 45,
+        "glintPower": 38,
+        "interiorMarginMeters": 0.00012
+      }
+    },
+    "lichera-frozen": {
+      "label": "Frozen",
+      "mode": "instanced-glitter",
+      "multiColorNote": true,
+      "letterBack": {
+        "color": "#05070B",
+        "opacity": 1,
+        "roughness": 0.04,
+        "metalness": 0,
+        "opaque": true,
+        "clearcoat": 1,
+        "clearcoatRoughness": 0.015,
+        "ior": 1.54,
+        "envMapIntensity": 1.8,
+        "starryMicroGlitter": true,
+        "starryColors": [
+          "#031229",
+          "#072E5E",
+          "#0E4C80",
+          "#A6F2FF"
+        ]
+      },
+      "letterMid": {
+        "visible": false
+      },
+      "letterFrontShell": {
+        "color": "#083566",
+        "opacity": 0.3,
+        "roughness": 0.03,
+        "clearcoat": 1,
+        "clearcoatRoughness": 0.015,
+        "ior": 1.54,
+        "reflectivity": 0.9,
+        "envMapIntensity": 2,
+        "specularIntensity": 1,
+        "edgeColor": "#1E6CA8",
+        "edgeAlpha": 0.55,
+        "wrap": "frozen",
+        "opaque": false
+      },
+      "sideWall": {
+        "motifStrength": 0.25,
+        "opacity": 0.56,
+        "baseColor": "#083566",
+        "metalnessScale": 0,
+        "fresnelBoost": 0.26
+      },
+      "inclusions": {
+        "source": "glitter",
+        "models": [
+          "glb/inclusions/Inclusion_HexGlitter.glb"
+        ],
+        "palette": [
+          "#031636",
+          "#062752",
+          "#0A3C70",
+          "#105282"
+        ],
+        "paletteWeights": [
+          0.5,
+          0.32,
+          0.15,
+          0.03
+        ],
+        "glintColor": "#9CEEFF",
+        "roughness": 0.36,
+        "metalness": 0.44,
+        "envMapIntensity": 0.25,
+        "maxRadiusToClearanceRatio": 0.85,
+        "seedOffset": 303,
+        "placementMode": "full-letter-stars",
+        "instanceCountRange": [
+          550,
+          650
+        ],
+        "tiers": [
+          {
+            "min": 1.15,
+            "max": 1.55,
+            "share": 0.14
+          },
+          {
+            "min": 0.65,
+            "max": 1.05,
+            "share": 0.28
+          },
+          {
+            "min": 0.32,
+            "max": 0.58,
+            "share": 0.28
+          },
+          {
+            "min": 0.13,
+            "max": 0.25,
+            "share": 0.3
+          }
+        ],
+        "depthRange": [
+          0.0009,
+          0.0034
+        ],
+        "tiltDegrees": 22,
+        "facetMode": "cone",
+        "facetConeDegrees": 48,
+        "glintPower": 52,
+        "interiorMarginMeters": 0.00012
+      }
+    },
+    "lichera-broken-crystal": {
+      "label": "Broken Crystal",
+      "mode": "instanced-shards",
+      "multiColorNote": true,
+      "letterBack": {
+        "color": "#D4CDC2",
+        "opacity": 1,
+        "roughness": 0.08,
+        "metalness": 0,
+        "opaque": true,
+        "clearcoat": 1,
+        "clearcoatRoughness": 0.02,
+        "ior": 1.54,
+        "envMapIntensity": 1.15,
+        "emissive": "#0A0908",
+        "emissiveIntensity": 0.2
+      },
+      "letterMid": {
+        "visible": false
+      },
+      "letterFrontShell": {
+        "color": "#D9C8AF",
+        "opacity": 0.14,
+        "roughness": 0.015,
+        "clearcoat": 1,
+        "clearcoatRoughness": 0.015,
+        "ior": 1.54,
+        "reflectivity": 0.9,
+        "envMapIntensity": 2,
+        "specularIntensity": 1,
+        "edgeColor": "#F5ECDC",
+        "edgeAlpha": 0.5,
+        "wrap": "broken-crystal",
+        "opaque": false,
+        "upperColor": "#E6DAC6",
+        "lowerColor": "#D9C8AF",
+        "upperOpacity": 0.26,
+        "lowerOpacity": 0.14,
+        "upperSideOpacity": 0.82,
+        "lowerSideOpacity": 0.48,
+        "liftColor": "#D4C6AE",
+        "liftStrength": 0.28,
+        "sideLiftColor": "#C4B196",
+        "sideLiftStrength": 0.16
+      },
+      "sideWall": {
+        "motifStrength": 0.2,
+        "opacity": 0.82,
+        "baseColor": "#E6DAC6",
+        "metalnessScale": 0,
+        "fresnelBoost": 0.48
+      },
+      "inclusions": {
+        "source": "glitter",
+        "models": [
+          "glb/inclusions/Inclusion_CrystalShard.glb"
+        ],
+        "palette": [
+          "#4E3728",
+          "#8E6352",
+          "#B59368",
+          "#948B81"
+        ],
+        "paletteWeights": [
+          0.25,
+          0.3,
+          0.3,
+          0.15
+        ],
+        "glintColor": "#FDEBD2",
+        "mirrorGoldColor": "#FDEBD2",
+        "roughness": 0.28,
+        "metalness": 0.5,
+        "envMapIntensity": 0.65,
+        "maxRadiusToClearanceRatio": 0.9,
+        "seedOffset": 404,
+        "placementMode": "bottom-shards",
+        "instanceCountRange": [
+          430,
+          480
+        ],
+        "fleckCount": 15,
+        "fleckBandWidth": 0.05,
+        "bottomShare": 0.37,
+        "bottomWaveAmplitude": 0.045,
+        "scaleXRange": [
+          0.55,
+          1.25
+        ],
+        "scaleYRange": [
+          0.48,
+          1.15
+        ],
+        "scaleZRange": [
+          0.45,
+          0.65
+        ],
+        "tiers": [
+          {
+            "min": 0.95,
+            "max": 1.25,
+            "share": 0.18
+          },
+          {
+            "min": 0.62,
+            "max": 0.92,
+            "share": 0.34
+          },
+          {
+            "min": 0.36,
+            "max": 0.6,
+            "share": 0.3
+          },
+          {
+            "min": 0.18,
+            "max": 0.34,
+            "share": 0.18
+          }
+        ],
+        "depthRange": [
+          0.0006,
+          0.0034
+        ],
+        "tiltDegrees": 28,
+        "facetMode": "mirror",
+        "facetConeDegrees": 45,
+        "glintPower": 44,
+        "flatShading": true,
+        "interiorMarginMeters": 0.00012
+      }
+    },
+    "lichera-mystic-veil": {
+      "label": "Mystic Veil",
+      "mode": "shell-wrap",
+      "multiColorNote": false,
+      "letterBack": {
+        "roughness": 0.03,
+        "metalness": 0
+      },
+      "letterMid": {
+        "visible": true,
+        "map": "textures/Tex_Lichera_MysticVeil.webp",
+        "wrapping": "repeat",
+        "roughness": 0.45,
+        "metalness": 0,
+        "opacity": 0.96
+      },
+      "letterFrontShell": {
+        "color": "#E6F0F6",
+        "opacity": 0.06,
+        "roughness": 0.03,
+        "clearcoat": 1,
+        "clearcoatRoughness": 0.015,
+        "ior": 1.54,
+        "reflectivity": 0.9,
+        "envMapIntensity": 2,
+        "specularIntensity": 1,
+        "edgeColor": "#EEF6FB",
+        "edgeAlpha": 0.5,
+        "wrap": "veil-smoke",
+        "opaque": false,
+        "palette": [
+          "#111B22",
+          "#263844",
+          "#637C8A",
+          "#A8BECB",
+          "#DCE9F0",
+          "#F6FAFD"
+        ]
+      },
+      "sideWall": {
+        "motifStrength": 0.22,
+        "opacity": 0.24,
+        "baseColor": "#8EA6B4",
+        "metalnessScale": 0,
+        "fresnelBoost": 0.5
+      }
+    },
+    "lichera-mystic-smoke": {
+      "label": "Mystic Smoke",
+      "mode": "shell-wrap",
+      "multiColorNote": false,
+      "letterBack": {
+        "roughness": 0.03,
+        "metalness": 0
+      },
+      "letterMid": {
+        "visible": true,
+        "map": "textures/Tex_Lichera_MysticSmoke.webp",
+        "wrapping": "mirrored-repeat",
+        "roughness": 0.42,
+        "metalness": 0,
+        "opacity": 0.92
+      },
+      "letterFrontShell": {
+        "color": "#FFFFFF",
+        "opacity": 0.06,
+        "roughness": 0.03,
+        "clearcoat": 1,
+        "clearcoatRoughness": 0.015,
+        "ior": 1.54,
+        "reflectivity": 0.9,
+        "envMapIntensity": 1.85,
+        "specularIntensity": 1,
+        "edgeColor": "#E4F5F7",
+        "edgeAlpha": 0.48,
+        "wrap": "pastel-smoke",
+        "opaque": false,
+        "pigmentOpacity": 0.92,
+        "pigmentTint": "#FFF7F1",
+        "palette": [
+          "#45B3E6",
+          "#F29A8B",
+          "#FFF8F2"
+        ]
+      },
+      "sideWall": {
+        "motifStrength": 0.22,
+        "opacity": 0.26,
+        "baseColor": "#D6EEFA",
+        "metalnessScale": 0,
+        "fresnelBoost": 0.48
+      }
+    },
+    "lichera-black-forest": {
+      "label": "Black Forest",
+      "mode": "shell-wrap",
+      "multiColorNote": false,
+      "letterBack": {
+        "roughness": 0.03,
+        "metalness": 0
+      },
+      "letterMid": {
+        "visible": false,
+        "map": "textures/Tex_Lichera_BlackForest.webp",
+        "metalnessMap": "textures/Tex_Lichera_BlackForest_metalness.webp",
+        "wrapping": "repeat",
+        "roughness": 0.34,
+        "metalness": 0.95
+      },
+      "letterFrontShell": {
+        "color": "#0B0C10",
+        "opacity": 0.06,
+        "roughness": 0.07,
+        "clearcoat": 1,
+        "clearcoatRoughness": 0.02,
+        "ior": 1.54,
+        "reflectivity": 0.9,
+        "envMapIntensity": 1.7,
+        "specularIntensity": 1,
+        "edgeColor": "#C9ECFF",
+        "edgeAlpha": 0.5,
+        "wrap": "flowers-and-foil",
+        "opaque": true,
+        "metalness": 0.95
+      },
+      "sideWall": {
+        "motifStrength": 0.9,
+        "opacity": 1,
+        "baseColor": "#0B0C10",
+        "metalnessScale": 0.85,
+        "fresnelBoost": 0.35
+      }
+    },
+    "lichera-golden-flower": {
+      "label": "Golden Flower",
+      "mode": "parallax-25d",
+      "multiColorNote": false,
+      "letterBack": {
+        "roughness": 0.03,
+        "metalness": 0
+      },
+      "letterMid": {
+        "visible": true,
+        "map": "textures/Tex_Lichera_GoldenFlower.webp",
+        "metalnessMap": "textures/Tex_Lichera_GoldenFlower_metalness.webp",
+        "wrapping": "clamp-to-edge",
+        "roughness": 0.32,
+        "metalness": 0.95,
+        "opacity": 0.96
+      },
+      "letterFrontShell": {
+        "color": "#E8BD5B",
+        "opacity": 0.14,
+        "roughness": 0.03,
+        "clearcoat": 1,
+        "clearcoatRoughness": 0.015,
+        "ior": 1.54,
+        "reflectivity": 0.9,
+        "envMapIntensity": 2,
+        "specularIntensity": 1,
+        "edgeColor": "#FFE094",
+        "edgeAlpha": 0.5,
+        "wrap": "crystal-epoxy",
+        "opaque": false,
+        "palette": [
+          "#D9930C",
+          "#FFD64F"
+        ],
+        "floralPalette": [
+          "#D2B47D",
+          "#EAD8AC"
+        ],
+        "foilPalette": [
+          "#7A4606",
+          "#E5A412",
+          "#FFE46B"
+        ],
+        "crystalGlowColor": "#D9A234",
+        "crystalSideGlowColor": "#DFAA3D"
+      },
+      "sideWall": {
+        "motifStrength": 0.16,
+        "opacity": 0.34,
+        "baseColor": "#FFE094",
+        "metalnessScale": 0,
+        "fresnelBoost": 0.54
+      }
+    },
+    "lichera-jasmine-lumire": {
+      "label": "Jasmine Lumire",
+      "mode": "parallax-25d",
+      "multiColorNote": false,
+      "letterBack": {
+        "roughness": 0.03,
+        "metalness": 0
+      },
+      "letterMid": {
+        "visible": true,
+        "map": "textures/Tex_Lichera_JasmineLumire.webp",
+        "metalnessMap": "textures/Tex_Lichera_JasmineLumire_metalness.webp",
+        "wrapping": "clamp-to-edge",
+        "roughness": 0.28,
+        "metalness": 0.95,
+        "opacity": 0.96
+      },
+      "letterFrontShell": {
+        "color": "#FFFFFF",
+        "opacity": 0.04,
+        "roughness": 0.03,
+        "clearcoat": 1,
+        "clearcoatRoughness": 0.015,
+        "ior": 1.54,
+        "reflectivity": 0.9,
+        "envMapIntensity": 2,
+        "specularIntensity": 1,
+        "edgeColor": "#F5EFE2",
+        "edgeAlpha": 0.5,
+        "wrap": "pearl-ivory",
+        "opaque": false,
+        "pigmentOpacity": 0.02,
+        "palette": [
+          "#D9930C",
+          "#FFD64F"
+        ],
+        "pearlColor": "#DFD8C8",
+        "pearlHighlight": "#ECE6DA",
+        "foilPalette": [
+          "#6E3E05",
+          "#E09F10",
+          "#FFE060"
+        ],
+        "marblePalette": [
+          "#C7BEB0",
+          "#DDD5C6",
+          "#EAE4D7"
+        ]
+      },
+      "sideWall": {
+        "motifStrength": 1,
+        "opacity": 0.17,
+        "baseColor": "#F5EFE2",
+        "metalnessScale": 0,
+        "fresnelBoost": 0.46
+      }
+    },
+    "lichera-golden-crystal": {
+      "label": "Golden Crystal",
+      "mode": "parallax-25d",
+      "multiColorNote": true,
+      "letterBack": {
+        "roughness": 0.03,
+        "metalness": 0
+      },
+      "letterMid": {
+        "visible": true,
+        "map": "textures/Tex_Lichera_GoldenCrystal.webp",
+        "metalnessMap": "textures/Tex_Lichera_GoldenCrystal_metalness.webp",
+        "wrapping": "clamp-to-edge",
+        "roughness": 0.22,
+        "metalness": 0.96,
+        "opacity": 0.96
+      },
+      "letterFrontShell": {
+        "color": "#FFFFFF",
+        "opacity": 0.04,
+        "roughness": 0.03,
+        "clearcoat": 1,
+        "clearcoatRoughness": 0.012,
+        "ior": 1.54,
+        "reflectivity": 0.9,
+        "envMapIntensity": 2.2,
+        "specularIntensity": 1,
+        "edgeColor": "#FFDCEB",
+        "edgeAlpha": 0.5,
+        "wrap": "rose-split",
+        "opaque": false,
+        "palette": [
+          "#D9930C",
+          "#FFD64F"
+        ],
+        "pigmentTint": "#F7B5D1",
+        "pigmentOpacity": 0.09,
+        "clearRim": "#FFF6E5",
+        "foilPalette": [
+          "#4E2802",
+          "#8F5105",
+          "#D9930C",
+          "#FFD64F"
+        ],
+        "roseGlowRimColor": "#F29BC2"
+      },
+      "sideWall": {
+        "motifStrength": 0.3,
+        "opacity": 0.24,
+        "baseColor": "#F7B5D1",
+        "metalnessScale": 0,
+        "fresnelBoost": 0.58
+      }
+    },
+    "lichera-dark-galaxy": {
+      "label": "Dark Galaxy",
+      "mode": "textured-2d",
+      "multiColorNote": true,
+      "letterBack": {
+        "roughness": 0.03,
+        "metalness": 0
+      },
+      "letterMid": {
+        "visible": false,
+        "map": "textures/Tex_Lichera_DarkGalaxy.webp",
+        "wrapping": "clamp-to-edge",
+        "roughness": 0.24,
+        "metalness": 0.12
+      },
+      "letterFrontShell": {
+        "color": "#FFFFFF",
+        "opacity": 1,
+        "roughness": 0.04,
+        "clearcoat": 1,
+        "clearcoatRoughness": 0.015,
+        "ior": 1.54,
+        "reflectivity": 0.9,
+        "envMapIntensity": 1.9,
+        "specularIntensity": 1,
+        "edgeColor": "#18A4C8",
+        "edgeAlpha": 0.5,
+        "wrap": "galaxy-obsidian",
+        "opaque": true,
+        "palette": [
+          "#04070B",
+          "#062538",
+          "#005A7E",
+          "#058AB3",
+          "#18A4C8"
+        ]
+      },
+      "sideWall": {
+        "motifStrength": 1,
+        "opacity": 1,
+        "baseColor": "#04070B",
+        "metalnessScale": 0,
+        "fresnelBoost": 0.5
+      }
+    }
+  }
+}

@@ -36,8 +36,10 @@ describe('anatomyCatalog', () => {
   it('uses single-link chain paths and distinct authored K variant paths', () => {
     expect(byId['chain-01-metal-extender-50mm'].glbPath).toBe('assets/glb/Chain_01_Link.glb');
     expect(byId['chain-02-plastic-oval'].glbPath).toBe('assets/glb/Chain_02_Link.glb');
-    const variantPaths = byId['charm-lichera-letter-k'].variantPaths;
-    expect(variantPaths?.['lichera-mystic-veil']).not.toBe(variantPaths?.['lichera-violet-allure']);
+    expect(byId['charm-lichera-letter-k']).toMatchObject({
+      series: 'lichera-artisan', glbPath: 'assets/glb/lichera/letters/Charm_04_Lichera_K.glb',
+    });
+    expect(byId['charm-lichera-letter-k'].allowedColors).toHaveLength(11);
   });
 
   it('reads decorative slot capacity from anchors for every chain type', () => {

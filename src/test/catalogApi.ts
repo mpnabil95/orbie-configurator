@@ -18,12 +18,12 @@ export function catalogBody() {
     data: {
       manifest: manifest as Omit<Editable<Manifest>, 'products'> & { products: EditableProduct[] },
       starterDesignV3: structuredClone(manifest.initialSavedDesignV3) as unknown,
-      assets: Object.fromEntries(inventory.files.filter(file => paths.has(file.repoTargetPath.slice(7))).map(file => [
-        file.repoTargetPath.slice(7),
+      assets: Object.fromEntries(inventory.files.filter(file => file.role === 'glb' && paths.has(file.repoTargetPath.slice('public/'.length))).map(file => [
+        file.repoTargetPath.slice('public/'.length),
         { url: `http://files.test/${file.sha256}.glb` as string | null, sha256: file.sha256, byteSize: file.bytes },
       ])),
-      products: Object.fromEntries(manifest.products.map(({ id }) => [id, {
-        status: 'active', collection: 'orbie-core', stockQty: null as number | null, fulfillmentType: 'ready',
+      products: Object.fromEntries(manifest.products.map(({ id, series }) => [id, {
+        status: 'active', collection: series ?? 'orbie-core', stockQty: null as number | null, fulfillmentType: 'ready',
         poLeadTimeDays: null as number | null, archivedColorIds: [] as string[],
       }])),
     },

@@ -2,7 +2,7 @@ import type {
   CatalogProjection,
   Product,
 } from '../../../domain/controlledData';
-import { visibleProducts } from '../../../application/catalogAvailability';
+import { isArchived, isColorArchived, offeredDesignId, visibleProducts } from '../../../application/catalogAvailability';
 import { useAvailability } from '../../catalog/catalogContext';
 import StockLabel from '../../catalog/StockLabel';
 import { canBeBase } from '../../../domain/semanticGraph';
@@ -22,7 +22,10 @@ export default function CatalogPanel({
   designState,
   activeTab,
   candidateId,
+  candidateColorId,
+  charmActions,
   children,
+  lichera,
   onTabChange,
   onPick,
 }: {
@@ -32,12 +35,16 @@ export default function CatalogPanel({
   readonly designState: SemanticDesignState;
   readonly activeTab: StudioRoleTab;
   readonly candidateId?: string;
+  readonly candidateColorId?: string;
+  readonly charmActions?: (product: Product, colorId: string | undefined, unavailable: boolean) => React.ReactNode;
+  readonly lichera?: React.ReactNode;
   readonly children: React.ReactNode;
   readonly onTabChange: (tab: StudioRoleTab) => void;
   readonly onPick: (product: Product) => void;
 }) {
   const catalogCopy = copy.studio.catalog;
-  const offered = visibleProducts(catalog, useAvailability());
+  const availability = useAvailability();
+  const offered = visibleProducts(catalog, availability);
   const productsFor = (role: StudioRoleTab) => offered.filter(product =>
     role === 'base' ? canBeBase(product) : product.role === role);
   const visibleItems = productsFor(activeTab);
@@ -82,15 +89,22 @@ export default function CatalogPanel({
       </div>
 
       <div className="flex flex-1 flex-col gap-2 px-5 pb-4 pt-1 xl:min-h-0 xl:overflow-y-auto">
-        {visibleItems.map((product) => {
+        {activeTab === 'charm' && lichera}
+        {visibleItems.filter(product => !product.series).map((product) => {
           const active = attachedProductIds.has(product.id);
           const isChain = product.role === 'chain';
           const slotCount = product.anchors.filter(
             (anchor) => anchor.anchorRole === 'decorative-slot',
           ).length;
+          const colorId = candidateId === product.id && candidateColorId
+            ? candidateColorId : offeredDesignId(product, availability);
+          const unavailable = !colorId || isArchived(availability, product.id) ||
+            isColorArchived(availability, product.id, colorId);
+          const actions = activeTab === 'charm' && product.role === 'charm' && charmActions
+            ? charmActions(product, colorId, unavailable) : null;
           return (
+            <div key={product.id} className="grid gap-2">
             <button
-              key={product.id}
               type="button"
               data-product-card={product.id}
               aria-pressed={candidateId === product.id}
@@ -132,6 +146,8 @@ export default function CatalogPanel({
                 <StockLabel productId={product.id} />
               </span>
             </button>
+            {actions}
+            </div>
           );
         })}
       </div>

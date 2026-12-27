@@ -82,3 +82,10 @@ export function stockShortages(design: SemanticDesignState, availability: Availa
       ? [{ productId, needed: quantity, stockQty: entry.stockQty }] : [];
   });
 }
+
+/** Keep the design while choosing a different letter when that design is offered. */
+export function offeredDesignId(product: Product, availability: Availability, preferred?: string): string | undefined {
+  const colors = offeredColors(product, availability);
+  return colors.find(color => color.colorId === preferred)?.colorId ??
+    colors.find(color => color.colorId === product.defaultColorId)?.colorId ?? colors[0]?.colorId;
+}

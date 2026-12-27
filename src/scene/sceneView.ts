@@ -1,11 +1,13 @@
-import { isJumpRing, SMALL_RING } from '../domain/semanticGraph';
+import { pinCutoffUniform, pinDiscard, pinLocalVarying } from './licheraHybrid';
+import { isJumpRing, isLicheraResin, SMALL_RING } from '../domain/semanticGraph';
 import {
   BackSide, Box3, Group, ShaderMaterial, Vector2, Mesh, MeshBasicMaterial, PerspectiveCamera, SphereGeometry, Vector3,
   type Object3D, type Scene, type WebGLRenderer,
 } from 'three';
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { SemanticDesignState } from '../domain/semanticState';
-import type { AssetLease, AssetProvider } from './assetProvider';
+import { silhouetteTargetNodes } from '../data/licheraHybridData';
+import type { AssetLease, AssetProvider, PinFinish } from './assetProvider';
 import type { WorldTransform } from './resolveTransforms';
 
 export function pickInstance(hits: readonly { object: Object3D }[]): string | undefined {
@@ -25,7 +27,7 @@ export function assemblyBounds(root: Group) {
   const box = new Box3();
   root.updateWorldMatrix(true, true);
   root.traverseVisible(mesh => {
-    if (!(mesh instanceof Mesh) || mesh.userData.isPickProxy || mesh.userData.isHighlight || mesh.userData.isSnapDot) return;
+    if (!(mesh instanceof Mesh) || mesh.userData.isLicheraInclusion || mesh.userData.isPickProxy || mesh.userData.isHighlight || mesh.userData.isSnapDot) return;
     const geometry = mesh.geometry;
     if (!geometry.boundingBox) geometry.computeBoundingBox();
     box.union(geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld));
@@ -87,11 +89,23 @@ function outline(root: Group) {
       }`,
     fragmentShader: `void main() { gl_FragColor = vec4(0.03, 0.56, 1.0, 1.0); }`,
   });
+  let pinMaterial: ShaderMaterial | undefined;
   const hulls = new Map<Mesh, Mesh>();
   root.traverse(mesh => {
     if (!(mesh instanceof Mesh)) return;
-    if (['K_Glitter_Purple','O_Clouds_Tissue','K_Mid_Marble'].includes(mesh.name)) return;
-    const hull = new Mesh(mesh.geometry, material);
+    if (root.userData.licheraHybrid && !silhouetteTargetNodes.includes(mesh.name)) return;
+    const cutoff = root.userData.licheraHybrid && mesh.name === 'top_eye_pin' ? mesh.userData.resinPinCutoffY : undefined;
+    if (cutoff && !pinMaterial) {
+      pinMaterial = new ShaderMaterial({
+        side: material.side, depthWrite: false, toneMapped: false,
+        uniforms: { viewport: { value: viewport }, [pinCutoffUniform]: cutoff },
+        vertexShader: pinLocalVarying + '\n' + material.vertexShader.replace('void main() {',
+          'void main() { resinPinLocalY = position.y;'),
+        fragmentShader: pinLocalVarying + '\nuniform float resinPinCutoffY;\n' +
+          material.fragmentShader.replace('void main() {', 'void main() { ' + pinDiscard),
+      });
+    }
+    const hull = new Mesh(mesh.geometry, cutoff ? pinMaterial : material);
     hull.userData.isHighlight = true;
     hull.raycast = () => {};
     hull.onBeforeRender = renderer => { renderer.getDrawingBufferSize(viewport); };
@@ -101,6 +115,7 @@ function outline(root: Group) {
   return () => {
     for (const hull of hulls.values()) hull.removeFromParent();
     material.dispose();
+    pinMaterial?.dispose();
   };
 }
 
@@ -114,16 +129,16 @@ type Entry = {
   group: Group;
   productId: string;
   colorId: string;
-  pinFinish?: string;
+  pinFinish?: PinFinish;
   lease: AssetLease;
   proxy?: ReturnType<typeof connectorProxy>;
 };
 
 export function eyePinFinish(state: SemanticDesignState, id: string, productId: string) {
-  if (!productId.startsWith('charm-lichera-')) return undefined;
+  if (!isLicheraResin(productId)) return undefined;
   const parentId = state.attachments.find(edge => edge.childInstance === id)?.parentInstance;
   const parent = state.instances.find(instance => instance.id === parentId);
-  return parent && isJumpRing(parent.productId) ? parent.colorId : undefined;
+  return parent && isJumpRing(parent.productId) ? { productId: parent.productId, colorId: parent.colorId } : undefined;
 }
 
 export function createAssembly(root: Group, provider: AssetProvider) {
@@ -149,7 +164,8 @@ export function createAssembly(root: Group, provider: AssetProvider) {
         if (!pose) throw new Error('Missing pose for ' + id);
         const pinFinish = eyePinFinish(state, id, productId);
         let entry = entries.get(id);
-        if (!entry || entry.productId !== productId || entry.colorId !== colorId || entry.pinFinish !== pinFinish) {
+        if (!entry || entry.productId !== productId || entry.colorId !== colorId || entry.pinFinish?.productId !== pinFinish?.productId ||
+            entry.pinFinish?.colorId !== pinFinish?.colorId) {
           const lease = provider.acquire(productId, colorId, pinFinish);
           const group = entry?.group ?? new Group();
           if (entry) {

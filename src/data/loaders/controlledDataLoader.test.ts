@@ -32,10 +32,10 @@ describe('WP1-01/WP1-07 loader integrity + fail-closed gate', () => {
     const result = await loadControlledData(realByteProvider(), nodeHashProvider);
     expect(result.status).toBe('READY');
     if (result.status === 'READY') {
-      expect(result.context.catalog.products).toHaveLength(18);
-      expect(result.context.catalog.selectableCards).toHaveLength(18);
+      expect(result.context.catalog.products).toHaveLength(41);
+      expect(result.context.catalog.selectableCards).toHaveLength(41);
       expect(result.context.starterSimulatedPriceIdr).toBe(8180);
-      expect(result.context.integrity.verifiedFiles).toBe(19);
+      expect(result.context.integrity.verifiedFiles).toBe(59);
       expect(Object.isFrozen(result.context)).toBe(true);
     }
   });
@@ -120,4 +120,18 @@ it.each(['absent','altered','mismapped'])('blocks %s single-link assets', async 
     : { [path]: kind === 'absent' ? new Error('404') : bytes };
   const result = await loadControlledData(realByteProvider(overrides),nodeHashProvider);
   expect(result.status).toBe('BLOCKED');
+});
+
+
+it.each([
+  'public/assets/textures/lichera/Tex_Lichera_DarkGalaxy.webp',
+  'src/data/fixtures/real-assets-v1/lichera_design_recipes.json',
+  'src/data/fixtures/real-assets-v1/lichera_cavity_points.json',
+])('fails closed when staged hybrid bytes change in %s', async path => {
+  const bytes = new Uint8Array(readFileSync(resolve(ROOT, path)));
+  bytes[bytes.length - 1] ^= 1;
+  const result = await loadControlledData(realByteProvider({ [path]: bytes }), nodeHashProvider);
+  expect(result).toMatchObject({ status: 'BLOCKED', diagnostics: [{
+    code: 'WP1-INTEGRITY-HASH-MISMATCH', path,
+  }] });
 });

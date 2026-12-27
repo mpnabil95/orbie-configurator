@@ -316,9 +316,7 @@ export function buildOrderSummaryText(input: OrderSummaryInput): OrderSummaryRes
 
   const hasLicheraResinCharm = designState.instances.some((instance) => {
     const product = productFor(instance.productId);
-    return product !== undefined
-      && product.variantPaths !== undefined
-      && product.id.startsWith('charm-lichera-');
+    return product?.series === 'lichera-artisan';
   });
 
   return {

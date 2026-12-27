@@ -8,7 +8,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { CatalogProjection } from '../domain/controlledData';
 import type { SemanticDesignState } from '../domain/semanticState';
-import { createAssetProvider, type AssetProvider } from './assetProvider';
+import { createAssetProvider, type AssetProvider, type AssetReservation } from './assetProvider';
 import { resolveTransforms, type WorldTransform } from './resolveTransforms';
 import type { AvailableAnchor } from '../domain/occupancy';
 import { anchorPosition, presentationPoses } from './presentationPoses';
@@ -52,6 +52,7 @@ type ViewProps = SceneAdapterProps & {
   provider: AssetProvider;
   poses: ReadonlyMap<string, WorldTransform>;
   handle: RefObject<SceneAdapterHandle | null>;
+  committed: RefObject<SemanticDesignState | null>;
 };
 
 export function configureControls(controls: OrbitControls, mode: 'orbit' | 'pan') {
@@ -80,7 +81,7 @@ export function captureScenePreview(gl: WebGLRenderer, scene: Scene, group: Grou
   } finally { invalidate(); }
 }
 
-function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, availableAnchors, selectedAnchor, onSelectAnchor, provider, poses, designState, selectedInstanceId, onSelectInstance, handle }: ViewProps) {
+function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, availableAnchors, selectedAnchor, onSelectAnchor, provider, poses, designState, selectedInstanceId, onSelectInstance, handle, committed }: ViewProps) {
   const { gl, scene, camera, invalidate } = useThree();
   const root = useRef<Group>(null);
   const assembly = useRef<ReturnType<typeof createAssembly> | null>(null);
@@ -133,6 +134,7 @@ function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, a
     };
     return () => {
       handle.current = null;
+      committed.current = null;
       assembly.current = null;
       model.dispose();
       controls.removeEventListener('change', redraw);
@@ -142,7 +144,7 @@ function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, a
       scene.environmentIntensity = previousIntensity;
       environment.dispose();
     };
-  }, [provider, handle, gl, camera, scene, invalidate]);
+  }, [provider, handle, committed, gl, camera, scene, invalidate]);
 
   useLayoutEffect(() => applyPreviewBackground(scene, background, invalidate), [background, scene, invalidate]);
 
@@ -153,12 +155,13 @@ function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, a
 
   useLayoutEffect(() => {
     assembly.current!.update(designState, poses, selectedInstanceId);
+    committed.current = designState;
     if (!framed.current) {
       handle.current!.resetView();
       framed.current = true;
     }
     invalidate();
-  }, [designState, poses, selectedInstanceId, invalidate, handle, provider, camera, gl, scene]);
+  }, [designState, poses, selectedInstanceId, invalidate, handle, committed, provider, camera, gl, scene]);
 
   return <><group ref={root} dispose={null} onClick={event => {
     if (event.delta > 3) return;
@@ -211,37 +214,59 @@ export function SceneAdapter({ ref, ...props }: SceneAdapterProps & { ref?: Ref<
   const poses = useMemo(() => result.ok ? presentationPoses(designState, catalog, result.byInstanceId) : null,
     [result, designState, catalog]);
   const handle = useRef<SceneAdapterHandle | null>(null);
-  const [assets, setAssets] = useState<{ catalog: CatalogProjection; provider: AssetProvider | null }>();
-  const ready = assets?.catalog === catalog && !!assets.provider && result.ok;
-  const available = useRef(false);
+  const [assets, setAssets] = useState<{
+    catalog: CatalogProjection; design: SemanticDesignState; provider: AssetProvider; poses: ReadonlyMap<string, WorldTransform>;
+  }>();
+  const [failed, setFailed] = useState<SemanticDesignState>();
+  const providerRef = useRef<AssetProvider | null>(null);
+  const ready = assets?.catalog === catalog && assets.design === designState && result.ok;
+  const committed = useRef<SemanticDesignState | null>(null);
+  const available = useRef<SemanticDesignState | null>(null);
   useLayoutEffect(() => {
-    available.current = ready;
-    return () => { available.current = false; };
-  }, [ready]);
-  useImperativeHandle(ref, () => sceneHandle(() => available.current ? handle.current : null), []);
+    available.current = ready ? designState : null;
+    return () => { available.current = null; };
+  }, [ready, designState]);
+  useImperativeHandle(ref, () => sceneHandle(() => available.current && available.current === committed.current
+    ? handle.current : null), []);
   useEffect(() => {
-    let active = true;
     const provider = createAssetProvider(catalog, import.meta.env.BASE_URL);
-    provider.preload().then(issues => {
-      if (!active) return;
-      if (issues.length) console.info('Optional GLB anchor diagnostics', issues);
-      setAssets({ catalog, provider });
-    }, () => {
-      if (active) setAssets({ catalog, provider: null });
-    });
+    providerRef.current = provider;
     return () => {
-      active = false;
+      providerRef.current = null;
       provider.dispose();
     };
   }, [catalog]);
+  useEffect(() => {
+    const provider = providerRef.current;
+    if (!provider || !poses) return;
+    let active = true;
+    let reservation: AssetReservation | undefined;
+    void provider.prepare(designState.instances).then(prepared => {
+      if (!active) {
+        prepared.release();
+        return;
+      }
+      reservation = prepared;
+      if (prepared.diagnostics.length) console.info('Optional GLB anchor diagnostics', prepared.diagnostics);
+      setFailed(undefined);
+      setAssets({ catalog, design: designState, provider, poses });
+    }, () => {
+      if (active) setFailed(designState);
+    });
+    return () => {
+      active = false;
+      reservation?.release();
+    };
+  }, [catalog, designState, poses]);
 
   if (!result.ok) return <p role="alert">{result.diagnostics[0].code}</p>;
-  if (!assets || assets.catalog !== catalog) return <p role="status">Loading 3D assets…</p>;
-  if (!assets.provider) return <p role="alert">3D assets unavailable</p>;
-  return <SceneBoundary>
+  if (!assets) return failed === designState ? <p role="alert">3D assets unavailable</p>
+    : <p role="status">Loading 3D assets…</p>;
+  return <><SceneBoundary>
     <Canvas frameloop="demand" gl={{ preserveDrawingBuffer: false }}
       camera={{ fov: 35, near: 0.001, far: 100 }} fallback={<p>WebGL 2 unavailable</p>}>
-      <View {...props} provider={assets.provider} poses={poses!} handle={handle} />
+      <View {...props} catalog={assets.catalog} designState={assets.design}
+        availableAnchors={ready ? props.availableAnchors : undefined} provider={assets.provider} poses={assets.poses} handle={handle} committed={committed} />
     </Canvas>
-  </SceneBoundary>;
+  </SceneBoundary>{!ready && failed === designState && <p role="alert">3D assets unavailable</p>}</>;
 }

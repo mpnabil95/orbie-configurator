@@ -1,4 +1,4 @@
-import { productVisualPath } from '../catalog/catalogView';
+import CatalogProductVisual from '../catalog/CatalogProductVisual';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type {
@@ -249,15 +249,7 @@ export default function ComponentCarouselSection({
                           : 'from-[#F6F7FC] to-white'
                       }`}
                     >
-                      <img
-                        src={productVisualPath(product)}
-                        alt={productName}
-                        width={176}
-                        height={176}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-contain p-3"
-                      />
+                      <CatalogProductVisual product={product} className="h-full w-full object-contain p-3" />
                     </div>
 
                     <div className="mt-4 flex flex-1 flex-col">

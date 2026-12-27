@@ -1,12 +1,13 @@
 import type { SceneAdapterHandle } from '../../scene/SceneAdapter';
 import type { SaveOptions } from '../../application/studioPersistenceController';
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { historyShortcut, redoDesign } from '../../app/designHistory';
-import { isArchived, isColorArchived, offeredColors } from '../../application/catalogAvailability';
+import { isArchived, isColorArchived, offeredColors, offeredDesignId } from '../../application/catalogAvailability';
 import type { BridgeSize } from '../../application/studioController';
-import type { ValidatedReferenceContext } from '../../domain/controlledData';
+import type { Product, ValidatedReferenceContext } from '../../domain/controlledData';
 import { useAvailability } from '../catalog/catalogContext';
+import LicheraCatalogCard from '../components/catalog/LicheraCatalogCard';
 import CatalogNotice from '../catalog/CatalogNotice';
 import OrderSummaryDialog from '../components/order/OrderSummaryDialog';
 import CatalogPanel from '../components/studio/CatalogPanel';
@@ -37,6 +38,8 @@ export default function Studio({ context, studio, scene, options }: {
   const { locale, copy } = useLocale();
   const labels = workspaceCopy[locale];
   const navigate = useNavigate();
+  const location = useLocation();
+  const handoff = useRef<string | undefined>(undefined);
   const { state, derived, dispatch, controller, session } = studio;
   // The account banner already says this, with the buttons to act on it.
   const bannerShown = useAccountHandle()?.state.status === 'expired' && session.notice === 'unauthenticated';
@@ -54,10 +57,63 @@ export default function Studio({ context, studio, scene, options }: {
     const ring = bridgeRings[size];
     return ring === null ? '' : localizeProductName(catalog.productById[ring], locale);
   };
+  const selectedCharm = derived.selectedProduct?.role === 'charm' ? derived.selectedInstance : null;
+  const charmActions = (product: Product, colorId: string | undefined, unavailable: boolean) => {
+    const selected = !!state.candidate && state.candidate.productId === product.id && state.candidate.colorId === colorId;
+    const direct = selected && derived.directAvailable;
+    const canBridge = selected && derived.canBridge;
+    const bridge = canBridge && bridgeAvailable[state.bridgeSize] && !ringArchived(state.bridgeSize);
+    const openPort = selected && derived.ports.length > 0;
+    return <div className="grid gap-2 text-xs" data-charm-actions={product.id}>
+      {canBridge && !direct && <label className="grid gap-1">{labels.bridge}
+        <select className={compactButton} value={state.bridgeSize}
+          onChange={event => dispatch({ type: 'SET_BRIDGE_SIZE', size: event.target.value as BridgeSize })}>
+          <option value="auto">{labels.auto}</option>
+          <option value="10mm" disabled={!bridgeAvailable['10mm'] || ringArchived('10mm')}>{ringName('10mm')}</option>
+          <option value="6mm" disabled={!bridgeAvailable['6mm'] || ringArchived('6mm')}>{ringName('6mm')}</option>
+        </select>
+      </label>}
+      {selected && derived.requiresBridge && <p>{derived.resinSiblingBridge ? copy.studio.preview.resinSiblingBridge : labels.required}</p>}
+      {selected && !derived.ports.length && <p role="status">{labels.noPorts}</p>}
+      {selectedCharm ? <div className="flex flex-wrap gap-2">
+        <button type="button" className={compactButton} data-action="swap-selected-charm"
+          disabled={unavailable || !colorId}
+          onClick={() => { if (colorId) dispatch({ type: 'SWAP_CHARM', instanceId: selectedCharm.id, productId: product.id, colorId }); }}>
+          {copy.studio.inspector.swapSelectedCharm}
+        </button>
+        {openPort && <button type="button" className={compactButton} data-action="add-as-new"
+          disabled={unavailable || !(direct || bridge)}
+          onClick={() => dispatch({ type: 'ATTACH', bridge: !direct })}>
+          {copy.studio.inspector.addAsNew}
+        </button>}
+      </div> : <button type="button" className={compactButton} disabled={unavailable || !(direct || bridge)}
+        onClick={() => dispatch({ type: 'ATTACH', bridge: !direct })}>{copy.lichera.add}</button>}
+    </div>;
+  };
   const orderTrigger = useRef<HTMLButtonElement>(null);
   const [orderOpen, setOrderOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
   useScrollReveal(main, ROUTE_PATHS.studio);
+
+  useEffect(() => {
+    if (handoff.current !== location.key) {
+      handoff.current = location.key;
+      const choice = location.state?.licheraChoice;
+      const product = typeof choice?.productId === 'string' ? catalog.productById[choice.productId] : undefined;
+      if (product?.series && typeof choice.colorId === 'string' && !isArchived(availability, product.id) &&
+          !isColorArchived(availability, product.id, choice.colorId) &&
+          product.allowedColors.some(color => color.colorId === choice.colorId)) {
+        dispatch({ type: 'SET_ACTIVE_TAB', tab: 'charm' });
+        dispatch({ type: 'PICK_PRODUCT', productId: product.id, colorId: choice.colorId });
+        return;
+      }
+    }
+    if (state.activeTab !== 'charm' || state.candidate) return;
+    const first = catalog.selectableCards.find(product => product.series && !isArchived(availability, product.id) &&
+      offeredDesignId(product, availability));
+    const colorId = first && offeredDesignId(first, availability);
+    if (first && colorId) dispatch({ type: 'PICK_PRODUCT', productId: first.id, colorId });
+  }, [catalog, availability, dispatch, location, state.activeTab, state.candidate]);
 
   async function openOrder(trigger: HTMLButtonElement) {
     orderTrigger.current = trigger;
@@ -110,12 +166,18 @@ export default function Studio({ context, studio, scene, options }: {
           <CatalogPanel
             copy={copy} locale={locale} catalog={catalog} designState={state.history.present}
             activeTab={state.activeTab} candidateId={state.candidate?.productId}
+            candidateColorId={state.candidate?.colorId}
+            charmActions={charmActions}
             onTabChange={tab => dispatch({ type: 'SET_ACTIVE_TAB', tab })}
             onPick={product => dispatch({ type: 'PICK_PRODUCT', productId: product.id })}
+            lichera={<LicheraCatalogCard letters={catalog.selectableCards.filter(product => product.series)}
+              picked={candidateProduct?.series ? state.candidate ?? undefined : undefined}
+              onPick={choice => dispatch({ type: 'PICK_PRODUCT', ...choice })}
+              actions={charmActions} />}
           >
-            <section className="grid shrink-0 gap-2 border-t border-chrome-silver/70 px-5 py-3 text-sm" aria-label={labels.attachment}>
+            {!candidateProduct?.series && <section className="grid shrink-0 gap-2 border-t border-chrome-silver/70 px-5 py-3 text-sm" aria-label={labels.attachment}>
               {candidateProduct && state.candidate ? <>
-                <label className="grid gap-1">{candidateProduct.variantPaths ? labels.variant : labels.finish}
+                <label className="grid gap-1">{labels.finish}
                   <select className={compactButton} value={state.candidate.colorId}
                     onChange={event => dispatch({ type: 'SET_CANDIDATE_COLOR', colorId: event.target.value })}>
                     {offeredColors(candidateProduct, availability, state.candidate.colorId).map(color => <option value={color.colorId} key={color.colorId}>
@@ -124,7 +186,6 @@ export default function Studio({ context, studio, scene, options }: {
                   </select>
                 </label>
                 {choiceArchived && <p role="status" className="text-xs">{catalogCopy[locale].archivedChoice}</p>}
-                {candidateProduct.variantPaths && <p className="text-xs">{labels.resin}</p>}
                 {state.activeTab === 'base' ? (
                   <button type="button" className={compactButton} disabled={!derived.canSwapBase || choiceArchived} onClick={() => dispatch({ type: 'SWAP_BASE' })}>
                     {labels.swapBase}
@@ -154,7 +215,7 @@ export default function Studio({ context, studio, scene, options }: {
                   {!derived.ports.length && <p role="status" className="text-xs">{labels.noPorts}</p>}
                 </>}
               </> : <p>{labels.none}</p>}
-            </section>
+            </section>}
           </CatalogPanel>
 
           <PreviewPanel scene={scene} catalog={catalog} state={state} derived={derived}
@@ -166,6 +227,9 @@ export default function Studio({ context, studio, scene, options }: {
               selectedInstance={derived.selectedInstance} catalog={catalog} fixtureCompatibility={derived.fixtureCompatibility}
               canRemove={derived.canRemove && !session.busy && !session.dialog} onRemove={() => controller.requestComponentDelete()}
               onColorChange={colorId => dispatch({ type: 'SET_INSTANCE_COLOR', colorId })}
+              onSwapCharm={choice => {
+                if (derived.selectedInstance) dispatch({ type: 'SWAP_CHARM', instanceId: derived.selectedInstance.id, ...choice });
+              }}
               onCheckCompatibility={() => dispatch({ type: 'CHECK_SELECTED_COMPATIBILITY' })}
               onUnsupportedScope={() => dispatch({ type: 'SHOW_UNSUPPORTED_SCOPE', capability: 'freeform-editing' })}
             />

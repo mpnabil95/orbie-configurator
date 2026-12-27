@@ -6,11 +6,29 @@
 
 export const CONTROLLED_IDENTITIES = {
   catalogId: 'real-assets-v1',
-  catalogVersion: '1.4.0',
+  catalogVersion: '1.5.0',
   starterId: 'bag-charm-real-asset-starter',
-  fixtureVersion: '2.4.0',
+  fixtureVersion: '2.5.0',
   designSchemaVersion: 3,
 } as const;
+
+export const LICHERA_SERIES = 'lichera-artisan' as const;
+export const LICHERA_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+export const LICHERA_PRODUCT_PREFIX = 'charm-lichera-letter-';
+export const LICHERA_DESIGN_IDS = [
+  'lichera-dreamy-cloud',
+  'lichera-violet-allure',
+  'lichera-frozen',
+  'lichera-broken-crystal',
+  'lichera-mystic-veil',
+  'lichera-mystic-smoke',
+  'lichera-black-forest',
+  'lichera-golden-flower',
+  'lichera-jasmine-lumire',
+  'lichera-golden-crystal',
+  'lichera-dark-galaxy',
+] as const;
+export type LicheraDesignId = typeof LICHERA_DESIGN_IDS[number];
 
 export interface ControlledIdentities {
   readonly catalogId: string;
@@ -55,7 +73,7 @@ export interface ChainLinks {
 
 export interface Product {
   readonly allowedRoles?: readonly ProductRole[];
-  readonly variantPaths?: Readonly<Record<string, string>>;
+  readonly series?: typeof LICHERA_SERIES;
   readonly chainLinks?: ChainLinks;
   readonly id: string;
   readonly nameEn: string;
@@ -187,7 +205,7 @@ export interface Diagnostic {
   readonly message: string;
 }
 
-/** Immutable read-only catalog projection: 18 runtime products, 18 selectable cards. */
+/** Immutable read-only catalog projection: 41 runtime products and selectable products. */
 export interface CatalogProjection {
   readonly identities: ControlledIdentities;
   readonly products: readonly Product[];
