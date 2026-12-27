@@ -6,11 +6,14 @@ import type {
   ProductRole,
   ValidatedReferenceContext,
 } from '../../domain/controlledData';
-import { visibleProducts } from '../../application/catalogAvailability';
+import { isColorArchived, visibleProducts } from '../../application/catalogAvailability';
 import { useAvailability } from '../catalog/catalogContext';
 import CatalogConnectorSpotlight from '../components/catalog/CatalogConnectorSpotlight';
 import CatalogInspectDialog from '../components/catalog/CatalogInspectDialog';
 import LicheraCatalogCard, { type LicheraChoice } from '../components/catalog/LicheraCatalogCard';
+import LicheraDesignCard from '../components/catalog/LicheraDesignCard';
+import LicheraInspectDialog from '../components/catalog/LicheraInspectDialog';
+import { LICHERA_DESIGNS } from '../components/catalog/licheraPhotos';
 import CatalogProductCard from '../components/catalog/CatalogProductCard';
 import {
   CapsuleButton,
@@ -101,6 +104,8 @@ function KatalogView({
   const page = copy.catalogPage;
   const navigate = useNavigate();
   const [licheraChoice, setLicheraChoice] = useState<LicheraChoice>();
+  const availability = useAvailability();
+  const [inspectedDesign, setInspectedDesign] = useState<string | null>(null);
   const [filter, setFilter] = useState<CatalogFilter>(
     () => ANCHOR_TO_FILTER[anchor] ?? 'all',
   );
@@ -117,6 +122,14 @@ function KatalogView({
     for (const product of catalog.selectableCards) byRole[product.role].push(product);
     return byRole;
   }, [catalog]);
+
+  const photoDesigns = useMemo(() => {
+    const onSale = catalog.selectableCards.filter(product => product.series);
+    return LICHERA_DESIGNS.map(design => ({
+      design,
+      letters: onSale.filter(({ id }) => !design.colorId || !isColorArchived(availability, id, design.colorId)),
+    })).filter(({ letters }) => letters.length > 0);
+  }, [catalog, availability]);
 
   useEffect(() => {
     if (
@@ -295,6 +308,20 @@ function KatalogView({
                       ))}
                     </ul>
                   )}
+
+                  {group === 'charm' && photoDesigns.length > 0 && <>
+                    <h3 id="catalog-lichera-photos-title" className="mt-12 font-display text-xl font-bold tracking-[-0.01em] text-deep-ink">
+                      {copy.lichera.photoCardsTitle}
+                    </h3>
+                    <ul aria-labelledby="catalog-lichera-photos-title"
+                      className="mt-6 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
+                      {photoDesigns.map((offered) => (
+                        <li data-aos="up" key={offered.design.slug} className="h-full">
+                          <LicheraDesignCard offered={offered} onInspect={() => setInspectedDesign(offered.design.slug)} />
+                        </li>
+                      ))}
+                    </ul>
+                  </>}
                 </section>
               );
             })}
@@ -315,6 +342,12 @@ function KatalogView({
               {page.ctaStudio}
             </CapsuleButton>
           </div>
+
+          <LicheraInspectDialog catalog={catalog}
+            offered={photoDesigns.find(({ design }) => design.slug === inspectedDesign)}
+            onClose={() => setInspectedDesign(null)}
+            onAdd={choice => navigate(ROUTE_PATHS.studio, { state: { licheraChoice: choice } })}
+          />
 
           <CatalogInspectDialog catalog={catalog}
             product={inspectedProduct && catalog.productById[inspectedProduct.productId]}
