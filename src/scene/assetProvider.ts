@@ -5,7 +5,7 @@ import { assembleChain } from './chainAssembly';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { CatalogProjection, Product } from '../domain/controlledData';
 import { inclusionPath, licheraRecipe, readVerifiedMedia } from '../data/licheraHybridData';
-import { createHybridBatches, decorateHybrid, hybridTextures, inclusionGeometry, prepareLetterShell, splitTexture, webpTexture } from './licheraHybrid';
+import { createHybridBatches, decorateHybrid, hybridTextures, inclusionGeometry, isProceduralCotton, prepareLetterShell, webpTexture } from './licheraHybrid';
 
 export type AssetDiagnostic = Readonly<{
   productId: string;
@@ -122,6 +122,7 @@ export function createAssetProvider(
   const particles = resourceCache<BufferGeometry>(geometry => geometry.dispose());
   const batches = createHybridBatches();
   const reservations = new Set<() => void>();
+  const proceduralReleases = new Set<() => void>();
   let closed = false;
 
   async function load(product: Product, path: string) {
@@ -192,14 +193,13 @@ export function createAssetProvider(
           const { product, recipe } = selection(productId, colorId);
           const model = hold(models.prepare(product.glbPath, () => load(product, product.glbPath)));
           if (recipe) {
-            const { maps, split } = hybridTextures(recipe, colorId);
+            const { maps } = hybridTextures(recipe, colorId);
             const mapsReady = maps.map(({ key, path, wrapping, layer }) => hold(textures.prepare(key,
               async () => webpTexture(await readMedia(path), wrapping, layer === 'metalness'))));
-            if (split) mapsReady.push(hold(textures.prepare(split, async () => splitTexture(recipe.letterBack))));
-            await Promise.all([...mapsReady, model, ...(recipe.inclusions?.models ?? []).map(ref => {
+            await Promise.all([...mapsReady, model, ...(isProceduralCotton(recipe) ? [] : (recipe.inclusions?.models ?? []).map(ref => {
               const path = inclusionPath(ref);
               return hold(particles.prepare(path, () => loadParticle(path)));
-            })]);
+            }))]);
           }
           const root = await model;
           return closed ? [] : checkNodes(product, root);
@@ -220,9 +220,13 @@ export function createAssetProvider(
       }
       const materialClones = new Map<MeshStandardMaterial, MeshStandardMaterial>();
       let hybridRelease: (() => void) | undefined;
-      function release() {
+      function releaseHybrid() {
+        proceduralReleases.delete(releaseHybrid);
         hybridRelease?.();
         hybridRelease = undefined;
+      }
+      function release() {
+        releaseHybrid();
         materialClones.forEach(material => material.dispose());
         materialClones.clear();
         held.splice(0).forEach(done => done());
@@ -235,11 +239,16 @@ export function createAssetProvider(
           const parent = catalog.productById[pinFinish?.productId ?? LARGE_RING];
           const pin = parent.allowedColors.find(finish => finish.colorId === (pinFinish?.colorId ?? 'silver'));
           if (!pin) throw new Error('Unavailable jump-ring finish');
-          const { maps, split } = hybridTextures(recipe, colorId);
-          const layers = new Map([...maps.map(map => map.key), ...(split ? [split] : [])]
-            .map(key => [key, hold(textures.acquire(key))]));
-          const inclusions = (recipe.inclusions?.models ?? []).map(path => hold(particles.acquire(inclusionPath(path))));
+          const { maps } = hybridTextures(recipe, colorId);
+          const layers = new Map(maps.map(map => map.key).map(key => [key, hold(textures.acquire(key))]));
+          const inclusions = isProceduralCotton(recipe)
+            ? []
+            : (recipe.inclusions?.models ?? []).map(path => hold(particles.acquire(inclusionPath(path))));
           hybridRelease = decorateHybrid(object, productId, colorId, recipe, pin, layers, inclusions, batches);
+          if (isProceduralCotton(recipe) || recipe.inclusions?.placementMode === 'full-letter-stars'
+            || recipe.inclusions?.placementMode === 'bottom-shards' || recipe.letterFrontShell.wrap === 'rose-split' || recipe.letterFrontShell.wrap === 'pearl-ivory') {
+            proceduralReleases.add(releaseHybrid);
+          }
         } else {
           function tint(source: MeshStandardMaterial) {
             let material = materialClones.get(source);
@@ -266,6 +275,7 @@ export function createAssetProvider(
     dispose() {
       if (closed) return;
       closed = true;
+      proceduralReleases.forEach(release => release());
       reservations.forEach(release => release());
       batches.dispose();
     },

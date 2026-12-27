@@ -18,13 +18,17 @@ interface BackLayer {
   readonly map?: string;
   readonly wrapping?: string;
   readonly opacity?: number;
-  readonly proceduralSplit?: string;
-  readonly solidSideColor?: string;
-  readonly solidSideOpacity?: number;
-  readonly clearSideColor?: string;
-  readonly clearSideOpacity?: number;
   readonly roughness: number;
   readonly metalness: number;
+  readonly clearcoat?: number;
+  readonly clearcoatRoughness?: number;
+  readonly ior?: number;
+  readonly envMapIntensity?: number;
+  readonly emissive?: string;
+  readonly emissiveIntensity?: number;
+  readonly opaque?: boolean;
+  readonly starryMicroGlitter?: boolean;
+  readonly starryColors?: readonly string[];
 }
 
 export interface LicheraSideWall {
@@ -34,6 +38,10 @@ export interface LicheraSideWall {
   readonly metalnessScale: number;
   readonly fresnelBoost: number;
 }
+
+export type ShellWrap = 'veil-smoke' | 'pastel-smoke' | 'flowers-and-foil'
+  | 'crystal-epoxy' | 'pearl-ivory' | 'rose-split' | 'galaxy-obsidian'
+  | 'dreamy-cloud' | 'violet-allure' | 'frozen' | 'broken-crystal';
 
 export interface LicheraRecipe {
   readonly multiColorNote: boolean;
@@ -59,8 +67,7 @@ export interface LicheraRecipe {
     readonly specularIntensity?: number;
     readonly edgeColor?: string;
     readonly edgeAlpha?: number;
-    readonly wrap?: 'emerald-smoke' | 'pastel-smoke' | 'flowers-and-foil'
-      | 'crystal-epoxy' | 'pearl-ivory' | 'rose-split' | 'galaxy-obsidian';
+    readonly wrap?: ShellWrap;
     readonly opaque?: boolean;
     readonly palette?: readonly string[];
     readonly pigmentOpacity?: number;
@@ -72,10 +79,33 @@ export interface LicheraRecipe {
     readonly foilPalette?: readonly string[];
     readonly floralPalette?: readonly string[];
     readonly marblePalette?: readonly string[];
-    readonly roseGlowColor?: string;
     readonly roseGlowRimColor?: string;
     readonly crystalGlowColor?: string;
     readonly crystalSideGlowColor?: string;
+    readonly glowColor?: string;
+    readonly glowStrength?: number;
+    readonly sideGlowColor?: string;
+    readonly sideGlowStrength?: number;
+    readonly topSheenColor?: string;
+    readonly topSheenStrength?: number;
+    readonly rearVolumeColor?: string;
+    readonly rearOpacity?: number;
+    readonly rearGlowColor?: string;
+    readonly rearGlowStrength?: number;
+    readonly rearGrainStrength?: number;
+    readonly rearShimmerStrength?: number;
+    readonly upperColor?: string;
+    readonly lowerColor?: string;
+    readonly upperOpacity?: number;
+    readonly lowerOpacity?: number;
+    readonly upperSideOpacity?: number;
+    readonly lowerSideOpacity?: number;
+    readonly liftColor?: string;
+    readonly liftStrength?: number;
+    readonly sideLiftColor?: string;
+    readonly sideLiftStrength?: number;
+    readonly veilColor?: string;
+    readonly veilOpacity?: number;
   };
   readonly sideWall?: LicheraSideWall;
   readonly inclusions?: {
@@ -86,8 +116,39 @@ export interface LicheraRecipe {
     readonly roughness: number;
     readonly maxRadiusToClearanceRatio?: number;
     readonly scaleRange?: readonly number[];
-    readonly diagonalFilter?: string;
     readonly seedOffset: number;
+    readonly placementMode?: 'sculpted-clouds' | 'diagonal-clusters' | 'full-letter-stars' | 'bottom-shards';
+    readonly paletteWeights?: readonly number[];
+    readonly glintColor?: string;
+    readonly mirrorGoldColor?: string;
+    readonly flatShading?: boolean;
+    readonly facetMode?: 'cone' | 'random' | 'mirror';
+    readonly facetConeDegrees?: number;
+    readonly instanceCountRange?: readonly number[];
+    readonly cloudWidthMmRange?: readonly number[];
+    readonly cloudHeightMmRange?: readonly number[];
+    readonly cloudDepthMmRange?: readonly number[];
+    readonly scaleXRange?: readonly number[];
+    readonly scaleYRange?: readonly number[];
+    readonly scaleZRange?: readonly number[];
+    readonly zoneCountRange?: readonly number[];
+    readonly tiltDegrees?: number;
+    readonly cleanSpaceFraction?: number;
+    readonly tiers?: readonly {
+      readonly min: number;
+      readonly max: number;
+      readonly share: number;
+      readonly zScale?: number;
+    }[];
+    readonly depthRange?: readonly number[];
+    readonly glintPower?: number;
+    readonly envMapIntensity?: number;
+    readonly bottomShare?: number;
+    readonly bottomWaveAmplitude?: number;
+    readonly fleckCount?: number;
+    readonly fleckBandWidth?: number;
+    readonly interiorMarginMeters?: number;
+    readonly displacementRatio?: number;
   };
 }
 
@@ -166,6 +227,81 @@ export function checkHybridInventory() {
           .every(value => typeof value === 'number' && Number.isFinite(value)) ||
         !/^#[0-9A-Fa-f]{6}$/.test(sideWall.baseColor)) {
       throw new Error('Invalid LICHÉRA side-wall configuration: ' + colorId);
+    }
+    const shell = recipe.letterFrontShell;
+    const shellColors = [
+      shell.color, shell.edgeColor, shell.glowColor, shell.sideGlowColor, shell.topSheenColor,
+      shell.rearVolumeColor, shell.rearGlowColor, shell.upperColor, shell.lowerColor, shell.liftColor,
+      shell.sideLiftColor, shell.veilColor,
+    ];
+    if (shellColors.some(color => color !== undefined && !/^#[0-9A-Fa-f]{6}$/.test(color))) {
+      throw new Error('Invalid LICHÉRA shell color: ' + colorId);
+    }
+    const shellScalars = [
+      shell.glowStrength, shell.sideGlowStrength, shell.topSheenStrength, shell.rearOpacity,
+      shell.rearGlowStrength, shell.rearGrainStrength, shell.rearShimmerStrength, shell.upperOpacity,
+      shell.lowerOpacity, shell.upperSideOpacity, shell.lowerSideOpacity, shell.liftStrength,
+      shell.sideLiftStrength, shell.veilOpacity,
+    ];
+    if (shellScalars.some(value => value !== undefined && (typeof value !== 'number' || !Number.isFinite(value)))) {
+      throw new Error('Invalid LICHÉRA shell scalar: ' + colorId);
+    }
+    const back = recipe.letterBack;
+    if (back.color !== undefined && !/^#[0-9A-Fa-f]{6}$/.test(back.color)) {
+      throw new Error('Invalid LICHÉRA back color: ' + colorId);
+    }
+    if (back.starryMicroGlitter && (!back.starryColors || back.starryColors.length !== 4
+      || back.starryColors.some(color => !/^#[0-9A-Fa-f]{6}$/.test(color)))) {
+      throw new Error('Invalid LICHÉRA starry back configuration: ' + colorId);
+    }
+  }
+  for (const [colorId, recipe] of Object.entries(recipes)) {
+    const spec = recipe.inclusions;
+    if (!spec?.placementMode) continue;
+    const ranges = [
+      spec.scaleRange, spec.instanceCountRange, spec.cloudWidthMmRange, spec.cloudHeightMmRange,
+      spec.cloudDepthMmRange, spec.scaleXRange, spec.scaleYRange, spec.scaleZRange, spec.zoneCountRange, spec.depthRange,
+    ];
+    if (ranges.some(range => range && (range.length !== 2 || !range.every(value => typeof value === 'number' && Number.isFinite(value)) || range[0] > range[1]))) {
+      throw new Error('Invalid LICHÉRA placement range: ' + colorId);
+    }
+    if (!spec.palette.length || spec.palette.some(color => !/^#[0-9A-Fa-f]{6}$/.test(color))) {
+      throw new Error('Invalid LICHÉRA inclusion palette: ' + colorId);
+    }
+    if (spec.paletteWeights && (spec.paletteWeights.length !== spec.palette.length ||
+      spec.paletteWeights.some(weight => !Number.isFinite(weight) || weight < 0) ||
+      Math.abs(spec.paletteWeights.reduce((sum, weight) => sum + weight, 0) - 1) > 1e-6)) {
+      throw new Error('Invalid LICHÉRA inclusion palette weights: ' + colorId);
+    }
+    for (const color of [
+      spec.glintColor, spec.mirrorGoldColor,
+    ]) {
+      if (color && !/^#[0-9A-Fa-f]{6}$/.test(color)) throw new Error('Invalid LICHÉRA inclusion color: ' + colorId);
+    }
+    if (spec.facetMode !== undefined
+      && spec.facetMode !== 'cone' && spec.facetMode !== 'random' && spec.facetMode !== 'mirror') {
+      throw new Error('Invalid LICHÉRA facet mode: ' + colorId);
+    }
+    const scalars = [
+      spec.cleanSpaceFraction, spec.tiltDegrees, spec.glintPower, spec.envMapIntensity,
+      spec.bottomShare, spec.bottomWaveAmplitude, spec.fleckBandWidth, spec.interiorMarginMeters,
+      spec.displacementRatio, spec.maxRadiusToClearanceRatio, spec.facetConeDegrees,
+    ];
+    if (scalars.some(value => value !== undefined && (typeof value !== 'number' || !Number.isFinite(value)))) {
+      throw new Error('Invalid LICHÉRA inclusion scalar: ' + colorId);
+    }
+    if (spec.facetConeDegrees !== undefined && (spec.facetConeDegrees <= 0 || spec.facetConeDegrees > 90)) {
+      throw new Error('Invalid LICHÉRA facet cone: ' + colorId);
+    }
+    if (spec.tiers && (spec.tiers.length !== 4 || spec.tiers.some(tier =>
+      !Number.isFinite(tier.min) || !Number.isFinite(tier.max) || !Number.isFinite(tier.share) ||
+      tier.min <= 0 || tier.max < tier.min || tier.share <= 0 ||
+      (tier.zScale !== undefined && (!Number.isFinite(tier.zScale) || tier.zScale <= 0))) ||
+      Math.abs(spec.tiers.reduce((sum, tier) => sum + tier.share, 0) - 1) > 1e-6)) {
+      throw new Error('Invalid LICHÉRA inclusion tiers: ' + colorId);
+    }
+    if (spec.fleckCount !== undefined && (!Number.isInteger(spec.fleckCount) || spec.fleckCount < 0)) {
+      throw new Error('Invalid LICHÉRA inclusion fleck count: ' + colorId);
     }
   }
 }

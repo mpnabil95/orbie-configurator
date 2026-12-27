@@ -687,3 +687,278 @@ On steep 10 mm side walls, arches and inner holes (`abs(vLocalNormal.z) < 0.70`)
 | Protected 208-file snapshot/diff against HEAD | 0 | 0 mismatches; empty diff (all 6 locked + 4 Wave-3 recipes unchanged; zero `0444` checks; no `swapCharm` diff) |
 
 No recipe JSON change, no re-pin, no packages installed, no commit or push. Live 360° browser/GPU appearance remains for Owner review.
+
+## Visual Polish Pass 18 — Wave-3 Photo-Matched Upgrade (Dreamy Cloud, Violet Allure, Frozen, Broken Crystal) — 2026-12-26
+
+Branch `feat/lichera-az`, HEAD `e48cd64`. Pass 18 upgrades only the four Wave-3 recipes and their shared hybrid shell/back/inclusion shader paths; the seven locked Wave-1/2 recipes (`lichera-black-forest`, `lichera-mystic-smoke`, `lichera-mystic-veil`, `lichera-dark-galaxy`, `lichera-golden-crystal`, `lichera-golden-flower`, `lichera-jasmine-lumire`) remain byte-equivalent at the recipe-object level to the pre-Pass-18 lock snapshot `/tmp/opencode/pass18-locks.json`. No `.glb`/`.webp`, `swapCharm`, protected 208-file snapshot, package manifest, or domain/application/UI file changed.
+
+### Wave-3 changes
+- **Dreamy Cloud (`dreamy-cloud`):** `letter_back` and `letter_mid` hidden; unified ocean-teal translucent shell `#00769E` (`baseAlpha 0.42`, clearcoat `1.0`, clearcoatRoughness `0.015`, ior `1.54`, envMapIntensity `2.0`, internal glow `#048BB5 * 0.24`, side glow `#007EA8 * 0.30`, side opacity `0.70`, fresnelBoost `0.56`, rim `#4FE0FA`, side base `#007EA8`, clamped pearlescent micro-shimmer `#4FE0FA`). 6–8 organic horizontal cloud clusters (4–6 overlapping puffs each, ±1.5–3.2 mm X / ±0.5–1.3 mm Y / ±0.6–1.2 mm Z offsets, `|Z| <= 0.0022 m`, horizontal aspect, ±15° tilt), opaque/depthWrite `InstancedMesh` `renderOrder: 2`, `MeshStandardMaterial` roughness `0.92` / metalness `0.0`, procedural cotton fbm normal displacement and `#F4FAFC → #7CB9CC` shading via `THREE.Color` uniforms.
+- **Violet Allure (`violet-allure`):** opaque milky pearl-white back `#ECE8F2` (roughness `0.06`, metalness `0.0`, clearcoat `1.0`, clearcoatRoughness `0.018`, ior `1.54`, envMapIntensity `1.5`, emissive `#26242D * 0.6`); clear front shell (`baseAlpha 0.04`, clearcoat `1.0`, clearcoatRoughness `0.015`, ior `1.54`, envMapIntensity `2.0`), sides `sideOpacity 0.16`, fresnelBoost `0.46`, rim `#F2EEFA`; deterministic diagonal clustered hexes with ~32% clean white space, three tiers (`1.25–1.75×`, `0.70–1.05×`, `0.22–0.42×`), `Z ∈ [+0.0008, +0.0036] m`, ±18° tilt, palette `#28084F`/`#6B1FC4`/`#A855F7`/`#D99BFF`, metalness `0.88`, roughness `0.16`, zoom-safe `pow(..., 12.0)` glints capped at `0.55` (`#D99BFF` uniform).
+- **Frozen (`frozen`):** solid glossy jet-black opaque back `#06080D` (roughness `0.05`, metalness `0.0`, clearcoat `1.0`, clearcoatRoughness `0.015`, ior `1.54`, envMapIntensity `1.8`); deep sapphire shell `#0B3E73` (`baseAlpha 0.34`, internal glow `#105596 * 0.16`, side glow `#0C4B88 * 0.22`, clearcoat `1.0`, clearcoatRoughness `0.015`, ior `1.54`, envMapIntensity `2.0`), sides `sideOpacity 0.60`, fresnelBoost `0.54`, rim/side base `#6ED0FF`/`#0C4B88`; 100% full-letter dense three-tier starry hexes (`1.15–1.65×`, `0.60–1.00×`, `0.18–0.36×`), `Z ∈ [+0.0008, +0.0036] m`, ±20° tilt, palette `#0A2F6E`/`#1668B2`/`#2D9CDB`/`#7EE2FF`/`#E4F6FF`, metalness `0.90`, roughness `0.15`, zoom-safe `pow(..., 14.0)` glints capped at `0.55` (`#E4F6FF` uniform).
+- **Broken Crystal (`broken-crystal`):** diagonal split/dark-gray path removed (`splitTexture`, `proceduralSplit`, split canvas/UV seam all gone); opaque creamy pearl back `#E7E2D8` (roughness `0.06`, metalness `0.0`, clearcoat `1.0`, clearcoatRoughness `0.018`, ior `1.54`, envMapIntensity `1.5`, emissive `#26231E * 0.5`); front shell pearl-white veil `#EFECE4` (`baseAlpha 0.28` fading smoothly to `0.04` over the bottom shard zone using shared wavy boundary `0.38 + wave(x) * 0.06` and `smoothstep`, no diagonal seam), sides `sideOpacity 0.22`, fresnelBoost `0.48`, rim `#F5F2EA`, clearcoat `1.0`, clearcoatRoughness `0.015`, ior `1.54`, envMapIntensity `2.0`; three overlapping angular shards per bottom cavity point plus transition flecks, tight XY jitter, `Z ∈ [+0.0008, +0.0036] m`, flattened `scaleZ 0.35–0.55` vs `scaleX/Y 0.55–1.45×`, varied rotations, palette `#EBD0A0`/`#DEA18A`/`#8C5B3A`/`#EAE8E4`, metalness `0.94`, roughness `0.12`, envMapIntensity `2.3`, zoom-safe `pow(..., 14.0)` glints capped at `0.55` (`#EAE8E4` uniform).
+- **WebGL2 / Z-safety / GPU discipline:** all target colors ride `THREE.Color` uniforms (no raw `#RRGGBB` literals in custom GLSL), view vectors normalized, every `pow()` base clamped to `[0.0, 1.0]`, glints capped at `0.55`, float literals `0.0`/`1.0`, `top_eye_pin` cutoff preserved (`shellMaxY - 0.0001`), all particle instances kept inside the letter interior and strictly in front of `letter_back` on backed designs and below shell front Z; cloned/created materials and instance buffers disposed on lease release/provider disposal, with `createHybridBatches` capacity `maxInclusionPoints * 8` for Wave-3 density and shared cached GLB geometries never disposed.
+- **Tests/pins:** `src/scene/assetProvider.test.ts` adds Pass 18 real-`ShaderLib.physical`/`standard` template hook tests, varying/uniform declaration checks, include-anchor ordering, exact Wave-3 uniform colors/values, normalized viewDir/clamped-pow/no-hex checks, Dreamy hidden back/mid + ocean-teal shell + 6–8 clustered cloud groups, Violet pearl back + 3-tier diagonal clusters, Frozen dark black back + full-letter stars, Broken no-split + pearl back + bottom-settled shards/flecks, seven locked recipe hash pins, and 286-combination Wave-3 placement/material/zero-leak assertions. Re-pinned recipe/inventory (`detached-checksums-wp1.json`), `src/data/integrity/detachedChecksums.ts`, and `tests/bootstrap/wp1-integrity.test.mjs` (`INVENTORY_PIN`, `INVENTORY_BYTES`, `JSON_PINS`); no POSIX `0444` checks.
+
+| Updated controlled file | Bytes | SHA-256 |
+|---|---:|---|
+| `lichera_design_recipes.json` | 17,808 | `1975ba95b1986eb4977a1058dde43712b1b9ee5fa82ce7774d5c537aa2a2cbcb` |
+| `detached-checksums-wp1.json` | 19,110 | `b8c7726b858751a3a7337f5e17bdd0231b4a26630502facb58c037f790fc88ea` |
+
+The repinned inventory covers 59 entries / 7,290,471 bytes (1 manifest 152,154 B, 1 starter 2,188 B, 1 cavity 108,119 B, 1 recipe 17,808 B, 44 GLBs 5,615,944 B, 11 WebPs 1,394,258 B). No packages installed; no commit or push ran. Automated checks only; live 360° browser/GPU appearance remains for Owner review.
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run typecheck` | 0 | Passed |
+| `npm run lint` | 0 | Passed with zero warnings |
+| `npm test` | 0 | 42/42 files, 678/678 tests |
+| `NODE_ENV=production npm test -- src/ui/cloudShell.test.tsx` | 0 | 15/15 tests |
+| `npm run test:bootstrap` | 0 | 8/8 tests passed |
+| `npm run build` | 0 | Production build passed |
+| `git diff --check` | 0 | Clean |
+| Protected baseline diff against `4f7a37b` | 0 | Empty diff |
+| Protected 208-file snapshot/diff against HEAD | 0 | 0 mismatches; 7 locked recipe snapshots identical; no `swapCharm` diff |
+
+## Visual Polish Pass 19 — Wave-3 High-Fidelity Overhaul (Dreamy Cloud, Violet Allure, Frozen, Broken Crystal) — 2026-12-26
+
+Branch `feat/lichera-az`, HEAD `e48cd64`. Pass 19 upgrades only the four Wave-3 recipes and their shared hybrid shell/back/inclusion/cotton paths; the seven locked Wave-1/2 recipes (`lichera-black-forest`, `lichera-mystic-smoke`, `lichera-mystic-veil`, `lichera-dark-galaxy`, `lichera-golden-crystal`, `lichera-golden-flower`, `lichera-jasmine-lumire`) remain identical to their Pass 18 lock hashes. No `.glb`/`.webp`, `swapCharm`, package manifest, domain/application/UI, or protected source changed.
+
+### Wave-3 changes
+- **Shared sampler (`src/scene/licheraHybrid.ts`):** deterministic `sampleInteriorPointsFromMidMesh(letterMidMesh, letterCode, count, seed, options)` extracts XY triangles from indexed and non-indexed `letter_mid.geometry` with a `WeakMap` cache, samples cumulative-area-weighted barycentric points via seeded PRNG `r1/r2`, enforces an interior boundary margin and optional minimum spacing (including letter contours/holes), and falls back to jittered pairwise `lichera_cavity_points.json` interpolation only when no geometry triangles exist.
+- **Dreamy Cloud (`dreamy-cloud`):** `letter_back` and `letter_mid` hidden; translucent teal shell `#0086B3` (`baseAlpha 0.34`, glow `#0098C8 * 0.24`, side glow `#008CB8 * 0.28`, clearcoat `1.0`/`0.015`, ior `1.54`), sides `sideOpacity 0.66`, `fresnelBoost 0.56`, rim `#5CE8FF`. Replaced Cloud GLB crumbs with procedural `IcosahedronGeometry(0.0016, 7)` cotton tufts (Three r187 detail 7 = 1,280 triangles), 4-octave 3D value-noise fBM `±32%` normal displacement and area-weighted recomputed normals, `MeshStandardMaterial` roughness `0.94` / metalness `0.0` / depthWrite `true`, palette `#F8FCFE`/`#B4D5E2` with emissive `#485860`; `InstancedMesh` clusters across 6–8 centers spaced `>= 9 mm`, 12–16 tightly overlapping tufts per cluster (core 5–7 + fringe 7–9), measured cluster bounds `7–11 × 3.2–5.2 × 2.6–3.8 mm`, `|Z| <= 0.0024 m`. Narrow letter `I` fits 5 clusters / 80 puffs below nominal density because its contour cannot hold 6 centers at `>= 9 mm`; accepted and documented. Cloud inclusion GLBs remain in inventory/media parity but are not loaded or acquired for procedural Dreamy; cotton geometry is lease-owned and disposed once on release.
+- **Violet Allure (`violet-allure`):** opaque pearl-white back `#D4D0DC` (roughness `0.08`, clearcoat `1.0`/`0.02`, ior `1.54`, envMapIntensity `1.15`, emissive `#0D0C12 * 0.2`); clear shell `baseAlpha 0.04`, sides `sideOpacity 0.16`, `fresnelBoost 0.44`, rim `#ECE8F4`; 220–300 triangle-sampled instances in 2–3 organic cluster zones with diagonal flow and ~30% clean breathing space, `Z ∈ [+0.0010, +0.0038] m`, ±18° tilt; four tiers 15%/25%/25%/35% (`1.55–2.25×`, `0.85–1.30×`, `0.42–0.70×`, `0.16–0.32×`); palette weights 35% `#1E043D`, 35% `#470E8C`, 20% `#6E1BC7`, 10% `#B152FF`; metalness `0.90`, roughness `0.15`, normalized viewDir, `pow(..., 14.0)` glints capped at `0.55`.
+- **Frozen (`frozen`):** glossy jet-black opaque back `#05070B` (clearcoat `1.0`/`0.015`, envMapIntensity `1.8`); deep sapphire shell `#093668` (`baseAlpha 0.34`, sides `sideOpacity 0.58`, `fresnelBoost 0.48`, rim `#4EB8F0`); 450–600 uniformly triangle-sampled wall-to-wall multi-depth instances covering 100% letter area, `Z ∈ [+0.0010, +0.0038] m`, ±22° tilt; four tiers 18%/27%/23%/32% (`1.50–2.35×`, `0.80–1.30×`, `0.38–0.68×`, `0.14–0.28×`); palette weights 35% `#051D45`, 30% `#09396E`, 20% `#0E5B8A`, 10% `#38B6E8`, 5% `#C6F3FF` plus `#D8F7FF` glint; metalness `0.92`, roughness `0.14`, `pow(..., 16.0)` glints capped at `0.55`.
+- **Broken Crystal (`broken-crystal`):** opaque pearl-ivory back `#D2CBC0` (roughness `0.08`, clearcoat `1.0`/`0.02`, ior `1.54`, envMapIntensity `1.15`, emissive `#0B0A09 * 0.2`); warm beige translucent shell `#DDD0BC` fading from `baseAlpha 0.20` at the bottom shard zone to `0.36` above the wavy boundary via `smoothstep`, glow `#C8B89E * 0.08`, sides `sideOpacity 0.44`, `fresnelBoost 0.48`, rim `#F0E5D2`, side glow `#C4B39A * 0.14`; 160–220 triangle-sampled bottom-packed instances filtered to `yNorm <= 0.38 + wave(x) * 0.05` plus 15 tiny flecks in the `0.05` band above the boundary, `Z ∈ [+0.0010, +0.0038] m`; four tiers 18%/30%/28%/24% with flattened Z scales `0.35/0.32/0.28/0.22`; palette weights 20% `#3D2414`, 25% `#C9866E`, 35% `#EED09B`, 20% `#F5F0E6`; `flatShading: true`, metalness `0.94`, roughness `0.10`, envMapIntensity `2.2`, normalized viewDir, clamped `pow(..., 16.0)` facet glints capped at `0.55`.
+- **Tests/pins:** `src/scene/assetProvider.test.ts` updated for Pass 19 hook/uniform checks, normalized/clamped GLSL discipline, sampler indexed/non-indexed/fallback/determinism tests, deterministic procedural cotton geometry + lease disposal, Dreamy cluster bounds/tiers/spacing, Wave-3 high-density counts/tier quotas/palettes/Z-safety/tilt assertions across all 286 letter/design pairs, exactly-once material/geometry disposal (cotton geometry and per-lease extras; shared GLB inclusion template geometries never disposed early), and exact seven locked recipe SHA-256 pins. Re-pinned recipe/inventory: `detached-checksums-wp1.json`, `src/data/integrity/detachedChecksums.ts`, and `tests/bootstrap/wp1-integrity.test.mjs` (`INVENTORY_PIN`, `INVENTORY_BYTES`, `JSON_PINS`); no POSIX `0444` checks.
+
+| Updated controlled file | Bytes | SHA-256 |
+|---|---:|---|
+| `lichera_design_recipes.json` | 19,672 | `7fe1e40b68075204be14732fc7a801ee585060d6a0ac6b749d5b3310fa41d145` |
+| `detached-checksums-wp1.json` | 19,110 | `059f6ca55293fdf74c287957104fced643e62e94b64861180e01be1a547a799b` |
+
+The repinned inventory covers 59 entries / 7,292,335 bytes (1 manifest 152,154 B, 1 starter 2,188 B, 1 cavity 108,119 B, 1 recipe 19,672 B, 44 GLBs 5,615,944 B, 11 WebPs 1,394,258 B). No packages installed; no commit or push ran. Automated Node/Vitest evidence only; live 360° browser/GPU appearance remains for Owner review.
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run typecheck` | 0 | Passed |
+| `npm run lint` | 0 | Passed with zero warnings |
+| `npm test` | 0 | 42/42 files, 680/680 tests |
+| `NODE_ENV=production npm test -- src/ui/cloudShell.test.tsx` | 0 | 15/15 tests |
+| `npm run test:bootstrap` | 0 | 8/8 tests passed |
+| `npm run build` | 0 | Production build passed (19.67 kB recipe, 19.11 kB inventory) |
+| `git diff --check` | 0 | Clean |
+| Exact protected baseline diff against `4f7a37b` | 0 | Empty diff |
+| Broad protected paths diff against HEAD | 0 | Empty diff |
+
+## Visual Polish Pass 20 — Global Straight-On Glitter Glare Fix + Full Wave-3 Precision Overhaul — 2026-12-27
+
+Branch `feat/lichera-az`, HEAD `e48cd64`. Pass 20 upgrades only the four Wave-3 recipes and their shared hybrid shell/back/rear/cotton/inclusion paths; the seven locked Wave-1/2 recipes (`lichera-black-forest`, `lichera-mystic-smoke`, `lichera-mystic-veil`, `lichera-dark-galaxy`, `lichera-golden-crystal`, `lichera-golden-flower`, `lichera-jasmine-lumire`) remain unchanged and hash-pinned. No `.glb`/`.webp`, `swapCharm`, package manifest, domain/application/UI, or protected source changed.
+
+### Wave-3 changes
+- **Dreamy Cloud (`dreamy-cloud`):** `letter_back`/`letter_mid` stay hidden; added a disposable transparent `BackSide` rear cerulean volume (`#007AA8`, opacity `0.8`, `renderOrder: 1`, `depthWrite: false`) sharing the front shell geometry with material-only disposal and no raycast; front shell opacity `0.16` (`#009ED4`), top sheen `#0AAEE0 * 0.08`, side opacity `0.68`, rim `#5CEEFF`. Replaced cotton with smooth 180-triangle `IcosahedronGeometry(0.0010, 2)` puffs (roughness `0.96`, metalness `0`, `#F4FAFC`/`#C2D9E3`/`#89B5C7` light/shadow/underside uniforms), 6–8 strictly-contained spaced clusters (`isPointInsideMidMesh` margin `0.0022 m`, spacing `8.5 mm`, 14–22 puffs/cluster, tufts `.85–1.35`, wisps `.45–.75`, base `-0.6..0 mm`, dome `+0.8..+1.9 mm`, `|Z| <= 0.0020 m`).
+- **Violet Allure (`violet-allure`):** keeps pearl back; 240–300 instances with palette weights `[.35,.35,.2,.1]` (`#1B0338`/`#3B0875`/`#6414BD`/`#A242F5`), metalness `.44`, roughness `.35`, env `.48`, 4 tiers, 30% clean space, `Z `.0009–.0033`, shell side `.24` (`#E8E4F0`), rim `#F8F5FD`, side glow `#DCD7E8 * .12`; glints use randomized facet directions in an off-axis `±45°` cone, power `38`, flash `#F2D4FF`, preventing straight-on glare wash-out.
+- **Frozen (`frozen`):** 550–650 instances with palette weights `[40,30,20,7,3]%` (`#04183B`/`#083266`/`#0C5082`/`#2EA6DB`/`#B8EEFF`), metalness `.45`, roughness `.35`, env `.45`, tiers `14/28/28/30%`, `Z `.0009–.0034`; off-axis `±48°` cone glints power `38`, flash `#C8F6FF`; starry micro-glitter shader on `letter_back` front faces only (`isFrontFace` gate, `floor(vLocalPos.xy * 1800.0)` grid, `#06244F`/`#0E4D7A`/`#B8EEFF`, intact sides pure `#05070B`); shell deep sapphire `#083566`, front `.30`, side `.56`, fresnel `.34`, rim `#2E8AD0`.
+- **Broken Crystal (`broken-crystal`):** 260–340 metallic mirror-facet chips (`metalness .55`, roughness `.24`, env `1.2`, `flatShading: true`, 3-light h24 facet highlights + rim gleam `pow(clamp(1-abs(dot(viewDir,faceN)),0,1),3.0)`, mirror gold `#F0D3A0`, flash `#FFF6E2`), weights `[20,25,35,20]%` (`#3A2315`/`#D6947A`/`#F0D3A0`/`#EFEAE0`); bottom boundary `yNorm <= 0.37 + bottomWave * .045` with ~18 flecks in the band above, containment via `isPointInsideMidMesh`, `Z `.0009–.0034`; asymmetric XY scales, zScale tiers `.36/.32/.26/.22`, random 3D rotations; upper shell `#E8DFCE` `.38`/side `.78`/lift `#D4C7B0 * .24`, lower `#E2D3BA` `.16`/side `.46`/glow `#CBB99E * .16`, rim `#F7EFE0`; back `#D4CDC2` clearcoat `1`, emissive `#0B0A09`.
+- **WebGL2 / lifecycle discipline:** all colors ride `THREE.Color` uniforms; view vectors normalized; every `pow()` begins `pow(clamp(`; float literals preserved; `top_eye_pin` cutoff `shellMaxY - 0.0001` preserved. Shared cached GLB inclusion geometries are never mutated or disposed; `createHybridBatches` wraps facet placements with lease-owned cloned attributes/index plus `aFacetDir`, and release disposes every wrapper attribute/index/geometry exactly once across all 286 combinations. Rear volume/cotton/extra materials and geometry are lease-owned and disposed once; shared shell geometry is not disposed.
+
+### Tests and pins
+- `src/scene/assetProvider.test.ts` adds Pass 20 real-WebGL2 template hook checks for rear-volume, starry-back, 3-light mirror-facet/off-axis glint and smooth cotton shaders, `isPointInsideMidMesh` margin/hole/invalid-geometry tests, 180-triangle smooth cotton geometry tests, Dreamy cluster containment/spacing/depth/tier/palette tests including narrow letters, direct `createHybridBatches` cached-geometry immutability and wrapper disposal tests, and 286-combination rear-volume/wrapper/cotton/material zero-leak checks; seven locked recipes remain hash-pinned.
+- Re-pinned `lichera_design_recipes.json`, `detached-checksums-wp1.json`, `src/data/integrity/detachedChecksums.ts`, and `tests/bootstrap/wp1-integrity.test.mjs` (`INVENTORY_PIN`, `INVENTORY_BYTES`, `JSON_PINS`); no POSIX `0444` checks.
+
+| Updated controlled file | Bytes | SHA-256 |
+|---|---:|---|
+| `lichera_design_recipes.json` | 20,477 | `cc07516ced8e2b2a87d5afd123ac620f81b253ee458db2ad11c6aa7e6cef8988` |
+| `detached-checksums-wp1.json` | 19,110 | `040d0ac3345c06a724d61302132c5ff73c730f831bba5b399f00697006767341` |
+
+The repinned inventory covers 59 entries / 7,293,140 bytes (1 manifest 152,154 B, 1 starter 2,188 B, 1 cavity 108,119 B, 1 recipe 20,477 B, 44 GLBs 5,615,944 B, 11 WebPs 1,394,258 B). No packages installed; no commit or push ran. Automated Node/Vitest evidence only; live 360° browser/GPU appearance remains for Owner review.
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run typecheck` | 0 | Passed |
+| `npm run lint` | 0 | Passed with zero warnings |
+| `npm test` | 0 | 42/42 files, 683/683 tests |
+| `NODE_ENV=production npm test -- src/ui/cloudShell.test.tsx` | 0 | 15/15 tests |
+| `npm run test:bootstrap` | 0 | 8/8 tests passed |
+| `npm run build` | 0 | Production build passed (20.47 kB recipe, 19.11 kB inventory) |
+| `git diff --check` | 0 | Clean |
+| Exact protected baseline diff against `4f7a37b` | 0 | Empty diff |
+| Broad protected paths diff against HEAD | 0 | Empty diff |
+
+## Visual Polish Pass 21 — Final Wave-3 Precision Polish (Dreamy Cloud, Frozen, Broken Crystal) — 2026-12-27
+
+Branch `feat/lichera-az`, HEAD `e48cd64`, built on the uncommitted Pass 20 tree. Pass 21 refines only Dreamy Cloud, Frozen and Broken Crystal plus their shared hybrid shader/placement helpers. The eight locked Wave-1/2/3 designs (`lichera-black-forest`, `lichera-mystic-smoke`, `lichera-mystic-veil`, `lichera-dark-galaxy`, `lichera-golden-crystal`, `lichera-golden-flower`, `lichera-jasmine-lumire`, `lichera-violet-allure`) match their per-design SHA-256 pins, including the newly pinned Violet `36c8486bafb5c5cd93fb10656b096f58e23032aa75e1991c6c7060bb114836cf`. No `.glb`/`.webp`, `swapCharm`, package manifest, domain/application/UI, or protected source changed.
+
+### Wave-3 changes
+- **Frozen (`frozen`):** `letter_back` front faces stay `#04152E` with two rotated ultra-fine jittered circular speckle layers (`starAngles 37°`, scales `3800.0`/`5400.0`, jitter centers `[0.25, 0.75]`, `smoothstep(0.32, 0.08, d)`) in `#093B70`/`#12659C`, plus ~10% off-axis `#A6F0FF` spark; `isFrontFace = smoothstep(0.55, 0.85, vLocalNormal.z)` keeps `#05070B` obsidian sides/back. Storage `starryColors` has four entries `[#04152E, #093B70, #12659C, #A6F0FF]`. Inclusion palette last stop deepened `#B8EEFF → #5ABCE8`; shell rim `#1E6CA8`; side-wall Fresnel `.26`; 550–650 off-axis `±48°` facet glints retained.
+- **Dreamy Cloud (`dreamy-cloud`):** rear `BackSide` volumetric shell `#00455E`, opacity `.86`, glow `#006B8C * .12`, pearlescent micro-shimmer `.04`, `renderOrder: 1`, transparent, `depthWrite: false`, sharing front shell geometry with material-only disposal. Front shell faces `#005A78` alpha `.14`, glow `#006E8E * .03`, clearcoat `1.0`/roughness `.015`/ior `1.54`; sides/inner holes opacity `.62`, Fresnel `.40`, natural teal rim `#2CA6C8`, subtle side glow `#005C7A * .10`; no top sheen or dark inner-hole silhouette. Procedural `IcosahedronGeometry(0.00105, 2)` puffs with `±22%` bumpy noise and cotton shader uniforms `#F0F6F8` raised fibers, `#8AAFB9` teal-gray creases, `#4A8094` deeper Z back-fibers. Rebuilt cloud placement as 7–8 elongated torn-cotton banks (spacing `7.2 mm`, width `8–13 mm`, height `3.0–4.6 mm`, depth `2.2–3.4 mm`, `18–26` puffs/bank, `130–185` total) with 5–8 horizontal core tufts spanning `-5.5..+5.5 mm` (`dy ±0.9 mm`, `dz -0.0018..+0.0016 m`, core multipliers X `1.35–1.95`, Y `.75–1.15`, Z `.75–1.05`), 3–5 upper cumulus puffs (`+0.8..+1.8 mm`), and 8–12 ragged fringe tufts (scale `.42–.78`), all checked with `isPointInsideMidMesh(tx, ty, radius * .95)` and gracefully tucked/shrunk, depth capped at `|Z| <= 0.0036 m`.
+- **Broken Crystal (`broken-crystal`):** pearl back `#D4CDC2`, clearcoat `1.0`, emissive `#0A0908`; front-face-only bottom `~37%` crushed-foil Voronoi under-bed (`scale 550.0`, `#3D291C`/`#6D4E3E`/`#96795C`/`#7B7066`, gated by `isFrontFace` and `bottomBedMask = smoothstep(0.39, 0.31, yNorm + wavyNoise(x) * 0.045)`), keeping upper 63%/back pearl-white. 340–420 chunky 3D chips below the wavy boundary plus 15 edge flecks, all inside `letter_mid`, `Z ∈ [+0.0008, +0.0034] m`, tier shares `18/34/30/18%` with base ranges `0.95–1.25`/`0.62–0.92`/`0.36–0.60`/`0.18–0.34` and per-axis ranges (`scaleX .55–1.25`, `scaleY .48–1.15`, `scaleZ .45–.65`), `rotationX/Y` strictly `±28°`, full `0–360°` Z roll, no `.22` needles. Facet material `flatShading: true`, metalness `.50`, roughness `.28`, env `.65`; palette weights `[25,30,30,15]%` (`#4E3728`/`#8E6352`/`#B59368`/`#948B81`); off-axis `aFacetDir` within `±45°` drives three-half Blinn-Phong mirror glints power `44.0`, flash `#FDEBD2`, capped `<= 0.36`. Outer shell upper 63% `#E6DAC6` face `.26`/side `.82`/lift `#D4C6AE * .28`, rim `#F5ECDC`; lower 37% `#D9C8AF` face `.14`/side `.48`/side lift `#C4B196 * .16`, clearcoat `1.0`/`.015`, ior `1.54`; dark charcoal rim removed.
+- **WebGL2 / lifecycle discipline:** all target colors ride `THREE.Color` uniforms; view vectors normalized; every `pow()` starts `pow(clamp(` with `[0.0, 1.0]` bases; `0.0`/`1.0` literals preserved; `top_eye_pin` cutoff `shellMaxY - 0.0001` unchanged. Shared cached GLB geometries are never mutated or disposed; rear material, lease-owned cotton geometry, and per-lease facet wrapper attributes/index/geometry are disposed exactly once; 286 combinations report zero geometry/material leaks.
+- **Tests/pins:** `src/scene/assetProvider.test.ts` updated for Pass 21 real-WebGL2 template hooks/uniforms/varyings, circular Frozen starry shader and off-axis spark, Dreamy rear volume/cotton shader/packing containment and ranges, Broken Voronoi under-bed, mirror glint and `±28°` bottom shards, lease disposal, eight locked recipe hashes (including Violet), normalized/clamped-pow discipline, and the 286-combination zero-leak sweep. Re-pinned `lichera_design_recipes.json`, `detached-checksums-wp1.json`, `src/data/integrity/detachedChecksums.ts`, and `tests/bootstrap/wp1-integrity.test.mjs` (`INVENTORY_PIN`, `INVENTORY_BYTES`, `JSON_PINS`); no POSIX `0444` checks.
+
+| Updated controlled file | Bytes | SHA-256 |
+|---|---:|---|
+| `lichera_design_recipes.json` | 21,597 | `a5a4bed63ae1d1d61533a6128fe1175a0df9cca0dfb79c9ae62c0361a7a840eb` |
+| `detached-checksums-wp1.json` | 19,110 | `55b0cc923bb1f00f551ee888d86d7a0440f95099d984765b8a6f36eb0f43f8f2` |
+
+The repinned inventory covers 59 entries / 7,294,260 bytes (1 manifest 152,154 B, 1 starter 2,188 B, 1 cavity 108,119 B, 1 recipe 21,597 B, 44 GLBs 5,615,944 B, 11 WebPs 1,394,258 B). No packages installed; no commit or push ran. Automated Node/Vitest evidence only; live 360° browser/GPU appearance remains for Owner review.
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run typecheck` | 0 | Passed |
+| `npm run lint` | 0 | Passed with zero warnings |
+| `npm test` | 0 | 42/42 files, 683/683 tests |
+| `NODE_ENV=production npm test -- src/ui/cloudShell.test.tsx` | 0 | 15/15 tests |
+| `npm run test:bootstrap` | 0 | 8/8 tests passed |
+| `npm run build` | 0 | Production build passed (21.59 kB recipe, 19.11 kB inventory) |
+| `git diff --check` | 0 | Clean |
+| Exact protected baseline diff against `4f7a37b` | 0 | Empty diff |
+| Broad protected paths diff against HEAD | 0 | Empty diff |
+
+## Visual Polish Pass 22 — Final Wave-3 Closure — 2026-12-27
+
+Applied on the uncommitted Pass 21 tree at `feat/lichera-az` / `e48cd64`.
+
+- **Dreamy Cloud** uses four closed, smooth cotton prototypes and 4–7 individually spaced clouds per letter. The B and F tests check the 10.5 mm minimum center distance, the 4.8 mm horizontal gap for clouds on the same band, and containment within the actual letter outlines. The approved ocean-teal shell and rear volume retain their Pass 21 settings. Three.js r187 detail 10 produces 2,420 triangles per prototype, close to the requested density. Detail 4 produces 500.
+- **Frozen** uses the four midnight-navy hex colors at 50/32/15/3%, 52-power off-axis flashes, and three independently jittered stardust layers on the front face of the backing. The sides and rear use the approved obsidian backing color.
+- **Broken Crystal** uses a plain glossy pearl-white backing and 430–480 bottom-zone shards plus 15 flecks. Placement accounts for the rotated shard geometry and keeps it above the backing, within the letter outline and between +0.6 and +3.4 mm in Z. The approved shard geometry, material and warm beige shell retain their Pass 21 settings.
+
+The eight locked recipe blocks match the entry bytes and their existing SHA-256 pins. Automated coverage includes all 286 letter/design pairs, shader hooks against Three.js physical and standard templates, and exactly-once disposal for lease-owned resources. Live GPU appearance remains unverified.
+
+| Updated controlled file | Bytes | SHA-256 |
+|---|---:|---|
+| `lichera_design_recipes.json` | 19,877 | `6668573f47046f1191983d26222aae57cec6debae5cafb5ac14af85ae470974b` |
+| `detached-checksums-wp1.json` | 19,110 | `d89398a50381dff55af8f10749ff4950d3e7794546a5182a906bfbc520313825` |
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run typecheck` | 0 | TypeScript passed |
+| `npm run lint` | 0 | Zero warnings |
+| `npm test` | 0 | 42 files and 684 tests passed |
+| `NODE_ENV=production npm test -- src/ui/cloudShell.test.tsx` | 0 | 15 tests passed |
+| `npm run test:bootstrap` | 0 | Both bootstrap test files passed |
+| `npm run build` | 0 | Vite production build passed |
+| `git diff --check` | 0 | Clean |
+| Protected baseline command below | 0 | Empty diff |
+
+```sh
+git diff --exit-code 4f7a37b -- package.json package-lock.json tsconfig.json eslint.config.js vite.config.ts vitest.config.ts vite.tunnel.config.mjs src/data/apiClient.ts src/scene/resolveTransforms.ts src/data/fixtures/source AGENTS.md README.md public/assets/glb/Base_01.glb public/assets/glb/Base_02.glb public/assets/glb/Base_03.glb public/assets/glb/Base_04_LobsterClasp.glb public/assets/glb/Connector_01_10mm.glb public/assets/glb/Connector_01_6mm.glb public/assets/glb/Connector_02_Figure8.glb public/assets/glb/Connector_03_SplitRing.glb public/assets/glb/Chain_01_Link.glb public/assets/glb/Chain_02_Link.glb public/assets/glb/Charm_01.glb public/assets/glb/Charm_02.glb public/assets/glb/Charm_03.glb
+```
+
+The broader set of protected paths already diverged from `4f7a37b` at entry. Its binary diff matched the entry snapshot byte-for-byte after Pass 22, and its diff against `e48cd64` was empty. No packages installed, commits created or changes pushed.
+
+## Visual Polish Pass 23 — Dreamy Cloud cotton cores and wispy halos — 2026-12-27
+
+Applied on the uncommitted Pass 22 tree at `feat/lichera-az` / `e48cd64`. The ten locked recipe blocks match the entry bytes and their SHA-256 pins. The shared shell, rear volume, backing, facet shader, pin cutoff and non-cotton placement code also match the entry snapshot.
+
+- Dreamy Cloud uses four connected prototypes formed from six or seven ellipsoids with a polynomial smooth union, eight radial bisection steps and fibrous surface displacement. Each prototype has 2,562 welded vertices. Three.js r187 requires detail 15 for that vertex count.
+- Each cloud shares its prototype between an opaque porous core and a translucent grazing-edge halo. The rear volume, core, halo and glossy shell use render orders 1–4 respectively. The ocean-teal material settings are identical to Pass 22.
+- Placement checks the rotated outer halo against the letter outline and other clouds. The B and F regressions verify the cloud counts, 10.2 mm center distance and 4.2 mm same-row clearance. The 286-combination sweep checks containment, both layers and exactly-once geometry/material disposal. Shader hooks were checked against Three.js templates. Live GPU appearance remains unverified.
+- A local Node geometry benchmark averaged 0.91 ms to construct four lease geometries from cached CPU samples over 100 iterations. Initial generation took 60–155 ms per prototype, exceeding the 2 ms target.
+
+| Updated controlled file | Bytes | SHA-256 |
+|---|---:|---|
+| `lichera_design_recipes.json` | 19,905 | `fbcd796fd7fd63fdda0ba45ee2b9242afab98852f8b7bead472c10715dcced19` |
+| `detached-checksums-wp1.json` | 19,110 | `12cc73731ceb17d4d1e05c119fe4d9e529878712eadc706b6eeffa07401171af` |
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run typecheck` | 0 | TypeScript passed |
+| `npm run lint` | 0 | Zero warnings |
+| `npm test` | 0 | 42 files and 684 tests passed |
+| `NODE_ENV=production npm test -- src/ui/cloudShell.test.tsx` | 0 | 15 tests passed |
+| `npm run test:bootstrap` | 0 | Both bootstrap test files passed |
+| `npm run build` | 0 | Vite production build passed |
+| `git diff --check` | 0 | Clean |
+| Exact protected baseline command recorded in Pass 22 | 0 | Empty diff |
+
+The broader protected-path diff against `4f7a37b` matched the entry snapshot byte-for-byte. No packages installed, no commit created and no push ran.
+
+## Visual Polish Pass 24 — Mystic Veil and Golden Crystal — 2026-12-27
+
+Applied on the uncommitted Pass 23 tree at `feat/lichera-az` / `e48cd64`. The nine locked recipe blocks match the entry bytes and their SHA-256 pins.
+
+- **Mystic Veil** uses a slate-charcoal to icy-white ramp on the main smoke and both ±2.2 mm slices. Main opacity ranges from .32 to .96 and slice opacity from .10 to .34. The neutral-ice shell uses .06 face opacity and .24 side opacity with the existing isotropic .05 side UV projection.
+- **Golden Crystal** uses .09 rose face opacity and .24 rose side opacity, with Fresnel-gated bevel highlights. Its translucent BackSide inner glass shares the front shell geometry, follows the same diagonal split and renders beneath the foil. The gold foil palette, glint and slice placement retain their existing settings.
+- All three Golden Crystal foil layers fold out-of-range horizontal UVs before sampling both maps. The W regression checks baked UVs on both sides of the range and verifies clamp-to-edge on the texture objects. The 286-combination sweep checks material disposal and shared geometry lifetime. Shader hooks were checked against Three.js templates. Live GPU appearance remains unverified.
+
+| Updated controlled file | Bytes | SHA-256 |
+|---|---:|---|
+| `lichera_design_recipes.json` | 19,826 | `dde7db90524226e948b2dc25c61733830d100f4d991be66ddd35ac87883edc42` |
+| `detached-checksums-wp1.json` | 19,110 | `8fdd821dd72a164eb6c3d3e9866739d544d77eb1d9541431b4f41a5248a010b5` |
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run typecheck` | 0 | TypeScript passed |
+| `npm run lint` | 0 | Zero warnings |
+| `npm test` | 0 | 42 files and 685 tests passed |
+| `NODE_ENV=production npm test -- src/ui/cloudShell.test.tsx` | 0 | 15 tests passed |
+| `npm run test:bootstrap` | 0 | Both bootstrap test files passed |
+| `npm run build` | 0 | Vite production build passed |
+| `git diff --check` | 0 | Clean |
+| Exact protected baseline command recorded in Pass 22 | 0 | Empty diff |
+
+The broader protected-path diff against `4f7a37b` matched the entry snapshot byte-for-byte. No packages installed, no commit created and no push ran.
+
+## Visual Polish Pass 25 — Golden Crystal full-depth gold leaf — 2026-12-27
+
+Applied on the uncommitted Pass 24 tree at `feat/lichera-az` / `e48cd64`. The ten locked recipes, Golden Crystal's approved outer shell and inner glass, and the pin cutoff match the entry snapshot. The recipe and checksum pins retain their Pass 24 bytes.
+
+- Three jagged, 48-triangle crumpled-leaf prototypes fill the cavity with 240–270 flakes across both sides of the center. Larger gold leaf fills the clear half, with smaller suspended flecks concentrated along the feathered seam and into the rose half. Every rotated flake fits inside the letter outline and ±3.6 mm depth limits.
+- The two planar depth slices are removed. The center remains as a translucent binder with the wide-W mirrored UV fold and the requested `0.46 * smoothstep(0.42, 0.82, viewFacing)` alpha multiplier.
+- The 286-combination sweep checks the foil depth and containment throughout A–Z, along with geometry, material and per-instance buffer disposal on lease release. The wide-W regression also checks disposal at provider teardown, retains the shared GLB geometry until the lease releases it, and verifies the shader hooks against Three.js templates. Live GPU appearance remains unverified.
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run typecheck` | 0 | TypeScript passed |
+| `npm run lint` | 0 | Zero warnings |
+| `npm test` | 0 | 42 files and 685 tests passed |
+| `NODE_ENV=production npm test -- src/ui/cloudShell.test.tsx` | 0 | 15 tests passed |
+| `npm run test:bootstrap` | 0 | Both bootstrap test files passed |
+| `npm run build` | 0 | Vite production build passed |
+| `git diff --check` | 0 | Clean |
+| Exact protected baseline command recorded in Pass 22 | 0 | Empty diff |
+
+The broader protected-path diff against `4f7a37b` matched the entry snapshot byte-for-byte. No packages installed, no commit created and no push ran.
+
+## Visual Polish Pass 26 — Jasmine Lumire foil depth and side walls — 2026-12-27
+
+Applied on the uncommitted Pass 25 tree at `feat/lichera-az` / `e48cd64`. All ten locked recipes, including Golden Crystal, match their entry bytes and pins. The recipe and inventory checksums remain at Pass 24 values.
+
+- Pass A and Pass B share an analytical XY side split and the complementary .52 cutoff. The side mask decreases from ivory to clear with the split coordinate and has no dependence on texture samples or Z. Both passes retain the textured face mask, with mirrored horizontal sampling in all its taps. The center binder uses the same mirrored UV fold. Both maps retain clamp-to-edge and `flipY: false`.
+- The baked W center UVs match the shell projection `(.5 + x/.05, .5 - y/.05)` within 0.00000006, and horizontal UVs span about -.0421 to 1.0421. Sampling the authored maps gave mean milky-mask values of 1.000 in the upper-left test region and .008 in the lower-right region, confirming the split orientation.
+- The flat depth slices are replaced by 180–230 volumetric flakes using the Pass 25 geometry generator and shader. The placement targets 62% at the seam and 38% on the clear side. Where a letter cannot fit its allocated clear-side flakes, the remainder goes into the seam. The center binder uses a stricter gold mask and .48 view-angle fade.
+- Tests cover W UV bounds and the shared side split, plus transformed flake containment, depth spread and resource disposal across all 286 letter/design combinations. Shader hooks were checked against Three.js templates. Live GPU appearance remains unverified.
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run typecheck` | 0 | TypeScript passed |
+| `npm run lint` | 0 | Zero warnings |
+| `npm test` | 0 | 42 files and 685 tests passed |
+| `NODE_ENV=production npm test -- src/ui/cloudShell.test.tsx` | 0 | 15 tests passed |
+| `npm run test:bootstrap` | 0 | Both bootstrap test files passed |
+| `npm run build` | 0 | Vite production build passed |
+| `git diff --check` | 0 | Clean |
+| Exact protected baseline command recorded in Pass 22 | 0 | Empty diff |
+
+The broader protected-path diff against `4f7a37b` matched the entry snapshot byte-for-byte. No packages installed, no commit created and no push ran.
+
+## Visual Polish Pass 27 — Jasmine Lumire border and side walls — 2026-12-27
+
+Applied on the uncommitted Pass 26 tree at `feat/lichera-az` / `e48cd64`. The recipe and checksum inventory match the entry bytes. The ten locked designs, including Golden Crystal, retain their recipe pins and settings.
+
+- Both shell passes use the same 13-tap radial side mask in fixed 50 mm, mirrored-UV space, with the linear seam gate and complementary .52 cutoff. The inverted gate uses ascending GLSL `smoothstep` edges. The front mask retains its nine taps. In a CPU sample of the authored maps, three upper-right W points returned side-mask values of 0.0000–0.0468, and three left-side points returned 1.0000. Live GPU appearance remains unverified.
+- Jasmine's 95–130 flakes use the wavy seam coordinate for placement. Centers stay between −2.5 and +6.8 mm, and transformed vertices stay within the −3.0 to +7.2 mm border envelope and ±3.4 mm depth. Where the taper cannot hold a flake, the remaining fine flakes stay on the primary border. The center binder keeps mirrored UVs and uses the requested .46 angle-fade multiplier.
+- Tests exercise W shader hooks and UV settings, as well as containment, depth spread, and disposal across all 286 letter/design combinations, including W and R.
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run typecheck` | 0 | TypeScript passed |
+| `npm run lint` | 0 | Zero warnings |
+| `npm test` | 0 | 42 files and 685 tests passed |
+| `NODE_ENV=production npm test -- src/ui/cloudShell.test.tsx` | 0 | 15 tests passed |
+| `npm run test:bootstrap` | 0 | Both bootstrap test files passed |
+| `npm run build` | 0 | Vite production build passed |
+| `git diff --check` | 0 | Clean |
+| Exact protected baseline command recorded in Pass 22 | 0 | Empty diff |
+
+The broader protected-path diff against `4f7a37b` matched the entry snapshot byte-for-byte. No packages installed, no commit created and no push ran.

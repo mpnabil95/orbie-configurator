@@ -143,9 +143,9 @@
     {
       "stagingPath": "data/lichera_design_recipes.json",
       "repoTargetPath": "src/data/fixtures/real-assets-v1/lichera_design_recipes.json",
-      "bytes": 14106,
+      "bytes": 19826,
       "revision": "CR-LICHERA-AZ",
-      "sha256": "c3041010a8586688f3488df00770eaf6ce1c74ff16164e88e07c382c970ea935",
+      "sha256": "dde7db90524226e948b2dc25c61733830d100f4d991be66ddd35ac87883edc42",
       "role": "design-recipes"
     },
     {
