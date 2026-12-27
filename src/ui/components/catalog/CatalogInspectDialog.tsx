@@ -1,18 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { offeredColors } from '../../../application/catalogAvailability';
 import type { CatalogProjection, Product } from '../../../domain/controlledData';
-import { formatSimulatedIdr, localizeColorLabel } from '../../format/display';
+import { formatSimulatedIdr, localizeColorLabel, replaceTemplate } from '../../format/display';
 import { useLocale } from '../../i18n/localeContext';
 import {
   countDecorativeSlots,
   formatReferenceDimensions,
+  resolveActiveColor,
 } from '../beranda/anatomyCatalog';
 import { showcaseProductName } from '../beranda/showcaseCatalog';
 import AnatomyPreviewHost from '../beranda/AnatomyPreviewHost';
 import { useAvailability } from '../../catalog/catalogContext';
 import StockLabel from '../../catalog/StockLabel';
-import LicheraDesignSwatches from './LicheraDesignSwatches';
 import { workspaceCopy } from '../../i18n/workspace';
+import { productVisualPath } from './catalogView';
+import { productGallery } from './gallery';
+import InspectPopup, { InspectContent } from './InspectPopup';
+import LicheraDesignSwatches from './LicheraDesignSwatches';
+import { productPhotos } from './productPhotos';
 
 export interface CatalogInspectDialogProps {
   readonly catalog: CatalogProjection;
@@ -22,13 +27,40 @@ export interface CatalogInspectDialogProps {
 }
 
 export default function CatalogInspectDialog({ catalog, product, initialColorId, onClose }: CatalogInspectDialogProps) {
-  return product && <InspectProduct key={product.id} catalog={catalog} product={product} initialColorId={initialColorId} onClose={onClose} />;
+  const regular = product && !product.series ? product : null;
+  return <>
+    {product?.series && <InspectSeries key={product.id} catalog={catalog} product={product} initialColorId={initialColorId} onClose={onClose} />}
+    <InspectPopup open={regular !== null} onClose={onClose}>
+      {titleId => regular && <InspectRegular key={regular.id} titleId={titleId} catalog={catalog} product={regular}
+        initialColorId={initialColorId} onClose={onClose} />}
+    </InspectPopup>
+  </>;
 }
 
-function InspectProduct({ catalog, product, initialColorId, onClose }: CatalogInspectDialogProps & { readonly product: Product }) {
+/** Photos first; the 3D model uses the color chosen on the card. */
+function InspectRegular({ titleId, catalog, product, initialColorId, onClose }: CatalogInspectDialogProps & {
+  readonly titleId: string;
+  readonly product: Product;
+}) {
+  const { locale, copy } = useLocale();
+  const availability = useAvailability();
+  const name = showcaseProductName(product, locale);
+  const colors = offeredColors(product, availability).map(option => localizeColorLabel(option, locale)).join(', ');
+
+  return <InspectContent titleId={titleId} catalog={catalog} name={name} onClose={onClose}
+    photos={productGallery(productPhotos(product.id), productVisualPath(product))}
+    productFor={() => product} color={resolveActiveColor(product, initialColorId ?? null)} modelAria={() => name}
+    description={<>
+      <p>{replaceTemplate(copy.inspectPopup.productDescription, { role: copy.studio.roles[product.role] })}</p>
+      <p>{replaceTemplate(copy.inspectPopup.colorOptions, { colors })}</p>
+      {product.role === 'chain' && <p>{copy.catalogPage.capacityLabel}: {countDecorativeSlots(product)}</p>}
+    </>} />;
+}
+
+/** "Pratinjau 3D" of the A–Z panel: the 3D model at once, with the resin designs to choose from. */
+function InspectSeries({ catalog, product, initialColorId, onClose }: CatalogInspectDialogProps & { readonly product: Product }) {
   const { locale, copy } = useLocale();
   const page = copy.catalogPage;
-  const availability = useAvailability();
   const labels = workspaceCopy[locale];
   const [colorId, setColorId] = useState(initialColorId ?? product.defaultColorId);
   const color = product.allowedColors.find(option => option.colorId === colorId);
@@ -61,7 +93,6 @@ function InspectProduct({ catalog, product, initialColorId, onClose }: CatalogIn
 
   const productName = showcaseProductName(product, locale);
   const dimensions = formatReferenceDimensions(product);
-  const slots = countDecorativeSlots(product);
   const roleLabel = copy.studio.roles[product.role];
 
   return (
@@ -103,11 +134,6 @@ function InspectProduct({ catalog, product, initialColorId, onClose }: CatalogIn
               {page.materialLabel}: {product.material}
               {dimensions ? ` • ${dimensions}` : ''}
             </p>
-            {product.role === 'chain' ? (
-              <p className="mt-1 text-xs font-semibold text-deep-ink/75">
-                {page.capacityLabel}: {slots}
-              </p>
-            ) : null}
           </div>
         </div>
 
@@ -115,17 +141,9 @@ function InspectProduct({ catalog, product, initialColorId, onClose }: CatalogIn
           <AnatomyPreviewHost catalog={catalog} product={product} color={color} role={product.role}
             previewAria={productName} loadingLabel={labels.previewLoading} fallbackLabel={labels.previewFallback} />
         </div>
-        {product.series ? <div className="mt-4 grid gap-2">
+        <div className="mt-4 grid gap-2">
           <LicheraDesignSwatches product={product} colorId={colorId} onColor={setColorId} />
-        </div> : <label className="mt-4 grid gap-1 text-sm font-semibold">
-          {labels.finish}
-          <select value={colorId} onChange={event => setColorId(event.target.value)}
-            className="rounded-card border border-chrome-silver bg-paper-white px-3 py-2">
-            {offeredColors(product, availability, colorId).map(option => <option value={option.colorId} key={option.colorId}>
-              {localizeColorLabel(option, locale)}
-            </option>)}
-          </select>
-        </label>}
+        </div>
 
         <p className="mt-5 rounded-2xl border border-[#D5DCF0] bg-[#EEF1FF]/80 px-4 py-3 text-xs leading-relaxed text-deep-ink">
           {page.notice}

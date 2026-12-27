@@ -8,7 +8,7 @@ import { BootstrapView } from '../app/App';
 import type { ReadyCatalog } from '../application/catalogStore';
 import type { SlotSummary } from '../application/studioPersistenceController';
 import { createStudioState, selectStudioDerivedView, type StudioState } from '../application/studioController';
-import type { ValidatedReferenceContext } from '../domain/controlledData';
+import { LICHERA_SERIES, type ValidatedReferenceContext } from '../domain/controlledData';
 import { wp5Context as context } from '../test/wp5Reference';
 import { AppRoutes } from './AppShell';
 import CatalogProvider from './catalog/CatalogProvider';
@@ -31,6 +31,24 @@ function renderRoute(path: string, ctx: ValidatedReferenceContext = context): st
   );
 }
 
+function pricingSectionHtml(html: string): string {
+  const start = html.indexOf('id="harga"');
+  const end = html.indexOf('</section>', start);
+  expect(start).toBeGreaterThan(-1);
+  expect(end).toBeGreaterThan(start);
+  return html.slice(start, end);
+}
+
+function charmPricingCardHtml(pricingHtml: string): string {
+  const marker = pricingHtml.indexOf('pricing-component-card--charm');
+  const start = pricingHtml.lastIndexOf('<article', marker);
+  const end = pricingHtml.indexOf('</article>', start);
+  expect(marker).toBeGreaterThan(-1);
+  expect(start).toBeGreaterThan(-1);
+  expect(end).toBeGreaterThan(start);
+  return pricingHtml.slice(start, end);
+}
+
 describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => {
   it('renders Beranda at / with dynamic catalog identity, starter price, and MVP-D06 copy', () => {
     const html = renderRoute('/');
@@ -47,6 +65,50 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(html).toContain('image/cta-charm-left.webp');
     expect(html).toContain('image/cta-charm-right.webp');
     expect(html).toContain('TOTAL SIMULASI STARTER');
+  });
+
+  it('groups LICHÉRA letters into one Charm price row without changing the receipt', () => {
+    const pricingHtml = pricingSectionHtml(renderRoute('/'));
+    const charmHtml = charmPricingCardHtml(pricingHtml);
+
+    expect(charmHtml.match(/pricing-component-row/g)).toHaveLength(4);
+    expect(pricingHtml.match(/pricing-component-row/g)).toHaveLength(16);
+    expect(charmHtml).toContain('Huruf LICHÉRA A–Z');
+    expect(charmHtml).toContain('26 huruf, 11 desain resin. Harga sama untuk semua huruf.');
+    expect(charmHtml).not.toMatch(/>LICHÉRA [A-Z]</);
+    expect(pricingHtml).toContain('LICHÉRA F');
+    expect(pricingHtml).toContain('Rp 8.180');
+  });
+
+  it('shows the lowest LICHÉRA price with a from prefix when letter prices differ', () => {
+    const letter = context.catalog.selectableCards.find(
+      (product) => product.series === LICHERA_SERIES && product.unitPriceIdr === 5000,
+    );
+    if (!letter) throw new Error('Expected a LICHÉRA letter priced at Rp 5.000');
+    const changedLetter = { ...letter, unitPriceIdr: letter.unitPriceIdr + 1000 };
+    const adjustedContext: ValidatedReferenceContext = {
+      ...context,
+      catalog: {
+        ...context.catalog,
+        products: context.catalog.products.map((product) =>
+          product.id === changedLetter.id ? changedLetter : product,
+        ),
+        selectableCards: context.catalog.selectableCards.map((product) =>
+          product.id === changedLetter.id ? changedLetter : product,
+        ),
+        productById: {
+          ...context.catalog.productById,
+          [changedLetter.id]: changedLetter,
+        },
+      },
+    };
+
+    const pricingHtml = pricingSectionHtml(renderRoute('/', adjustedContext));
+    const charmHtml = charmPricingCardHtml(pricingHtml);
+
+    expect(charmHtml).toContain('mulai Rp 5.000');
+    expect(charmHtml).toContain('26 huruf, 11 desain resin.');
+    expect(charmHtml).not.toContain('Harga sama untuk semua huruf.');
   });
 
   it.each(['/', '/katalog', '/desain-tersimpan', '/studio', '/tidak-ada'])(
