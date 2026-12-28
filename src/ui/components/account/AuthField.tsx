@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ChangeEvent } from 'react';
 import { replaceTemplate } from '../../format/display';
 import { accountCopy } from '../../i18n/account';
 import { useLocale } from '../../i18n/localeContext';
@@ -17,11 +17,14 @@ export interface AuthFieldProps {
   readonly disabled?: boolean;
   /** Shows this value read-only, with a lock. */
   readonly lockedValue?: string;
+  /** Controlled value for editable fields that are not secrets. */
+  readonly value?: string;
+  readonly onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
 }
 
 /** One labelled input of the account pages. What is typed stays in the input itself. */
 export default function AuthField({
-  label, name, type = 'text', placeholder, autoComplete, hint, error, disabled = false, lockedValue,
+  label, name, type = 'text', placeholder, autoComplete, hint, error, disabled = false, lockedValue, value, onChange,
 }: AuthFieldProps) {
   const { locale } = useLocale();
   const labels = accountCopy[locale];
@@ -38,7 +41,7 @@ export default function AuthField({
       <label htmlFor={id} className="mb-1.5 block text-[13.5px] font-semibold leading-[18px] text-deep-ink">{label}</label>
       <div className="relative">
         <input id={id} name={name} type={secret && shown ? 'text' : type} placeholder={placeholder} autoComplete={autoComplete}
-          disabled={disabled} {...(locked ? { value: lockedValue, readOnly: true } : {})}
+          disabled={disabled} {...(locked ? { value: lockedValue, readOnly: true } : value !== undefined ? { value, onChange } : {})}
           {...(secret || type === 'email' ? { autoCapitalize: 'none', spellCheck: false } : {})}
           aria-invalid={error ? true : undefined} aria-describedby={note ? `${id}-note` : undefined}
           className={`block h-[46px] w-full rounded-[14px] border px-3.5 text-sm outline-none transition-colors placeholder:text-ink-muted/85 focus:ring-3 focus:ring-[rgba(82,99,255,.18)] disabled:cursor-not-allowed ${secret || locked ? 'pr-12' : ''} ${look}`} />

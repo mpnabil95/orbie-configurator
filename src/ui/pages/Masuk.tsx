@@ -1,53 +1,105 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import type { CloudField } from '../../application/cloudPorts';
 import AuthField from '../components/account/AuthField';
 import { AuthPage, Divider, Notice, SubmitButton } from '../components/account/AuthParts';
-import { checkLogin, useFormCheck } from '../components/account/authFlow';
+import { checkLogin, useFormCheck, type AuthIssue } from '../components/account/authFlow';
 import GoogleButton from '../components/account/GoogleButton';
 import { ROUTE_PATHS } from '../config/routes';
 import { accountCopy } from '../i18n/account';
 import { cloudCopy } from '../i18n/cloud';
 import { useLocale } from '../i18n/localeContext';
 import type { AccountHandle } from '../studio/accountContext';
+import type { Locale } from '../i18n';
 
 const link = 'rounded font-medium text-[#3E52D9] underline-offset-4 hover:underline';
+const FIELD_ISSUES: Readonly<Partial<Record<CloudField, AuthIssue>>> = {
+  email: 'emailInvalid', password: 'passwordRequired',
+};
+
+export function LoginNotice({ locale, byEmail, error, fields, resending, resent, onResend }: {
+  readonly locale: Locale;
+  readonly byEmail: boolean;
+  readonly error: string | null;
+  readonly fields?: readonly CloudField[];
+  readonly resending: boolean;
+  readonly resent: boolean;
+  readonly onResend: () => void;
+}): ReactNode {
+  const labels = accountCopy[locale].login;
+  if (error === 'email-not-verified') {
+    return <div className="grid gap-2.5">
+      <Notice kind="error">{labels.unverified}</Notice>
+      <button type="button" disabled={resending} onClick={onResend}
+        className="orbie-btn orbie-btn--blue h-[42px] w-full text-sm disabled:cursor-not-allowed disabled:opacity-50">
+        {labels.resend}
+      </button>
+      {resent && <Notice kind="info">{labels.resendSent}</Notice>}
+    </div>;
+  }
+  if (fields?.length) return null;
+  return error ? <Notice kind="error">{byEmail && error === 'login-invalid' ? labels.wrong : cloudCopy[locale].errors[error as keyof typeof cloudCopy.id.errors]}</Notice> : null;
+}
 
 export default function Masuk({ account }: { readonly account: AccountHandle }) {
   const { locale } = useLocale();
   const { state: from } = useLocation();
   const copy = accountCopy[locale];
   const labels = copy.login;
-  const { state: { busy, error, loginOpen }, controller, cloud } = account;
+  const { state: { busy, error, fields, loginOpen }, controller, cloud } = account;
   const { issues, submit, ...form } = useFormCheck(checkLogin);
-  const [unavailable, setUnavailable] = useState(false);
   const [byEmail, setByEmail] = useState(false);
-  const onGoogle = useCallback(() => { setByEmail(false); setUnavailable(false); }, []);
-  const issue = (name: string) => issues[name] && copy.issues[issues[name]];
+  const [resending, setResending] = useState(false);
+  const [resent, setResent] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const onGoogle = useCallback(() => { setByEmail(false); setResent(false); }, []);
+  const serverIssue = (name: string) => fields?.includes(name as CloudField) ? FIELD_ISSUES[name as CloudField] : undefined;
+  const issue = (name: string) => {
+    const found = issues[name] ?? serverIssue(name);
+    return found ? copy.issues[found] : undefined;
+  };
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setUnavailable(false);
+    setResent(false);
     const values = submit(event.currentTarget);
     if (!values) return;
-    const { signInWithPassword } = cloud;
-    if (!signInWithPassword) { setUnavailable(true); return; }
     setByEmail(true);
-    void controller.signIn(() => signInWithPassword(values.email.trim(), values.password));
+    void controller.signIn(() => cloud.signInWithEmail(values.email.trim(), values.password));
+  }
+
+  async function onResend() {
+    const email = (emailRef.current?.value ?? '').trim();
+    if (!email || resending) return;
+    setResending(true);
+    const result = await cloud.resendVerification(email);
+    setResending(false);
+    setResent(result.ok);
   }
 
   return (
     <AuthPage account={account} page="login">
       {/* Google keeps one callback per page, so this button makes room for the one in the dialog. */}
-      <div className="min-h-11">{!loginOpen && <GoogleButton account={account} page onStart={onGoogle} />}</div>
+      <div className={`min-h-11 ${busy ? 'pointer-events-none opacity-50' : ''}`} aria-disabled={busy || undefined}>
+        {!loginOpen && <GoogleButton account={account} page onStart={onGoogle} />}
+      </div>
       <Divider>{labels.divider}</Divider>
-      <form noValidate onSubmit={onSubmit} {...form} className="grid gap-[18px]">
-        <AuthField name="email" type="email" label={copy.email} placeholder={copy.emailPlaceholder} autoComplete="username" error={issue('email')} />
+      <form noValidate onSubmit={onSubmit} onBlur={form.onBlur} onChange={form.onChange} className="grid gap-[18px]">
+        <div ref={(node) => {
+          const input = node?.querySelector<HTMLInputElement>('input[name="email"]');
+          emailRef.current = input ?? emailRef.current;
+        }}>
+          <AuthField name="email" type="email" label={copy.email} placeholder={copy.emailPlaceholder} autoComplete="username" error={issue('email')} />
+        </div>
         <div>
           <AuthField name="password" type="password" label={copy.password} placeholder={labels.passwordPlaceholder} autoComplete="current-password" error={issue('password')} />
-          <p className="mt-2.5 text-xs leading-[18px] text-ink-muted">{labels.forgot}</p>
+          <p className="mt-2.5 grid gap-1 text-xs leading-[18px] text-ink-muted">
+            <span>{labels.forgot}</span>
+            <span>{labels.googleHint}</span>
+          </p>
         </div>
-        {unavailable ? <Notice kind="info">{labels.unavailable}</Notice>
-          : error && !loginOpen && <Notice kind="error">{byEmail && error === 'login-invalid' ? labels.wrong : cloudCopy[locale].errors[error]}</Notice>}
+        {!loginOpen && <LoginNotice locale={locale} byEmail={byEmail} error={error} fields={fields}
+          resending={resending} resent={resent} onResend={() => void onResend()} />}
         <SubmitButton busy={busy}>{labels.submit}</SubmitButton>
       </form>
       <div className="grid gap-1.5 text-ink-muted">

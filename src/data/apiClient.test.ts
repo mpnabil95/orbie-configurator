@@ -44,6 +44,18 @@ it('reports a lost session and forgets the cookie hint', async () => {
   expect(client.mayHaveSession()).toBe(false);
 });
 
+it('keeps the error details of a refused request', async () => {
+  const details = { fields: { email: ['invalid'] } };
+  const client = createApiClient({
+    baseUrl: 'http://api.test',
+    fetch: (async (url: string) => new Response(url.includes('csrf') ? null
+      : JSON.stringify({ error: { code: 'VALIDATION_FAILED', message: 'bad', details } }),
+    { status: url.includes('csrf') ? 204 : 422 })) as typeof globalThis.fetch,
+    cookies: { read: () => '', write: () => {} }, hostname: '',
+  });
+  expect(await client.request('POST', '/auth/register', {})).toMatchObject({ ok: false, code: 'VALIDATION_FAILED', details });
+});
+
 it('does not mistake a refused login for a lost session', async () => {
   const { client } = setup();
   const lost = vi.fn();

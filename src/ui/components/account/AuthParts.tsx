@@ -69,19 +69,21 @@ function ArtPanel({ title, perks }: { readonly title: string; readonly perks: re
 }
 
 /** Shared frame of the sign-in and sign-up pages. Leaves for the previous page once someone is signed in. */
-export function AuthPage({ account, page, children }: {
+export function AuthPage({ account, page, children, redirectIfSignedIn = true, waitForSession = true }: {
   readonly account: AccountHandle;
-  readonly page: 'login' | 'register';
+  readonly page: 'login' | 'register' | 'verify';
   readonly children: ReactNode;
+  readonly redirectIfSignedIn?: boolean;
+  readonly waitForSession?: boolean;
 }) {
   const { locale } = useLocale();
   const labels = accountCopy[locale][page];
   const { state } = useLocation();
   const { controller } = account;
-  const pending = useSessionPending(account);
+  const pending = useSessionPending(account) && waitForSession;
   // A refused login must not follow the user to another page.
   useEffect(() => () => controller.dismiss(), [controller]);
-  if (account.state.status === 'signed-in') return <Navigate to={returnPath(state)} replace />;
+  if (redirectIfSignedIn && account.state.status === 'signed-in') return <Navigate to={returnPath(state)} replace />;
   return (
     <div data-auth-page={page} className={`relative min-h-[calc(100dvh-76px)] overflow-hidden bg-orbie-light ${PAGE_FONTS}`}>
       <div className="mx-auto w-full max-w-[1140px] px-4 pb-14 pt-10 sm:px-8">

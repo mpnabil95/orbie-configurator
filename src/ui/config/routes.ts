@@ -7,6 +7,7 @@ export const ROUTE_PATHS = {
   shared: '/design/:shareCode',
   login: '/masuk',
   register: '/daftar',
+  verifyEmail: '/verifikasi-email',
   account: '/akun',
 } as const;
 

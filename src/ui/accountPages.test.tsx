@@ -9,12 +9,15 @@ import { wp5Context as context } from '../test/wp5Reference';
 import { AppRoutes } from './AppShell';
 import AccountBanner from './components/account/AccountBanner';
 import AccountMenu from './components/account/AccountMenu';
-import { checkLogin, checkRegister, initials, returnPath } from './components/account/authFlow';
+import {
+  checkLogin, checkPassword, checkProfile, checkRegister, initials, returnPath, verificationParams,
+} from './components/account/authFlow';
 import { accountCopy } from './i18n/account';
 import { LocaleProvider } from './i18n/LocaleProvider';
 import Akun from './pages/Akun';
-import Daftar from './pages/Daftar';
-import Masuk from './pages/Masuk';
+import Daftar, { CheckEmail } from './pages/Daftar';
+import Masuk, { LoginNotice } from './pages/Masuk';
+import VerifikasiEmail, { InvalidLinkNotice } from './pages/VerifikasiEmail';
 import { AccountContext, type AccountHandle } from './studio/accountContext';
 
 const user = { id: 'nadia', name: 'Nadia Putri', email: 'nadia@contoh.com' };
@@ -33,7 +36,7 @@ const render = (node: React.ReactNode, path = '/') =>
 const site = (path: string, cloud: CloudServices | null) => render(<AppRoutes context={context} cloud={cloud} />, path);
 
 it('answers 404 with a footer on every account address when no cloud is configured', () => {
-  for (const path of ['/masuk', '/daftar', '/akun']) {
+  for (const path of ['/masuk', '/daftar', '/verifikasi-email', '/akun']) {
     const html = site(path, null);
     expect(html, path).toContain('Halaman ini belum ada di orbit.');
     expect(html, path).toContain('<footer');
@@ -56,6 +59,9 @@ it('shows guests the forms without a footer, and sends nothing', () => {
   const settings = site('/akun', cloud);
   expect(settings).not.toContain('data-account-page');
   expect(settings).toContain('<footer');
+  const verify = site('/verifikasi-email?id=1&hash=h&expires=2&signature=s', cloud);
+  expect(verify).toContain('data-auth-page="verify"');
+  expect(verify).not.toContain('<footer');
   expect(browser.calls).toEqual([]);
 });
 
@@ -71,17 +77,74 @@ it('waits for an earlier session instead of treating it as signed out', () => {
   expect(render(<Masuk account={account({ busy: true }, resuming)} />)).toContain('<form');
 });
 
-it('shows real account data and disables what the server cannot do yet', () => {
-  const html = render(<Akun account={account({ status: 'signed-in', user })} />);
+it('shows real account data, editable profile and the password-change card', () => {
+  const full = { ...user, phoneWa: '0812 3456', emailVerified: true, googleLinked: false, hasPassword: true };
+  const html = render(<Akun account={account({ status: 'signed-in', user: full })} />);
   expect(html).toContain('>NP<');
   expect(html).toContain('value="nadia@contoh.com"');
+  expect(html).toContain('value="Nadia Putri"');
+  expect(html).toContain('value="0812 3456"');
+  expect(html).toContain('Email terverifikasi');
+  expect(html).not.toContain('Google terhubung');
   expect(html).toMatch(/data-design-count="".*?>–</);
-  expect(html).not.toMatch(/terverifikasi|terhubung/i);
-  for (const label of ['Simpan perubahan', 'Batal', 'Ganti kata sandi']) {
+  for (const label of ['Simpan perubahan', 'Batal']) {
     expect(html, label).toMatch(new RegExp(`<button[^>]*disabled=""[^>]*>${label}</button>`));
   }
-  for (const input of html.match(/<input[^>]*>/g)!) expect(input).toMatch(/disabled=""|readOnly=""/);
+  expect(html).toMatch(/<button(?![^>]*disabled="")[^>]*>Ganti kata sandi<\/button>/);
+  expect(html.match(/type="password"/g)).toHaveLength(3);
+  expect(html).not.toContain('belum tersedia');
   expect(html).toMatch(/<button(?![^>]*disabled="")[^>]*>Keluar<\/button>/);
+});
+
+it('shows the Google password-creation card and both linked pills', () => {
+  const google = { ...user, phoneWa: null, emailVerified: true, googleLinked: true, hasPassword: false };
+  const html = render(<Akun account={account({ status: 'signed-in', user: google })} />);
+  expect(html).toContain('Email terverifikasi');
+  expect(html).toContain('Google terhubung');
+  expect(html).toContain('Akun ini masuk lewat Google.');
+  expect(html.match(/type="password"/g)).toHaveLength(2);
+  expect(html).not.toContain('Kata sandi saat ini');
+  expect(html).toMatch(/<button(?![^>]*disabled="")[^>]*>Buat kata sandi<\/button>/);
+});
+
+it('shows the check-your-email state without saying whether the address is registered', () => {
+  const html = render(<CheckEmail locale="id" email="nadia@contoh.com" secondsLeft={60} resending={false}
+    sent={false} error={null} onResend={() => {}} />);
+  expect(html).toContain('Cek emailmu');
+  expect(html).toContain('nadia@contoh.com');
+  expect(html).toContain('Tautan berlaku 60 menit.');
+  expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Kirim ulang dalam 60 dtk<\/button>/);
+  expect(html).toContain('href="/masuk"');
+  expect(html).not.toMatch(/sudah terdaftar|belum terdaftar/i);
+});
+
+it('shows the login errors, including unverified with a resend button', () => {
+  const notice = (error: string | null, byEmail: boolean) => render(<LoginNotice locale="id" byEmail={byEmail}
+    error={error} resending={false} resent={false} onResend={() => {}} />);
+  expect(notice('login-invalid', true)).toContain('Email atau kata sandi salah.');
+  expect(notice('login-invalid', false)).toContain('Login gagal. Coba lagi.');
+  const unverified = notice('email-not-verified', true);
+  expect(unverified).toContain('Emailmu belum diverifikasi.');
+  expect(unverified).toContain('Kirim ulang email verifikasi');
+  expect(notice('rate-limited', true)).toContain('Terlalu banyak permintaan');
+  expect(notice('network', true)).toContain('tidak bisa dihubungi');
+});
+
+it('renders the verification form only for a complete link, and the invalid state otherwise', () => {
+  const complete = '/verifikasi-email?id=42&hash=abc&expires=99&signature=sig';
+  const form = render(<VerifikasiEmail account={account()} />, complete);
+  expect(form).toContain('data-auth-page="verify"');
+  expect(form).toContain('name="password"');
+  expect(form).toContain('Verifikasi email');
+  for (const path of ['/verifikasi-email', '/verifikasi-email?id=42&hash=abc']) {
+    const html = render(<VerifikasiEmail account={account()} />, path);
+    expect(html, path).toContain('Tautan verifikasi tidak valid atau sudah kedaluwarsa.');
+    expect(html, path).toContain('href="/daftar"');
+    expect(html, path).not.toContain('name="password"');
+  }
+  expect(render(<InvalidLinkNotice />)).toContain('Daftar lagi');
+  expect(verificationParams('?signature=s&expires=2&hash=h&id=1')).toEqual({ id: '1', hash: 'h', expires: '2', signature: 's' });
+  expect(verificationParams('?id=1&hash=h&expires=2')).toBeNull();
 });
 
 it('explains an ended or unchecked session in place', () => {
@@ -121,7 +184,7 @@ it('asks Google for a button only once the page is mounted', () => {
 
 it('returns only to pages of this app', () => {
   for (const from of ['/studio', '/desain-tersimpan?x=1', '/design/orb-1', '/']) expect(returnPath({ from })).toBe(from);
-  for (const from of ['/masuk', '/daftar', '//evil.test', 'https://evil.test', '/tidak-ada', 'studio', 7, null]) {
+  for (const from of ['/masuk', '/daftar', '/verifikasi-email?id=1', '//evil.test', 'https://evil.test', '/tidak-ada', 'studio', 7, null]) {
     expect(returnPath({ from }), String(from)).toBe('/akun');
   }
   expect(returnPath(null)).toBe('/akun');
@@ -133,6 +196,11 @@ it('checks what is typed', () => {
   expect(checkRegister({ name: ' ', email: '', password: 'pendek', repeat: 'beda' }))
     .toEqual({ name: 'nameRequired', email: 'emailRequired', password: 'passwordShort', repeat: 'passwordMismatch' });
   expect(checkRegister({ name: 'N', email: 'n@c.id', password: 'dua belas ya', repeat: 'dua belas ya' })).toEqual({});
+  expect(checkProfile({ name: ' ', phoneWa: 'telepon' })).toEqual({ name: 'nameRequired', phoneWa: 'phoneInvalid' });
+  expect(checkProfile({ name: 'Nadia', phoneWa: '+62 812-3456' })).toEqual({});
+  expect(checkPassword({ currentPassword: '', password: 'pendek', repeat: 'beda' }, true))
+    .toEqual({ currentPassword: 'currentRequired', password: 'passwordShort', repeat: 'passwordMismatch' });
+  expect(checkPassword({ password: 'dua belas ya', repeat: 'dua belas ya' }, false)).toEqual({});
 });
 
 it('takes initials from the real name', () => {

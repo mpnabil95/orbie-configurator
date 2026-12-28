@@ -1,9 +1,11 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import type { AccountUser } from '../../application/cloudPorts';
+import type { AccountUser, CloudField } from '../../application/cloudPorts';
 import AuthField from '../components/account/AuthField';
 import { AccountTitle, CornerStars, Notice, PAGE_FONTS } from '../components/account/AuthParts';
-import { initials, useSessionPending } from '../components/account/authFlow';
+import {
+  checkPassword, checkProfile, initials, useFormCheck, useSessionPending, type AuthIssue,
+} from '../components/account/authFlow';
 import { LeaveIcon, PersonIcon } from '../components/account/icons';
 import FolderCard from '../components/saved/FolderCard';
 import { ShieldIcon } from '../components/saved/icons';
@@ -34,7 +36,7 @@ export default function Akun({ account }: { readonly account: AccountHandle }) {
           <p className="mt-1.5 text-[15px] leading-6 text-ink-muted">{labels.body}</p>
         </header>
         {pending ? <p role="status" className={`${card} text-sm font-medium`}>{cloudLabels.checking}</p>
-          : status === 'signed-in' && user ? <Settings account={account} user={user} />
+          : status === 'signed-in' && user ? <Settings key={user.id} account={account} user={user} />
             : <section className={`${card} grid justify-items-start gap-4`}>
               <Notice kind="error">{status === 'expired' ? cloudLabels.expired : cloudLabels.unreachable}</Notice>
               {status === 'expired'
@@ -46,13 +48,13 @@ export default function Akun({ account }: { readonly account: AccountHandle }) {
   );
 }
 
-function Settings({ account: { cloud, state: { busy }, signOut }, user }: { readonly account: AccountHandle; readonly user: AccountUser }) {
+function Settings({ account, user }: { readonly account: AccountHandle; readonly user: AccountUser }) {
   const { locale } = useLocale();
   const copy = accountCopy[locale];
   const labels = copy.settings;
-  const count = useDesignCount(cloud, user.id);
-  const personalNote = useId();
-  const securityNote = useId();
+  const count = useDesignCount(account.cloud, user.id);
+  const profile = useProfileForm(account, user);
+  const security = useSecurityForm(account, user);
   return <>
     <section aria-label={labels.profile} className="relative">
       <FolderCard variant="hero" tabWidth="250px">
@@ -64,6 +66,10 @@ function Settings({ account: { cloud, state: { busy }, signOut }, user }: { read
             <div className="min-w-0 max-w-full">
               <h2 className="font-display text-2xl font-bold leading-[1.25] text-deep-ink [overflow-wrap:anywhere]">{user.name || user.email}</h2>
               <p className="mt-1.5 text-sm text-ink-muted [overflow-wrap:anywhere]">{user.email}</p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {user.emailVerified && <Pill tone="badge-blue">{labels.verifiedPill}</Pill>}
+                {user.googleLinked && <Pill tone="badge-lilac">{labels.googlePill}</Pill>}
+              </div>
             </div>
           </div>
           <div className="border-t border-[#E4E6F2] pt-5 lg:border-l lg:border-t-0 lg:py-2 lg:pl-6">
@@ -81,34 +87,162 @@ function Settings({ account: { cloud, state: { busy }, signOut }, user }: { read
     <div className="grid gap-4 lg:grid-cols-2">
       <section className={`${card} grid content-start gap-[18px]`}>
         <CardHead tone="bg-[#EEF2FF] text-electric-blue" icon={<PersonIcon className="h-4 w-4" />} title={labels.personal} body={labels.personalBody} />
-        <AuthField label={copy.name} lockedValue={user.name} />
-        <AuthField label={copy.email} type="email" lockedValue={user.email} hint={labels.emailHint} />
-        <AuthField label={labels.whatsapp} type="tel" placeholder="0812 3456 7890" disabled />
-        <div>
-          <div className="flex flex-wrap gap-2.5">
-            <button type="button" disabled aria-describedby={personalNote} className={blue}>{labels.save}</button>
-            <button type="button" disabled aria-describedby={personalNote} className={outline}>{labels.cancel}</button>
+        <form noValidate onSubmit={(event) => void profile.save(event)} className="grid gap-[18px]">
+          <AuthField name="name" label={copy.name} placeholder={copy.namePlaceholder} autoComplete="name"
+            value={profile.name} onChange={event => profile.editName(event.target.value)} error={profile.issue('name')} />
+          <AuthField label={copy.email} type="email" lockedValue={user.email} hint={labels.emailHint} />
+          <AuthField name="phoneWa" label={labels.whatsapp} type="tel" placeholder={labels.whatsappPlaceholder} autoComplete="tel"
+            value={profile.phoneWa} onChange={event => profile.editPhone(event.target.value)} error={profile.issue('phoneWa')} />
+          <div className="grid gap-2.5">
+            <div className="flex flex-wrap gap-2.5">
+              <button type="submit" disabled={profile.saving || !profile.dirty} className={blue}>{labels.save}</button>
+              <button type="button" disabled={profile.saving || !profile.dirty} onClick={profile.cancel} className={outline}>{labels.cancel}</button>
+            </div>
+            {profile.error && <Notice kind="error">{profile.error}</Notice>}
+            {profile.saved && <Notice kind="info">{labels.saved}</Notice>}
           </div>
-          <p id={personalNote} className="mt-2.5 text-xs leading-[18px] text-ink-muted">{labels.personalSoon}</p>
-        </div>
+        </form>
       </section>
-      <section className={`${card} grid content-start gap-[18px]`}>
-        <CardHead tone="bg-[#F3EEFF] text-[#7A4FE0]" icon={<ShieldIcon className="h-4 w-4" />} title={labels.security} body={labels.securityBody} />
-        <AuthField type="password" label={labels.current} placeholder={labels.currentPlaceholder} disabled />
-        <AuthField type="password" label={labels.next} placeholder={labels.nextPlaceholder} hint={copy.passwordHint} disabled />
-        <AuthField type="password" label={labels.repeat} placeholder={copy.repeatPlaceholder} disabled />
-        <div>
-          <button type="button" disabled aria-describedby={securityNote} className={blue}>{labels.change}</button>
-          <p id={securityNote} className="mt-2.5 text-xs leading-[18px] text-ink-muted">{labels.securitySoon}</p>
-        </div>
-      </section>
+      <SecurityCard account={account} user={user} form={security} />
     </div>
 
     <section className={`${card} flex flex-wrap items-center justify-between gap-4`}>
       <CardHead tone="bg-soft-pink text-[#C83B7D]" icon={<LeaveIcon className="h-4 w-4" />} title={labels.leave} body={labels.leaveBody} />
-      <button type="button" className={outline} disabled={busy} onClick={signOut}>{cloudCopy[locale].signOut}</button>
+      <button type="button" className={outline} disabled={account.state.busy} onClick={account.signOut}>{cloudCopy[locale].signOut}</button>
     </section>
   </>;
+}
+
+function useProfileForm({ cloud, controller }: AccountHandle, user: AccountUser) {
+  const { locale } = useLocale();
+  const copy = accountCopy[locale];
+  const [saved, setSaved] = useState({ name: user.name, phoneWa: user.phoneWa ?? '' });
+  const [name, setName] = useState(user.name);
+  const [phoneWa, setPhoneWa] = useState(user.phoneWa ?? '');
+  const [saving, setSaving] = useState(false);
+  const [savedMessage, setSavedMessage] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { issues, reject } = useFormCheck(checkProfile);
+  const dirty = name !== saved.name || phoneWa !== saved.phoneWa;
+  const issue = (field: string) => issues[field] && copy.issues[issues[field]];
+
+  function cancel() {
+    setName(saved.name);
+    setPhoneWa(saved.phoneWa);
+    setSavedMessage(false);
+    setError(null);
+    reject({});
+  }
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving || !dirty) return;
+    setSavedMessage(false);
+    setError(null);
+    const found = checkProfile({ name, phoneWa });
+    reject(found);
+    if (found.name || found.phoneWa) return;
+    const nextPhone = phoneWa.trim() ? phoneWa.trim() : null;
+    setSaving(true);
+    const result = await cloud.updateProfile({ name: name.trim(), phoneWa: nextPhone });
+    setSaving(false);
+    if (!result.ok) {
+      if (result.fields?.length) {
+        const map: Readonly<Partial<Record<CloudField, AuthIssue>>> = {
+          name: 'nameInvalid', phoneWa: 'phoneInvalid',
+        };
+        reject(Object.fromEntries(result.fields.map(field => [field, map[field] ?? 'nameInvalid'])));
+      } else if (result.code !== 'unauthenticated') {
+        setError(cloudCopy[locale].errors[result.code]);
+      }
+      return;
+    }
+    controller.applyUser(result.value);
+    setSaved({ name: result.value.name, phoneWa: result.value.phoneWa ?? '' });
+    setName(result.value.name);
+    setPhoneWa(result.value.phoneWa ?? '');
+    setSavedMessage(true);
+  }
+  return {
+    name, phoneWa, dirty, saving, saved: savedMessage, error, issue, cancel, save,
+    editName(value: string) { setName(value); setSavedMessage(false); },
+    editPhone(value: string) { setPhoneWa(value); setSavedMessage(false); },
+  };
+}
+
+function SecurityCard({ user, form }: {
+  readonly account: AccountHandle;
+  readonly user: AccountUser;
+  readonly form: ReturnType<typeof useSecurityForm>;
+}) {
+  const { locale } = useLocale();
+  const copy = accountCopy[locale];
+  const labels = copy.settings;
+  const hasPassword = user.hasPassword !== false;
+  return (
+    <section className={`${card} grid content-start gap-[18px]`}>
+      <CardHead tone="bg-[#F3EEFF] text-[#7A4FE0]" icon={<ShieldIcon className="h-4 w-4" />} title={labels.security} body={labels.securityBody} />
+      <form noValidate onSubmit={(event) => void form.submit(event)}
+        onBlur={form.check.onBlur} onChange={form.check.onChange} className="grid gap-[18px]">
+        {!hasPassword && <p className="text-sm leading-5 text-ink-muted">{labels.googleAccount}</p>}
+        {hasPassword && (
+          <AuthField name="currentPassword" type="password" label={labels.current} placeholder={labels.currentPlaceholder}
+            autoComplete="current-password" error={form.issue('currentPassword')} disabled={form.saving} />
+        )}
+        <AuthField name="password" type="password" label={labels.next} placeholder={labels.nextPlaceholder}
+          autoComplete="new-password" hint={copy.passwordHint} error={form.issue('password')} disabled={form.saving} />
+        <AuthField name="repeat" type="password" label={labels.repeat} placeholder={copy.repeatPlaceholder}
+          autoComplete="new-password" error={form.issue('repeat')} disabled={form.saving} />
+        <div className="grid gap-2.5">
+          <button type="submit" disabled={form.saving} className={blue}>{hasPassword ? labels.change : labels.create}</button>
+          {form.error && <Notice kind="error">{form.error}</Notice>}
+          {form.message && <Notice kind="info">{form.message}</Notice>}
+        </div>
+      </form>
+    </section>
+  );
+}
+
+function useSecurityForm({ cloud, controller }: AccountHandle, user: AccountUser) {
+  const { locale } = useLocale();
+  const labels = accountCopy[locale].settings;
+  const hasPassword = user.hasPassword !== false;
+  const check = useFormCheck(values => checkPassword(values, hasPassword));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const issue = (field: string) => check.issues[field] && accountCopy[locale].issues[check.issues[field]];
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    setError(null);
+    setMessage(null);
+    const values = check.submit(event.currentTarget);
+    if (!values) return;
+    setSaving(true);
+    const result = await cloud.changePassword({
+      ...(hasPassword ? { currentPassword: values.currentPassword } : {}),
+      password: values.password,
+      passwordConfirmation: values.repeat,
+    });
+    setSaving(false);
+    if (!result.ok) {
+      if (result.fields?.length) {
+        const map: Readonly<Partial<Record<CloudField, AuthIssue>>> = {
+          currentPassword: 'currentWrong', password: 'passwordShort', passwordConfirmation: 'passwordMismatch',
+        };
+        const formField = (field: CloudField) => field === 'passwordConfirmation' ? 'repeat' : field;
+        check.reject(Object.fromEntries(result.fields.map(field => [formField(field), map[field] ?? 'passwordShort'])));
+      } else if (result.code !== 'unauthenticated') {
+        setError(cloudCopy[locale].errors[result.code]);
+      }
+      return;
+    }
+    event.currentTarget.reset();
+    setMessage(hasPassword ? labels.changed : labels.created);
+    await controller.verify();
+  }
+  return { check, issue, saving, error, message, submit };
 }
 
 function CardHead({ tone, icon, title, body }: { readonly tone: string; readonly icon: ReactNode; readonly title: string; readonly body: string }) {

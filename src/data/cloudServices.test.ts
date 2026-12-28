@@ -112,6 +112,65 @@ it('leaves no session hint behind after a refused login or a logout', async () =
   expect(cloud.mayHaveSession()).toBe(false);
 });
 
+function guestCloud() {
+  const api = createFakeCloudApi();
+  const browser = api.browser();
+  const cloud = createCloudServices(env, { fetch: browser.fetch, cookies: browser.cookies, hostname: 'localhost' })!;
+  return { api, browser, cloud };
+}
+
+it('registers, verifies by signed path, logs in and updates the profile', async () => {
+  const { api, browser, cloud } = guestCloud();
+  const email = ' Nadia@Contoh.com ';
+  expect((await cloud.register({
+    name: ' Nadia Putri ', email: email.trim(), password: 'kata-sandi-123', passwordConfirmation: 'kata-sandi-123',
+  })).ok).toBe(true);
+  expect(browser.calls.map(call => call.path)).toContain('/api/v1/auth/register');
+  expect(await cloud.signInWithEmail(email.trim(), 'kata-sandi-123')).toEqual({ ok: false, code: 'email-not-verified' });
+  expect(cloud.mayHaveSession()).toBe(false);
+  expect((await cloud.resendVerification(email.trim())).ok).toBe(true);
+
+  const link = api.verificationFor(email.trim());
+  browser.calls.length = 0;
+  expect(await cloud.verifyEmail({ ...link, password: 'salah-salah-12' })).toEqual({ ok: false, code: 'login-invalid' });
+  // The CSRF cookie was already fetched during registration.
+  expect(browser.calls.map(call => call.path)).toEqual([
+    `/api/v1/auth/email/verify/${link.id}/${link.hash}`,
+  ]);
+  expect((await cloud.verifyEmail({ ...link, signature: 'bad', password: 'kata-sandi-123' })))
+    .toEqual({ ok: false, code: 'link-invalid' });
+  expect((await cloud.verifyEmail({ ...link, password: 'kata-sandi-123' }))).toMatchObject({
+    ok: true, value: { email: 'nadia@contoh.com', emailVerified: true, hasPassword: true, googleLinked: false },
+  });
+
+  expect(await cloud.updateProfile({ name: 'Nadia Baru', phoneWa: '+62 812-3456' })).toMatchObject({
+    ok: true, value: { name: 'Nadia Baru', phoneWa: '+62 812-3456' },
+  });
+  expect(await cloud.updateProfile({ name: 'Nadia Baru', phoneWa: 'telepon' })).toEqual({
+    ok: false, code: 'rejected', fields: ['phoneWa'],
+  });
+  expect(await cloud.changePassword({
+    currentPassword: 'salah-total-123', password: 'baru-sekali-123', passwordConfirmation: 'baru-sekali-123',
+  })).toEqual({ ok: false, code: 'rejected', fields: ['currentPassword'] });
+  expect((await cloud.changePassword({
+    currentPassword: 'kata-sandi-123', password: 'baru-sekali-123', passwordConfirmation: 'baru-sekali-123',
+  })).ok).toBe(true);
+  await cloud.signOut();
+  expect((await cloud.signInWithEmail(email.trim(), 'baru-sekali-123')).ok).toBe(true);
+});
+
+it('creates a password for a Google account and reports validation fields', async () => {
+  const { cloud } = await setup('gita');
+  expect(await cloud.me()).toMatchObject({
+    ok: true, value: { googleLinked: true, hasPassword: false, emailVerified: true, phoneWa: null },
+  });
+  expect((await cloud.changePassword({ password: 'google-123456', passwordConfirmation: 'google-123456' })).ok).toBe(true);
+  expect(await cloud.me()).toMatchObject({ ok: true, value: { hasPassword: true } });
+  expect(await cloud.register({
+    name: '', email: 'rusak', password: 'pendek', passwordConfirmation: 'beda',
+  })).toEqual({ ok: false, code: 'rejected', fields: ['name', 'email', 'password', 'passwordConfirmation'] });
+});
+
 it('reads the number of cloud designs, and never invents one', async () => {
   const { cloud } = await setup();
   expect(await cloud.designCount!()).toEqual({ ok: true, value: 0 });

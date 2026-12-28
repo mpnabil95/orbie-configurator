@@ -6,7 +6,8 @@ import type { AccountHandle } from '../../studio/accountContext';
 export const MIN_PASSWORD = 12;
 
 export type AuthIssue =
-  | 'nameRequired' | 'emailRequired' | 'emailInvalid' | 'passwordRequired' | 'passwordShort' | 'repeatRequired' | 'passwordMismatch';
+  | 'nameRequired' | 'nameInvalid' | 'emailRequired' | 'emailInvalid' | 'passwordRequired' | 'passwordShort' | 'repeatRequired' | 'passwordMismatch'
+  | 'phoneInvalid' | 'currentRequired' | 'currentWrong';
 export type AuthValues = Readonly<Record<string, string>>;
 export type AuthIssues = Readonly<Partial<Record<string, AuthIssue>>>;
 
@@ -33,13 +34,49 @@ function valuesOf(form: HTMLFormElement): AuthValues {
   return Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, String(value)]));
 }
 
+/** The server's phone rule: optional, but when present it needs a digit and only digits, spaces, + or -. */
+export function checkProfile({ name, phoneWa }: AuthValues): AuthIssues {
+  const phone = phoneWa?.trim() ?? '';
+  return {
+    name: !name?.trim() ? 'nameRequired' : name.trim().length > 100 ? 'nameInvalid' : undefined,
+    phoneWa: phone && (!/^(?=.*[0-9])[0-9 +\-.]+$/.test(phone) || phone.length > 25) ? 'phoneInvalid' : undefined,
+  };
+}
+
+/** Values include the current password only when the account already has one. */
+export function checkPassword({ currentPassword, password, repeat }: AuthValues, hasPassword: boolean): AuthIssues {
+  return {
+    ...(hasPassword ? { currentPassword: currentPassword ? undefined : 'currentRequired' } : {}),
+    password: !password ? 'passwordRequired' : password.length < MIN_PASSWORD ? 'passwordShort' : undefined,
+    repeat: !repeat ? 'repeatRequired' : repeat !== password ? 'passwordMismatch' : undefined,
+  };
+}
+
+export function checkVerify({ password }: AuthValues): AuthIssues {
+  return { password: password ? undefined : 'passwordRequired' };
+}
+
+/** Query values of a verification link; nothing here tells whether the link is genuinely valid. */
+export function verificationParams(search: string):
+  | { id: string; hash: string; expires: string; signature: string }
+  | null {
+  const params = new URLSearchParams(search);
+  const id = params.get('id');
+  const hash = params.get('hash');
+  const expires = params.get('expires');
+  const signature = params.get('signature');
+  return id && hash && expires && signature ? { id, hash, expires, signature } : null;
+}
+
 /** Checks fields when they are left and when the form is sent. Values stay in the inputs, never in state. */
 export function useFormCheck(check: (values: AuthValues) => AuthIssues) {
   const [issues, setIssues] = useState<AuthIssues>({});
   /** A changed password also decides whether its repetition matches. */
   const affected = (name: string) => name === 'password' ? ['password', 'repeat'] : [name];
+  const reject = (next: AuthIssues) => setIssues(previous => ({ ...previous, ...next }));
   return {
     issues,
+    reject,
     onBlur(event: FocusEvent<HTMLFormElement>) {
       const { name } = event.target as unknown as HTMLInputElement;
       if (!name) return;
@@ -72,7 +109,7 @@ export function returnPath(state: unknown): string {
   if (typeof from !== 'string') return ROUTE_PATHS.account;
   const path = from.split(/[?#]/)[0];
   const known = Object.values(ROUTE_PATHS)
-    .some(route => route !== ROUTE_PATHS.login && route !== ROUTE_PATHS.register && matchPath(route, path));
+    .some(route => route !== ROUTE_PATHS.login && route !== ROUTE_PATHS.register && route !== ROUTE_PATHS.verifyEmail && matchPath(route, path));
   return known && !from.startsWith('//') ? from : ROUTE_PATHS.account;
 }
 

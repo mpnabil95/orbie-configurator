@@ -33,6 +33,22 @@ it('signs in, offers migration once and saves to the cloud', async () => {
   expect(onSignedIn).toHaveBeenCalledTimes(1);
 });
 
+it('reports sign-in success and keeps validation fields with the refusal', async () => {
+  const { account, cloud } = setup();
+  account.openLogin();
+  expect(await account.signIn(() => cloud.signInWithGoogle('sari'))).toBe(true);
+  expect(account.getSnapshot().user).toMatchObject({ googleLinked: true, hasPassword: false });
+  const refused = await account.signIn(() => Promise.resolve({
+    ok: false, code: 'rejected', fields: ['email'],
+  } as const));
+  expect(refused).toBe(false);
+  expect(account.getSnapshot()).toMatchObject({ error: 'rejected', fields: ['email'] });
+  account.applyUser({ id: 'orang-lain', name: 'X', email: 'x@y.id' });
+  expect(account.getSnapshot().user?.id).toBe('sari');
+  account.dismiss();
+  expect(account.getSnapshot().fields).toBeUndefined();
+});
+
 it('keeps the dialog open with the reason when login is refused', async () => {
   const { account, studio, signIn, state } = setup();
   account.openLogin();

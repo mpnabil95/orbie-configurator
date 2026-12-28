@@ -12,7 +12,7 @@ export default function SiteLayout({ componentCount }: { readonly componentCount
   const { locale } = useLocale();
   const { pathname } = useLocation();
   // Without a cloud these addresses are a 404 page, which keeps its footer.
-  const signingIn = !!useAccountHandle() && [ROUTE_PATHS.login, ROUTE_PATHS.register].some(path => matchPath(path, pathname));
+  const signingIn = !!useAccountHandle() && [ROUTE_PATHS.login, ROUTE_PATHS.register, ROUTE_PATHS.verifyEmail].some(path => matchPath(path, pathname));
   const root = useRef<HTMLDivElement>(null);
   useScrollReveal(root, pathname);
   return (
