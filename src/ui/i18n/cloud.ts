@@ -1,7 +1,7 @@
 import type { CloudError } from '../../application/cloudPorts';
 
 const id = {
-  signIn: 'Masuk', signOut: 'Keluar', signedInAs: 'Masuk sebagai {name}', checking: 'Memeriksa akun…',
+  signIn: 'Masuk', signOut: 'Keluar', checking: 'Memeriksa akun…',
   loginTitle: 'Masuk ke akun ORBIÉ',
   loginBody: 'Simpan desain ke cloud dan buka di perangkat lain. Studio tetap bisa dipakai tanpa akun.',
   googleMissing: 'Login Google belum dikonfigurasi di situs ini.', googleFailed: 'Tombol Google gagal dimuat. Tutup dialog ini lalu coba lagi.',
@@ -46,11 +46,12 @@ const id = {
     'rate-limited': 'Terlalu banyak permintaan. Coba lagi sebentar lagi.', rejected: 'Permintaan ditolak server.',
     gone: 'Desain ini sudah tidak ada.', 'login-invalid': 'Login gagal. Coba lagi.',
     'email-unverified': 'Email akun Google ini belum terverifikasi.', 'account-conflict': 'Email ini sudah tertaut ke akun Google lain.',
+    'email-not-verified': 'Emailmu belum diverifikasi.', 'link-invalid': 'Tautan verifikasi tidak valid atau sudah kedaluwarsa.',
   } satisfies Record<CloudError, string>,
 };
 
 const en: typeof id = {
-  signIn: 'Sign in', signOut: 'Sign out', signedInAs: 'Signed in as {name}', checking: 'Checking account…',
+  signIn: 'Sign in', signOut: 'Sign out', checking: 'Checking account…',
   loginTitle: 'Sign in to ORBIÉ',
   loginBody: 'Save designs to the cloud and open them on other devices. The Studio still works without an account.',
   googleMissing: 'Google sign-in is not configured on this site.', googleFailed: 'The Google button could not load. Close this dialog and try again.',
@@ -95,6 +96,7 @@ const en: typeof id = {
     'rate-limited': 'Too many requests. Try again in a moment.', rejected: 'The server refused the request.',
     gone: 'This design no longer exists.', 'login-invalid': 'Sign-in failed. Try again.',
     'email-unverified': 'The email of this Google account is not verified.', 'account-conflict': 'This email is already linked to another Google account.',
+    'email-not-verified': 'Your email is not verified yet.', 'link-invalid': 'This verification link is invalid or has expired.',
   },
 };
 

@@ -8,13 +8,22 @@ export interface AccountUser {
   readonly id: string;
   readonly name: string;
   readonly email: string;
+  readonly phoneWa?: string | null;
+  readonly emailVerified?: boolean;
+  readonly googleLinked?: boolean;
+  readonly hasPassword?: boolean;
 }
+
+export type CloudField =
+  | 'name' | 'email' | 'password' | 'passwordConfirmation' | 'currentPassword' | 'phoneWa';
 
 export type CloudError =
   | 'unauthenticated' | 'network' | 'rate-limited' | 'rejected' | 'gone'
-  | 'login-invalid' | 'email-unverified' | 'account-conflict';
+  | 'login-invalid' | 'email-unverified' | 'account-conflict' | 'email-not-verified' | 'link-invalid';
 
-export type CloudResult<T> = { ok: true; value: T } | { ok: false; code: CloudError };
+export type CloudResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; code: CloudError; fields?: readonly CloudField[] };
 
 export interface ImportItem {
   readonly localSlotId: SlotId;
@@ -48,7 +57,27 @@ export interface CloudServices {
   /** False when this browser certainly has no session, so guests never cause a request. */
   mayHaveSession(): boolean;
   me(): Promise<CloudResult<AccountUser>>;
+  /** How many designs this account keeps in the cloud. */
+  readonly designCount?: () => Promise<CloudResult<number>>;
   signInWithGoogle(idToken: string): Promise<CloudResult<AccountUser>>;
+  signInWithEmail(email: string, password: string): Promise<CloudResult<AccountUser>>;
+  /**
+   * A user is returned when registration also signs in (verification switched off);
+   * `null` means the account still has to confirm its email address first.
+   */
+  register(input: {
+    readonly name: string; readonly email: string; readonly password: string; readonly passwordConfirmation: string;
+  }): Promise<CloudResult<AccountUser | null>>;
+  resendVerification(email: string): Promise<CloudResult<void>>;
+  verifyEmail(input: {
+    readonly id: string; readonly hash: string; readonly expires: string; readonly signature: string; readonly password: string;
+  }): Promise<CloudResult<AccountUser>>;
+  updateProfile(input: {
+    readonly name: string; readonly phoneWa: string | null;
+  }): Promise<CloudResult<AccountUser>>;
+  changePassword(input: {
+    readonly currentPassword?: string; readonly password: string; readonly passwordConfirmation: string;
+  }): Promise<CloudResult<void>>;
   /** Only present in development builds. */
   readonly signInWithPassword?: (email: string, password: string) => Promise<CloudResult<AccountUser>>;
   signOut(): Promise<CloudResult<void>>;
@@ -66,6 +95,10 @@ export interface CloudServices {
 
 export interface GoogleButtonOptions {
   readonly locale: string;
+  /** Default `signin_with`. */
+  readonly text?: 'signin_with' | 'continue_with';
+  /** In pixels. Google accepts at most 400. */
+  readonly width?: number;
   readonly onToken: (idToken: string) => void;
   readonly onError: () => void;
 }

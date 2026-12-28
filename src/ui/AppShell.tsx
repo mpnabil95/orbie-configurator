@@ -16,11 +16,15 @@ import { useEffect, useRef } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import type { ValidatedReferenceContext } from '../domain/controlledData';
 import SiteLayout from './layout/SiteLayout';
+import Akun from './pages/Akun';
 import Beranda from './pages/Beranda';
+import Daftar from './pages/Daftar';
 import DesainBersama from './pages/DesainBersama';
 import DesainTersimpan from './pages/DesainTersimpan';
 import Katalog from './pages/Katalog';
+import Masuk from './pages/Masuk';
 import NotFound from './pages/NotFound';
+import VerifikasiEmail from './pages/VerifikasiEmail';
 import Studio from './pages/Studio';
 import { cloudCopy } from './i18n/cloud';
 import { AccountContext } from './studio/accountContext';
@@ -96,6 +100,10 @@ export function AppRoutes({ context, repository, cloud = null }: {
             : <DesainTersimpan studio={studio} catalog={context.catalog} onOpen={target => void navigateOnOpen(controller.open(target))} />} />
           <Route path={ROUTE_PATHS.shared} element={<DesainBersama context={context} cloud={cloud}
             onCopy={(design, name) => void navigateOnOpen(controller.openCopy(design, name))} />} />
+          <Route path={ROUTE_PATHS.login} element={account ? <Masuk account={account} /> : <NotFound />} />
+          <Route path={ROUTE_PATHS.register} element={account ? <Daftar account={account} /> : <NotFound />} />
+          <Route path={ROUTE_PATHS.verifyEmail} element={account ? <VerifikasiEmail account={account} /> : <NotFound />} />
+          <Route path={ROUTE_PATHS.account} element={account ? <Akun account={account} /> : <NotFound />} />
           <Route path="*" element={<NotFound />} />
         </Route>
         <Route path="studio" element={<Studio context={context} studio={studio} scene={scene} options={options} />} />

@@ -112,6 +112,107 @@ it('leaves no session hint behind after a refused login or a logout', async () =
   expect(cloud.mayHaveSession()).toBe(false);
 });
 
+function guestCloud() {
+  const api = createFakeCloudApi();
+  const browser = api.browser();
+  const cloud = createCloudServices(env, { fetch: browser.fetch, cookies: browser.cookies, hostname: 'localhost' })!;
+  return { api, browser, cloud };
+}
+
+it('registers, verifies by signed path, logs in and updates the profile', async () => {
+  const { api, browser, cloud } = guestCloud();
+  const email = ' Nadia@Contoh.com ';
+  expect(await cloud.register({
+    name: ' Nadia Putri ', email: email.trim(), password: 'kata-sandi-123', passwordConfirmation: 'kata-sandi-123',
+  })).toEqual({ ok: true, value: null });
+  expect(browser.calls.map(call => call.path)).toContain('/api/v1/auth/register');
+  expect(await cloud.signInWithEmail(email.trim(), 'kata-sandi-123')).toEqual({ ok: false, code: 'email-not-verified' });
+  expect(cloud.mayHaveSession()).toBe(false);
+  expect((await cloud.resendVerification(email.trim())).ok).toBe(true);
+
+  const link = api.verificationFor(email.trim());
+  browser.calls.length = 0;
+  expect(await cloud.verifyEmail({ ...link, password: 'salah-salah-12' })).toEqual({ ok: false, code: 'login-invalid' });
+  // The CSRF cookie was already fetched during registration.
+  expect(browser.calls.map(call => call.path)).toEqual([
+    `/api/v1/auth/email/verify/${link.id}/${link.hash}`,
+  ]);
+  expect((await cloud.verifyEmail({ ...link, signature: 'bad', password: 'kata-sandi-123' })))
+    .toEqual({ ok: false, code: 'link-invalid' });
+  expect((await cloud.verifyEmail({ ...link, password: 'kata-sandi-123' }))).toMatchObject({
+    ok: true, value: { email: 'nadia@contoh.com', emailVerified: true, hasPassword: true, googleLinked: false },
+  });
+
+  expect(await cloud.updateProfile({ name: 'Nadia Baru', phoneWa: '+62 812-3456' })).toMatchObject({
+    ok: true, value: { name: 'Nadia Baru', phoneWa: '+62 812-3456' },
+  });
+  expect(await cloud.updateProfile({ name: 'Nadia Baru', phoneWa: 'telepon' })).toEqual({
+    ok: false, code: 'rejected', fields: ['phoneWa'],
+  });
+  expect(await cloud.changePassword({
+    currentPassword: 'salah-total-123', password: 'baru-sekali-123', passwordConfirmation: 'baru-sekali-123',
+  })).toEqual({ ok: false, code: 'rejected', fields: ['currentPassword'] });
+  expect(await cloud.changePassword({
+    currentPassword: 'kata-sandi-123', password: 'tujuh77', passwordConfirmation: 'tujuh77',
+  })).toEqual({ ok: false, code: 'rejected', fields: ['password'] });
+  expect((await cloud.changePassword({
+    currentPassword: 'kata-sandi-123', password: 'delapan8', passwordConfirmation: 'delapan8',
+  })).ok).toBe(true);
+  expect(await cloud.changePassword({
+    currentPassword: 'delapan8', password: 'baru-sekali-123', passwordConfirmation: 'baru-sekali-123',
+  })).toMatchObject({ ok: true });
+  await cloud.signOut();
+  expect((await cloud.signInWithEmail(email.trim(), 'baru-sekali-123')).ok).toBe(true);
+});
+
+it('creates a password for a Google account and reports validation fields', async () => {
+  const { cloud } = await setup('gita');
+  expect(await cloud.me()).toMatchObject({
+    ok: true, value: { googleLinked: true, hasPassword: false, emailVerified: true, phoneWa: null },
+  });
+  expect((await cloud.changePassword({ password: 'google-123456', passwordConfirmation: 'google-123456' })).ok).toBe(true);
+  expect(await cloud.me()).toMatchObject({ ok: true, value: { hasPassword: true } });
+  expect(await cloud.register({
+    name: '', email: 'rusak', password: 'pendek', passwordConfirmation: 'beda',
+  })).toEqual({ ok: false, code: 'rejected', fields: ['name', 'email', 'password', 'passwordConfirmation'] });
+});
+
+it('refuses a seven-character registration password on the password field and accepts eight', async () => {
+  const { cloud } = guestCloud();
+  expect(await cloud.register({
+    name: 'Nadia', email: 'nadia@contoh.com', password: 'tujuh77', passwordConfirmation: 'tujuh77',
+  })).toEqual({ ok: false, code: 'rejected', fields: ['password'] });
+  expect(await cloud.register({
+    name: 'Nadia', email: 'nadia@contoh.com', password: 'delapan8', passwordConfirmation: 'delapan8',
+  })).toEqual({ ok: true, value: null });
+});
+
+it('returns the signed-in user when verification is switched off, and refuses a taken email', async () => {
+  const api = createFakeCloudApi({ emailVerification: false });
+  const browser = api.browser();
+  const cloud = createCloudServices(env, { fetch: browser.fetch, cookies: browser.cookies, hostname: 'localhost' })!;
+  expect(await cloud.register({
+    name: 'Nadia Putri', email: 'nadia@contoh.com', password: 'kata-sandi-123', passwordConfirmation: 'kata-sandi-123',
+  })).toMatchObject({ ok: true, value: { email: 'nadia@contoh.com', emailVerified: false, hasPassword: true } });
+  expect(cloud.mayHaveSession()).toBe(true);
+  expect(await cloud.register({
+    name: 'Peniru', email: 'nadia@contoh.com', password: 'peniru-123456', passwordConfirmation: 'peniru-123456',
+  })).toEqual({ ok: false, code: 'rejected', fields: ['email'] });
+  expect(await cloud.me()).toMatchObject({ ok: true, value: { email: 'nadia@contoh.com', name: 'Nadia Putri' } });
+  await cloud.signOut();
+  expect((await cloud.signInWithEmail('nadia@contoh.com', 'kata-sandi-123')).ok).toBe(true);
+});
+
+it('reads the number of cloud designs, and never invents one', async () => {
+  const { cloud } = await setup();
+  expect(await cloud.designCount!()).toEqual({ ok: true, value: 0 });
+  await cloud.signOut();
+  expect(await cloud.designCount!()).toEqual({ ok: false, code: 'unauthenticated' });
+  const fetch = (async () => Response.json({ user: { id: 'sari' } })) as typeof globalThis.fetch;
+  const silent = createCloudServices(env, { fetch, cookies: { read: () => '', write: () => {} }, hostname: '' })!;
+  expect(await silent.designCount!()).toEqual({ ok: false, code: 'network' });
+});
+
 it('shares, opens without credentials and revokes', async () => {
   const { browser, cloud, repository } = await setup();
   const created = await repository.saveNew(draft);

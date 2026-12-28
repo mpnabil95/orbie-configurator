@@ -10,7 +10,7 @@ export interface CookieJar {
 export type ApiResult =
   | { readonly ok: true; readonly body: unknown }
   /** Status 0 means no usable answer arrived. */
-  | { readonly ok: false; readonly status: number; readonly code: string };
+  | { readonly ok: false; readonly status: number; readonly code: string; readonly details?: unknown };
 
 export interface ApiClientOptions {
   readonly baseUrl: string;
@@ -81,8 +81,9 @@ export function createApiClient({
       if (response.status === 204) return { ok: true, body: null };
       const json: unknown = await response.json().catch(() => undefined);
       if (response.ok) return json === undefined ? unreachable : { ok: true, body: json };
-      const code = (json as { error?: { code?: unknown } } | undefined)?.error?.code;
-      return { ok: false, status: response.status, code: typeof code === 'string' ? code : 'UNKNOWN' };
+      const error = (json as { error?: { code?: unknown; details?: unknown } } | undefined)?.error;
+      return { ok: false, status: response.status, code: typeof error?.code === 'string' ? error.code : 'UNKNOWN',
+        details: error?.details };
     } catch {
       return unreachable;
     }

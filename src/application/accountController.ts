@@ -1,5 +1,5 @@
 import type { DesignRepository } from '../persistence/designRepository';
-import type { AccountUser, CloudError, CloudResult, CloudServices } from './cloudPorts';
+import type { AccountUser, CloudError, CloudField, CloudResult, CloudServices } from './cloudPorts';
 import type { StudioPersistenceController } from './studioPersistenceController';
 
 export interface AccountState {
@@ -12,6 +12,8 @@ export interface AccountState {
   readonly busy: boolean;
   readonly loginOpen: boolean;
   readonly error: CloudError | null;
+  /** Fields the server refused on the last sign-in attempt. */
+  readonly fields?: readonly CloudField[];
   /** Another tab signed in with a different account. */
   readonly switched: boolean;
 }
@@ -35,7 +37,7 @@ export function createAccountController(
     const { status, user: previous } = state;
     const same = previous?.id === user.id;
     if (!(same && status === 'signed-in')) studio.useRepository(cloud.repository, { keepLink: same && status === 'expired' });
-    publish({ status: 'signed-in', user, loginOpen: false, error: null, switched: !!previous && !same });
+    publish({ status: 'signed-in', user, loginOpen: false, error: null, fields: undefined, switched: !!previous && !same });
   }
 
   function useBrowserSlots() {
@@ -70,19 +72,41 @@ export function createAccountController(
       const result = await cloud.me();
       if (result.ok && state.user === user && !state.busy) enter(result.value);
     },
-    openLogin: () => publish({ loginOpen: true, error: null }),
-    closeLogin() { if (!state.busy) publish({ loginOpen: false, error: null }); },
-    failLogin: () => publish({ error: 'login-invalid' }),
-    async signIn(login: () => Promise<CloudResult<AccountUser>>) {
-      if (state.busy) return;
-      publish({ busy: true, error: null });
+    openLogin: () => publish({ loginOpen: true, error: null, fields: undefined }),
+    closeLogin() { if (!state.busy) publish({ loginOpen: false, error: null, fields: undefined }); },
+    failLogin: () => publish({ error: 'login-invalid', fields: undefined }),
+    async signIn(login: () => Promise<CloudResult<AccountUser>>): Promise<boolean> {
+      if (state.busy) return false;
+      publish({ busy: true, error: null, fields: undefined });
       const resumed = state.user?.id;
       const result = await login();
       publish({ busy: false });
-      if (!result.ok) { publish({ error: result.code }); return; }
+      if (!result.ok) { publish({ error: result.code, fields: result.fields }); return false; }
       enter(result.value);
       publish({ switched: false });
       if (resumed !== result.value.id) onSignedIn();
+      return true;
+    },
+    /**
+     * Registration that also signs in, for when email verification is switched off.
+     * Refusals keep their fields in the state, like a refused sign-in.
+     */
+    async register(input: Parameters<CloudServices['register']>[0]): Promise<boolean> {
+      if (state.busy) return false;
+      publish({ busy: true, error: null, fields: undefined });
+      const resumed = state.user?.id;
+      const result = await cloud.register(input);
+      publish({ busy: false });
+      if (!result.ok) { publish({ error: result.code, fields: result.fields }); return false; }
+      if (result.value === null) return false;
+      enter(result.value);
+      publish({ switched: false });
+      if (resumed !== result.value.id) onSignedIn();
+      return true;
+    },
+    /** Replaces the signed-in user's data; only the same account counts. */
+    applyUser(user: AccountUser) {
+      if (state.user?.id === user.id) publish({ user });
     },
     /** False when the server could not confirm, because the session is then still alive. */
     async signOut(): Promise<boolean> {
@@ -95,6 +119,6 @@ export function createAccountController(
       return true;
     },
     continueAsGuest: useBrowserSlots,
-    dismiss: () => publish({ error: null, switched: false }),
+    dismiss: () => publish({ error: null, fields: undefined, switched: false }),
   };
 }

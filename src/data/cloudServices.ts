@@ -1,4 +1,6 @@
-import type { AccountUser, CloudError, CloudResult, CloudServices, ImportReport } from '../application/cloudPorts';
+import type {
+  AccountUser, CloudError, CloudField, CloudResult, CloudServices, ImportReport,
+} from '../application/cloudPorts';
 import type { SlotId } from '../persistence/designRepository';
 import { createApiClient, type ApiClientOptions, type ApiResult } from './apiClient';
 import { mountGoogleButton } from './googleIdentity';
@@ -10,22 +12,59 @@ type Failure = Extract<ApiResult, { ok: false }>;
 const LOGIN_ERRORS: Readonly<Record<string, CloudError>> = {
   GOOGLE_TOKEN_INVALID: 'login-invalid',
   INVALID_CREDENTIALS: 'login-invalid',
-  VALIDATION_FAILED: 'login-invalid',
   GOOGLE_EMAIL_UNVERIFIED: 'email-unverified',
   GOOGLE_ACCOUNT_CONFLICT: 'account-conflict',
+  EMAIL_NOT_VERIFIED: 'email-not-verified',
+  VERIFICATION_LINK_INVALID: 'link-invalid',
 };
+
+const FIELD_NAMES: readonly string[] = [
+  'name', 'email', 'password', 'passwordConfirmation', 'currentPassword', 'phoneWa',
+];
+
+/** Field names from a VALIDATION_FAILED answer; messages stay with the UI so both locales work. */
+function validationFields(result: Failure): readonly CloudField[] {
+  if (result.code !== 'VALIDATION_FAILED') return [];
+  const fields = (result.details as { fields?: Record<string, unknown> } | undefined)?.fields;
+  if (!fields || typeof fields !== 'object') return [];
+  return Object.keys(fields).filter(name => FIELD_NAMES.includes(name)) as CloudField[];
+}
 
 function cloudError(result: Failure): CloudError {
   const code = repoError(result);
   return code === 'unauthenticated' || code === 'gone' || code === 'rate-limited' || code === 'network' ? code : 'rejected';
 }
 
+type FailureResult = { ok: false; code: CloudError; fields?: readonly CloudField[] };
+
+function toFailure(result: Failure, code: CloudError): FailureResult {
+  const fields = validationFields(result);
+  return fields.length ? { ok: false, code, fields } : { ok: false, code };
+}
+
+function userFields(user: Record<string, unknown>): AccountUser {
+  return {
+    id: String(user.id),
+    name: String(user.name ?? ''),
+    email: String(user.email ?? ''),
+    ...(typeof user.phoneWa === 'string' || user.phoneWa === null ? { phoneWa: user.phoneWa as string | null } : {}),
+    ...(typeof user.emailVerified === 'boolean' ? { emailVerified: user.emailVerified } : {}),
+    ...(typeof user.googleLinked === 'boolean' ? { googleLinked: user.googleLinked } : {}),
+    ...(typeof user.hasPassword === 'boolean' ? { hasPassword: user.hasPassword } : {}),
+  };
+}
+
 function toUser(result: ApiResult, failure: (result: Failure) => CloudError = cloudError): CloudResult<AccountUser> {
-  if (!result.ok) return { ok: false, code: failure(result) };
+  if (!result.ok) {
+    const fields = validationFields(result);
+    return fields.length ? { ok: false, code: failure(result), fields } : { ok: false, code: failure(result) };
+  }
   const user = (result.body as { user?: Record<string, unknown> } | null)?.user;
-  return typeof user?.id === 'string'
-    ? { ok: true, value: { id: user.id, name: String(user.name ?? ''), email: String(user.email ?? '') } }
-    : { ok: false, code: 'network' };
+  return typeof user?.id === 'string' ? { ok: true, value: userFields(user) } : { ok: false, code: 'network' };
+}
+
+function voidResult(result: ApiResult): CloudResult<void> {
+  return result.ok ? { ok: true, value: undefined } : toFailure(result, cloudError(result));
 }
 
 /** Null when no API is configured: the app then runs exactly as a local-only build. */
@@ -46,12 +85,56 @@ export function createCloudServices(
     return result;
   }
 
+  const failOf = (result: ApiResult): FailureResult => {
+    if (result.ok) throw new Error('unreachable');
+    return toFailure(result, LOGIN_ERRORS[result.code] ?? (result.status === 419 ? 'network' : cloudError(result)));
+  };
+
   return {
     repository: new LaravelApiDesignRepository(api),
     mayHaveSession: api.mayHaveSession,
     onSessionLost: api.onSessionLost,
     me: async () => toUser(await api.request('GET', '/auth/me')),
+    async designCount() {
+      const result = await api.request('GET', '/auth/me');
+      if (!result.ok) return { ok: false, code: cloudError(result) };
+      const count = (result.body as { cloudDesignCount?: unknown } | null)?.cloudDesignCount;
+      return typeof count === 'number' ? { ok: true, value: count } : { ok: false, code: 'network' };
+    },
     signInWithGoogle: idToken => signIn('/auth/google', { id_token: idToken }),
+    signInWithEmail: (email, password) => signIn('/auth/login', { email, password }),
+    async register(input) {
+      const result = await api.request('POST', '/auth/register', input);
+      if (!result.ok) {
+        if (result.status === 422) api.forgetSession();
+        return toFailure(result, cloudError(result));
+      }
+      // Verification switched off answers with the signed-in user; switched on it only accepts.
+      const user = (result.body as { user?: Record<string, unknown> } | null)?.user;
+      return typeof user?.id === 'string'
+        ? { ok: true, value: userFields(user) }
+        : { ok: true, value: null };
+    },
+    async resendVerification(email) {
+      return voidResult(await api.request('POST', '/auth/email/resend', { email }));
+    },
+    async verifyEmail({ id, hash, expires, signature, password }) {
+      const query = new URLSearchParams({ expires, signature });
+      const result = await api.request(
+        'POST', `/auth/email/verify/${encodeURIComponent(id)}/${encodeURIComponent(hash)}?${query}`, { password },
+      );
+      if (!result.ok) {
+        api.forgetSession();
+        return failOf(result);
+      }
+      return toUser(result);
+    },
+    async updateProfile(input) {
+      return toUser(await api.request('PATCH', '/auth/profile', input));
+    },
+    async changePassword(input) {
+      return voidResult(await api.request('PUT', '/auth/password', input));
+    },
     // Written as a literal check so production builds drop this branch.
     ...(import.meta.env.DEV
       ? { signInWithPassword: (email: string, password: string) => signIn('/auth/dev-login', { email, password }) }
