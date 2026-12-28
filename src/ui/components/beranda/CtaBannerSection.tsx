@@ -2,46 +2,7 @@ import type { CatalogProjection } from '../../../domain/controlledData';
 import type { CSSProperties } from 'react';
 import { ROUTE_PATHS } from '../../config/routes';
 import { useLocale } from '../../i18n/localeContext';
-import type { Locale } from '../../i18n';
 import { CapsuleButton, Sparkle } from '../shared/primitives';
-
-interface CtaContent {
-  readonly tab: string;
-  readonly titleLead: string;
-  readonly titleAccent: string;
-  readonly subtitle: string;
-  readonly pills: readonly [string, string, string];
-  readonly primary: string;
-  readonly secondary: string;
-  readonly disclaimer: string;
-}
-
-const CTA_CONTENT: Record<Locale, CtaContent> = {
-  id: {
-    tab: 'ORBIÉ STUDIO 3D • TANPA LOGIN',
-    titleLead: 'Siap racik bag charm',
-    titleAccent: 'versimu sendiri?',
-    subtitle:
-      'Rancang di 3D, wujudkan gayamu. Bebas mix & match {count} komponen referensi langsung di browser—tanpa login dan tanpa checkout.',
-    pills: ['Tanpa Login', '5 Slot Simpan Lokal', 'Simulasi IDR'],
-    primary: 'Buka Studio 3D →',
-    secondary: 'Jelajahi Katalog ↗',
-    disclaimer:
-      'Demo referensi digital • estimasi simulasi IDR, bukan transaksi checkout',
-  },
-  en: {
-    tab: 'ORBIÉ STUDIO 3D • NO LOGIN',
-    titleLead: 'Ready to design your',
-    titleAccent: 'own bag charm?',
-    subtitle:
-      'Design in 3D, shape your style. Mix & match {count} reference components right in your browser—no login and no checkout.',
-    pills: ['No Login', '5 Local Save Slots', 'IDR Simulation'],
-    primary: 'Open 3D Studio →',
-    secondary: 'Explore Catalog ↗',
-    disclaimer:
-      'Digital reference demo • simulated IDR estimate, not a checkout transaction',
-  },
-};
 
 const BACKGROUND_DOTS = [
   { top: '6%', left: '18%', size: 2.5, color: '#FFFFFF', delay: '0s', duration: '4.2s' },
@@ -108,8 +69,8 @@ function TargetRingIcon() {
  * Section 7 — Final CTA banner with liquid-chrome frame and floating charms.
  */
 export default function CtaBannerSection({ catalog }: { readonly catalog: CatalogProjection }) {
-  const { locale } = useLocale();
-  const content = CTA_CONTENT[locale];
+  const { copy } = useLocale();
+  const content = copy.home.cta;
   const count = String(catalog.selectableCards.length);
   const leftCharmSrc = `${import.meta.env.BASE_URL}image/cta-charm-left.webp`;
   const rightCharmSrc = `${import.meta.env.BASE_URL}image/cta-charm-right.webp`;
@@ -241,7 +202,7 @@ export default function CtaBannerSection({ catalog }: { readonly catalog: Catalo
           draggable={false}
           decoding="async"
           loading="lazy"
-          className="cta-final-charm cta-final-charm--right"
+          className="cta-final-charm cta-final-charm--right cta-final-charm--without-badge"
         />
       </div>
     </section>

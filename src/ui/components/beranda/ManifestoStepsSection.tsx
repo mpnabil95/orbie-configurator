@@ -1,9 +1,11 @@
+import ChromeProp from './ChromeProp';
+import { useAccountHandle } from '../../studio/accountContext';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { ROUTE_PATHS } from '../../config/routes';
 import type { CatalogProjection, SavedDesignV3 } from '../../../domain/controlledData';
 import { useLocale } from '../../i18n/localeContext';
 import { replaceTemplate } from '../../format/display';
-import { CapsuleButton, Pill, SectionShell, Sparkle } from '../shared/primitives';
+import { CapsuleButton, SectionShell, Sparkle } from '../shared/primitives';
 import {
   deriveManifestoFacts,
   describeStarter,
@@ -69,7 +71,10 @@ export default function ManifestoStepsSection({
 }) {
   const { copy, locale } = useLocale();
   const manifesto = copy.home.manifesto;
-  const steps = manifesto.steps;
+  const hasCloud = useAccountHandle() !== null;
+  const steps = manifesto.steps.map(step => step.num === '03' && hasCloud
+    ? { ...step, tab: manifesto.cloudTab, title: manifesto.cloudTab, desc: manifesto.cloudDesc }
+    : step);
   const [activeId, setActiveId] = useState(steps[0].num);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -125,6 +130,7 @@ export default function ManifestoStepsSection({
       padding="py-16 md:py-24 lg:py-32"
       className="manifesto-section overflow-hidden scroll-mt-60 sm:scroll-mt-40 lg:scroll-mt-24"
     >
+      <ChromeProp asset="star" className="chrome-float chrome-float--manifesto" />
       <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-14">
         <div data-aos="up" className="min-w-0">
           <span className="manifesto-tag">
@@ -342,58 +348,11 @@ export default function ManifestoStepsSection({
               <span className="manifesto-folder-label">{folderLabel}</span>
             </div>
 
-            <div className="manifesto-folder-plate-layer" aria-hidden="true">
-              <svg
-                className="manifesto-layer-svg"
-                viewBox="0 0 240 180"
-                preserveAspectRatio="none"
-                focusable="false"
-              >
-                <defs>
-                  <linearGradient
-                    id="manifesto-plate-fill"
-                    x1="0"
-                    y1="0"
-                    x2="1"
-                    y2="1"
-                  >
-                    <stop offset="0%" stopColor="#A8F3FA" />
-                    <stop offset="100%" stopColor="#7DE2EF" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M19 1 H221 Q239 1 239 19 V161 Q239 179 221 179 H19 Q1 179 1 161 V19 Q1 1 19 1 Z"
-                  fill="url(#manifesto-plate-fill)"
-                  stroke="#6AC7D6"
-                  strokeWidth="1.5"
-                  strokeLinejoin="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-                <path
-                  d="M24 5 H216 Q235 5 235 24"
-                  fill="none"
-                  stroke="rgba(255,255,255,0.65)"
-                  strokeWidth="1"
-                  strokeLinecap="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
-            </div>
+            <div className="manifesto-deck-depth" aria-hidden="true" />
 
             <div className="manifesto-deck-card">
-              <svg
-                className="manifesto-deck-card-shape"
-                viewBox="0 0 520 380"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path
-                  d="M21 1 H499 Q519 1 519 21 V349 Q519 367 501 367 H326 C318 367 316 371 310 379 H21 Q1 379 1 359 V21 Q1 1 21 1 Z"
-                  fill="#FFFFFF"
-                  stroke="none"
-                />
-              </svg>
+              <ChromeProp asset="corner" className="chrome-corner chrome-corner--manifesto" />
+              <ChromeProp asset="corner" className="chrome-corner chrome-corner--manifesto chrome-corner--opposite" />
 
               <svg
                 className="manifesto-deck-wave"
@@ -454,45 +413,7 @@ export default function ManifestoStepsSection({
                 </g>
               </svg>
 
-              <svg
-                className="manifesto-deck-card-rim"
-                viewBox="0 0 520 380"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <defs>
-                  <linearGradient
-                    id="manifesto-card-rim"
-                    x1="0"
-                    y1="0"
-                    x2="1"
-                    y2="1"
-                  >
-                    <stop offset="0%" stopColor="#FFFFFF" />
-                    <stop offset="48%" stopColor="#D5DFEE" />
-                    <stop offset="100%" stopColor="#A8B6CC" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M21 1 H499 Q519 1 519 21 V349 Q519 367 501 367 H326 C318 367 316 371 310 379 H21 Q1 379 1 359 V21 Q1 1 21 1 Z"
-                  fill="none"
-                  stroke="#9AA8BE"
-                  strokeWidth="1.5"
-                  strokeLinejoin="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-                <path
-                  d="M21 1 H499 Q519 1 519 21 V349 Q519 367 501 367 H326 C318 367 316 371 310 379 H21 Q1 379 1 359 V21 Q1 1 21 1 Z"
-                  fill="none"
-                  stroke="url(#manifesto-card-rim)"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                  vectorEffect="non-scaling-stroke"
-                  transform="translate(260 190) scale(0.9885 0.9842) translate(-260 -190)"
-                />
-              </svg>
-
+              <span className="manifesto-window-dots" aria-hidden="true"><i /><i /><i /></span>
               <img
                 src={`${import.meta.env.BASE_URL}image/icon-card.webp`}
                 alt=""
@@ -517,13 +438,6 @@ export default function ManifestoStepsSection({
                   <span aria-hidden="true" className="manifesto-deck-number">
                     {activeStep.num}
                   </span>
-                  <Pill
-                    tone="pink"
-                    className="manifesto-step-badge font-display tracking-[0.08em]"
-                  >
-                    {manifesto.stepBadgePrefix}
-                    {activeStep.num}
-                  </Pill>
                 </div>
 
                 <h4 className="manifesto-step-title mt-4 font-display text-2xl font-bold leading-tight tracking-[-0.01em] text-deep-ink">

@@ -1,11 +1,14 @@
+import ChromeProp from './ChromeProp';
+import Marquee from '../shared/Marquee';
 import CatalogProductVisual from '../catalog/CatalogProductVisual';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type {
   CatalogProjection,
   Product,
   SavedDesignV3,
 } from '../../../domain/controlledData';
+import { LICHERA_PRODUCT_PREFIX } from '../../../domain/controlledData';
 import { ROUTE_PATHS } from '../../config/routes';
 import {
   formatSimulatedIdr,
@@ -17,7 +20,6 @@ import {
   SHOWCASE_PAGE_SIZE,
   buildShowcaseProducts,
   getShowcaseWindow,
-  shortCatalogVersion,
   showcaseProductName,
 } from './showcaseCatalog';
 
@@ -53,6 +55,53 @@ function InfoIcon() {
       <circle cx="10" cy="10" r="8" />
       <path d="M10 9v4.5" />
       <path d="M10 6.5h.01" />
+    </svg>
+  );
+}
+
+function DarkGalaxyLetterPreview() {
+  const id = useId();
+  const face = 'M31 30Q31 26 35 26H70Q74 26 74 30V39Q74 43 70 43H49V52H65Q69 52 69 56V65Q69 69 65 69H49V91Q49 95 45 95H35Q31 95 31 91Z';
+
+  return (
+    <svg aria-hidden="true" viewBox="0 0 106 108" className="showcase-resin-preview">
+      <defs>
+        <linearGradient id={id + '-resin'} x2="1" y2="1">
+          <stop stopColor="#0a1130" />
+          <stop offset=".32" stopColor="#263f86" />
+          <stop offset=".48" stopColor="#218aaf" />
+          <stop offset=".56" stopColor="#53e2eb" />
+          <stop offset=".65" stopColor="#18446e" />
+          <stop offset=".87" stopColor="#101c46" />
+          <stop offset="1" stopColor="#080e2a" />
+        </linearGradient>
+        <linearGradient id={id + '-bevel'} x2=".8" y2="1">
+          <stop stopColor="#d6fbff" />
+          <stop offset=".29" stopColor="#607bb4" />
+          <stop offset=".68" stopColor="#132449" />
+          <stop offset="1" stopColor="#66b0d2" />
+        </linearGradient>
+        <linearGradient id={id + '-gold'} x2=".35" y2="1">
+          <stop stopColor="#fff4bd" />
+          <stop offset=".32" stopColor="#d59b31" />
+          <stop offset=".62" stopColor="#fff0ae" />
+          <stop offset="1" stopColor="#865014" />
+        </linearGradient>
+      </defs>
+      <path d={face} transform="translate(5 4)" fill="#101733" stroke="#14264a" strokeWidth="2" />
+      <path d={face} fill={`url(#${id}-resin)`} stroke={`url(#${id}-bevel)`} strokeWidth="2.5" />
+      <path d="M36 48V33Q36 31 39 31H65" fill="none" stroke="#f0feff"
+        strokeWidth="2" strokeLinecap="round" opacity=".56" />
+      <g fill="#d1fbff" opacity=".8">
+        <circle cx="44" cy="51" r="1.15" />
+        <circle cx="55" cy="38" r=".85" />
+        <circle cx="52" cy="60" r="1.3" />
+        <circle cx="62" cy="57" r=".7" />
+        <circle cx="38" cy="72" r=".75" />
+      </g>
+      <ellipse cx="43" cy="28" rx="5.5" ry="4.5" fill="#472e24" />
+      <ellipse cx="43" cy="18.5" rx="7.5" ry="11" transform="rotate(-15 43 18.5)"
+        fill="none" stroke={`url(#${id}-gold)`} strokeWidth="4.5" />
     </svg>
   );
 }
@@ -98,20 +147,27 @@ export default function ComponentCarouselSection({
 }) {
   const { locale, copy } = useLocale();
   const section = copy.home.showcase;
-  const products = buildShowcaseProducts(catalog, starter);
+  const allProducts = buildShowcaseProducts(catalog, starter);
+  const [filter, setFilter] = useState<'all' | Product['role']>('all');
+  const filters = ['all', 'base', 'connector', 'chain', 'charm'] as const;
+  const products = filter === 'all' ? allProducts : allProducts.filter(product => product.role === filter);
+
   const [start, setStart] = useState(0);
   const [activeProductId, setActiveProductId] = useState<string>(
     () => products[0]?.id ?? '',
   );
 
   const window = getShowcaseWindow(products, start);
+  const activeCardId = window.visible.some(product => product.id === activeProductId)
+    ? activeProductId : window.visible[0]?.id;
   const maxStart = Math.max(0, products.length - SHOWCASE_PAGE_SIZE);
-  const counterStart = padTwo(window.start + 1);
+  const first = window.total === 0 ? 0 : window.start + 1;
+  const counterStart = padTwo(first);
   const counterEnd = padTwo(window.end);
   const counterTotal = padTwo(window.total);
 
-  const goPrev = () => setStart((current) => Math.max(0, current - 1));
-  const goNext = () => setStart((current) => Math.min(maxStart, current + 1));
+  const goPrev = () => setStart(Math.max(0, window.start - 1));
+  const goNext = () => setStart(Math.min(maxStart, window.start + 1));
 
   const roleLine = (product: Product): string => {
     if (product.role === 'chain') {
@@ -143,8 +199,9 @@ export default function ComponentCarouselSection({
     <section
       id="komponen"
       aria-labelledby="komponen-title"
-      className="relative scroll-mt-60 overflow-hidden bg-transparent text-deep-ink sm:scroll-mt-40 lg:scroll-mt-24"
+      className="beranda-showcase relative scroll-mt-60 overflow-hidden bg-transparent text-deep-ink sm:scroll-mt-40 lg:scroll-mt-24"
     >
+      <ChromeProp asset="heart" className="chrome-float chrome-float--showcase" />
       <div className="relative mx-auto w-full max-w-[1240px] px-4 py-16 sm:px-6 md:py-24 lg:px-8 lg:py-28">
         <div data-aos="up" className="relative flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
@@ -165,7 +222,7 @@ export default function ComponentCarouselSection({
             <p
               aria-live="polite"
               aria-label={replaceTemplate(section.counterAria, {
-                start: window.start + 1,
+                start: first,
                 end: window.end,
                 total: window.total,
               })}
@@ -196,6 +253,16 @@ export default function ComponentCarouselSection({
           </div>
         </div>
 
+        <div role="group" aria-label={section.filters} className="mt-6 flex flex-wrap gap-2">
+          {filters.map(role => (
+            <button key={role} type="button" aria-pressed={filter === role}
+              className="orbie-btn showcase-filter min-h-11 border px-4 text-sm"
+              onClick={() => { setFilter(role); setStart(0); setActiveProductId(''); }}>
+              {copy.catalogPage.tabs[role]}
+            </button>
+          ))}
+        </div>
+        {window.total === 0 && <p role="status" className="mt-4">{section.empty}</p>}
         <ul
           id="komponen-grid"
           aria-label={section.trackAria}
@@ -205,12 +272,13 @@ export default function ComponentCarouselSection({
             const globalIndex = window.start + index;
             const productName = showcaseProductName(product, locale);
             const roleLabel = copy.studio.roles[product.role];
-            const isActive = activeProductId === product.id;
+            const isActive = activeCardId === product.id;
 
             return (
               <li data-aos="up" key={product.id} className="relative h-full">
                 <article
                   data-showcase-card={product.id}
+                  data-showcase-role={product.role}
                   data-product-id={product.id}
                   data-selectable={product.selectable ? 'true' : 'false'}
                   data-active={isActive ? 'true' : 'false'}
@@ -243,13 +311,11 @@ export default function ComponentCarouselSection({
                     </header>
 
                     <div
-                      className={`mt-4 flex h-44 items-center justify-center overflow-hidden rounded-[16px] bg-gradient-to-b ${
-                        isActive
-                          ? 'from-[#FFE4F1] via-[#FFF3F9] to-white'
-                          : 'from-[#F6F7FC] to-white'
-                      }`}
+                      className="showcase-aura mt-4 flex h-44 items-center justify-center overflow-hidden rounded-[16px]"
                     >
-                      <CatalogProductVisual product={product} className="h-full w-full object-contain p-3" />
+                      {product.id === LICHERA_PRODUCT_PREFIX + 'f' && product.defaultColorId === 'lichera-dark-galaxy'
+                        ? <DarkGalaxyLetterPreview />
+                        : <CatalogProductVisual product={product} className="h-full w-full object-contain p-3" />}
                     </div>
 
                     <div className="mt-4 flex flex-1 flex-col">
@@ -318,23 +384,23 @@ export default function ComponentCarouselSection({
           })}
         </ul>
 
-        <div data-aos="up" className="mt-8 flex flex-col gap-3 rounded-[12px] bg-[#FFF0CC] px-5 py-4 text-deep-ink sm:flex-row sm:items-center sm:justify-between">
+        <div data-aos="up" className="mt-8 flex flex-col gap-3 rounded-[12px] border border-chrome-silver bg-paper-white/80 px-5 py-4 text-deep-ink sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-start gap-2 text-xs leading-relaxed sm:items-center sm:text-sm">
             <InfoIcon />
             {section.disclaimer}
           </p>
           <p
-            data-catalog-count={window.total}
+            data-catalog-count={allProducts.length}
             data-catalog-version={catalog.identities.catalogVersion}
             className="shrink-0 text-xs font-semibold tabular-nums sm:text-sm"
           >
             {replaceTemplate(section.footerCount, {
-              count: window.total,
-              version: shortCatalogVersion(catalog.identities.catalogVersion),
+              count: allProducts.length,
             })}
           </p>
         </div>
       </div>
+      <Marquee items={section.ribbon} visualRepetitions={4} pauseLabel={copy.marquee.pause} resumeLabel={copy.marquee.resume} />
     </section>
   );
 }

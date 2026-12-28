@@ -3,21 +3,20 @@ import { wp5Context as context } from '../../../test/wp5Reference';
 import {
   buildShowcaseProducts,
   getShowcaseWindow,
-  shortCatalogVersion,
   showcaseProductName,
 } from './showcaseCatalog';
 
 describe('showcaseCatalog', () => {
-  it('orders starter defaults first and includes all 41 selectable products', () => {
+  it('leads with one representative per role and includes all 41 selectable products', () => {
     const products = buildShowcaseProducts(context.catalog, context.starter);
 
     expect(products).toHaveLength(41);
     expect(products.slice(0, 5).map((product) => product.id)).toEqual([
       'base-04-lobster-clasp',
       'connector-01-jump-ring-10mm',
+      'chain-01-metal-extender-50mm',
+      'charm-lichera-letter-f',
       'connector-03-split-ring',
-      'connector-02-figure-8',
-      'connector-01-jump-ring-6mm',
     ]);
     expect(products.map((product) => product.id)).toContain(
       'chain-01-metal-extender-50mm',
@@ -53,7 +52,10 @@ describe('showcaseCatalog', () => {
     expect(chain70.nameId).toContain(' / ');
   });
 
-  it('formats the short catalog version from the controlled version', () => {
-    expect(shortCatalogVersion(context.catalog.identities.catalogVersion)).toBe('1.5');
+  it('keeps remaining roles and never duplicates cards when a role is missing', () => {
+    const selectableCards = context.catalog.selectableCards.filter(product => product.role !== 'base');
+    const products = buildShowcaseProducts({ ...context.catalog, selectableCards }, context.starter);
+    expect(products.slice(0, 3).map(product => product.role)).toEqual(['connector', 'chain', 'charm']);
+    expect(new Set(products.map(product => product.id)).size).toBe(selectableCards.length);
   });
 });

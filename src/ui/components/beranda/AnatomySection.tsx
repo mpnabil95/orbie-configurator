@@ -1,12 +1,11 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import type { CatalogProjection, ProductRole } from '../../../domain/controlledData';
+import { LICHERA_SERIES, type CatalogProjection, type Product, type ProductRole } from '../../../domain/controlledData';
 import { ROUTE_PATHS } from '../../config/routes';
 import {
   formatSimulatedIdr,
   localizeColorLabel,
   replaceTemplate,
 } from '../../format/display';
-import { workspaceCopy } from '../../i18n/workspace';
 import { useLocale } from '../../i18n/localeContext';
 import { CapsuleButton, Sparkle } from '../shared/primitives';
 import AnatomyPreviewHost from './AnatomyPreviewHost';
@@ -18,6 +17,7 @@ import {
   getAnatomyProduct,
   resolveActiveColor,
 } from './anatomyCatalog';
+import { motifSwatch } from './motifSwatches';
 import { showcaseProductName } from './showcaseCatalog';
 
 type AnatomyStarKind = 'sparkle' | 'dot';
@@ -194,12 +194,26 @@ export default function AnatomySection({
   );
   const activeConfig = ANATOMY_ROLE_CONFIGS[activeIndex];
   const products = catalog.selectableCards.filter(product => product.role === activeRole);
+  const letters = products.filter(product => product.series === LICHERA_SERIES)
+    .sort((left, right) => left.id.localeCompare(right.id, 'en'));
   const activeProduct = products.find(product => product.id === productId) ?? getAnatomyProduct(catalog, activeRole);
   const activeColor = resolveActiveColor(activeProduct, colorId);
   const activeName = activeProduct
     ? showcaseProductName(activeProduct, locale)
     : activeConfig.productId;
   const activeColorLabel = activeColor ? localizeColorLabel(activeColor, locale) : '';
+  const productChip = (product: Product, label: string) => (
+    <label key={product.id} className="relative inline-flex max-w-full cursor-pointer">
+      <input type="radio" name="anatomy-product" value={product.id}
+        aria-label={showcaseProductName(product, locale)}
+        checked={activeProduct?.id === product.id}
+        onChange={() => { setProductId(product.id); setColorId(null); }}
+        className="peer sr-only" />
+      <span className="anatomy-choice inline-flex w-full items-center justify-center rounded-pill border px-3 text-center text-sm">
+        {label}
+      </span>
+    </label>
+  );
   const eyebrowParts = anatomy.eyebrow.split('•');
   const eyebrowLead = eyebrowParts[0]?.trim() ?? anatomy.eyebrow;
   const eyebrowTail = eyebrowParts.slice(1).join('•').trim();
@@ -254,9 +268,10 @@ export default function AnatomySection({
   const total = ANATOMY_ROLE_CONFIGS.length;
   const progressText = `${activeConfig.num} / ${String(total).padStart(2, '0')}`;
 
-  const hasMaterial = activeProduct.material.trim().length > 0;
-  const materialLabel = hasMaterial ? anatomy.labels.material : anatomy.labels.role;
-  const materialValue = hasMaterial ? activeProduct.material : roleCopy.label;
+  const material = activeProduct.material.trim();
+  const materialLabel = material ? anatomy.labels.material : anatomy.labels.role;
+  const materialValue = material.toLowerCase() === 'resin' ? 'Resin' : material || roleCopy.label;
+  const isLichera = activeProduct.series === LICHERA_SERIES;
 
   let sizeLabel = anatomy.labels.size;
   let sizeValue: string;
@@ -313,9 +328,9 @@ export default function AnatomySection({
         </header>
 
         <div data-aos="fade" className="mt-10 rounded-[24px] bg-[linear-gradient(135deg,#B8C3D5,#83E7F2_45%,#BDA9FF)] p-px shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
-          <div className="grid overflow-hidden rounded-[23px] bg-paper-white lg:grid-cols-2">
+          <div className="anatomy-workbench grid overflow-hidden rounded-[23px] lg:grid-cols-2">
             {/* Panel kiri — Y2K holographic orbital stage */}
-            <div className="relative flex min-h-[420px] flex-col overflow-hidden bg-[linear-gradient(135deg,#FFE4F1_0%,#F6F7FC_38%,#83E7F2_72%,#BDA9FF_100%)] p-4 sm:min-h-[500px] sm:p-5">
+            <div className="anatomy-spotlight relative flex min-h-[420px] min-w-0 flex-col overflow-hidden p-4 sm:min-h-[500px] sm:p-5">
               <div
                 aria-hidden="true"
                 className="anatomy-stage-grid pointer-events-none absolute inset-0 opacity-70"
@@ -332,12 +347,12 @@ export default function AnatomySection({
                 <span className="absolute bottom-0 right-0">+</span>
               </div>
 
-              <div className="relative z-20 flex items-center justify-between gap-3">
+              <div className="relative z-20 flex flex-wrap items-center justify-between gap-3">
                 <span className="inline-flex items-center rounded-pill border border-chrome-silver bg-paper-white/75 px-3 py-1.5 text-[11px] font-bold tracking-[0.14em] text-deep-ink">
-                  {anatomy.stageLabel} // {activeConfig.num}
+                  {anatomy.stageLabel}
                 </span>
-                <span className="font-mono text-[10px] font-semibold tracking-[0.12em] text-deep-ink/70 sm:text-xs">
-                  {activeProduct.id === activeConfig.productId ? activeConfig.code : activeProduct.glbPath.split('/').at(-1)?.replace('.glb', '')} • {activeColorLabel.toUpperCase()}
+                <span className="anatomy-stage-label font-mono text-[11px] font-semibold tracking-[0.08em] sm:text-xs">
+                  {activeName} · {activeColorLabel}
                 </span>
               </div>
 
@@ -368,7 +383,7 @@ export default function AnatomySection({
                 <div className="flex items-center gap-3">
                   <span
                     id="anatomy-progress-label"
-                    className="text-xs font-semibold tabular-nums text-deep-ink/80"
+                    className="anatomy-stage-label text-xs font-semibold tabular-nums"
                   >
                     {progressText}
                   </span>
@@ -398,12 +413,12 @@ export default function AnatomySection({
             </div>
 
             {/* Panel kanan — tactile inspector */}
-            <div className="flex flex-col bg-paper-white p-5 text-deep-ink sm:p-7 lg:p-8">
+            <div className="anatomy-inspector flex min-w-0 flex-col p-5 sm:p-7 lg:p-5">
               <div
                 role="tablist"
                 aria-label={anatomy.tabsAria}
                 aria-orientation="vertical"
-                className="flex flex-col gap-2.5"
+                className="flex flex-col gap-2 lg:gap-1"
               >
                 {ANATOMY_ROLE_CONFIGS.map((config, index) => {
                   const active = config.role === activeRole;
@@ -425,7 +440,7 @@ export default function AnatomySection({
                       data-active={active ? 'true' : 'false'}
                       onClick={() => selectRole(config.role, index)}
                       onKeyDown={(event) => handleTabKeyDown(event, index)}
-                      className={`flex w-full items-center justify-between gap-3 rounded-[18px] px-4 py-3 text-left font-display text-sm font-semibold transition-colors focus-orbie sm:text-base ${
+                      className={`flex w-full items-center justify-between gap-3 rounded-[18px] px-4 py-3 text-left font-display lg:py-1 text-sm font-semibold transition-colors focus-orbie sm:text-base ${
                         active
                           ? 'border-2 border-bubblegum-pink bg-soft-pink text-deep-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]'
                           : 'border border-chrome-silver bg-paper-white text-deep-ink/70 hover:bg-frost-white hover:text-deep-ink'
@@ -454,23 +469,32 @@ export default function AnatomySection({
                 aria-labelledby={`anatomy-tab-${activeRole}`}
                 tabIndex={-1}
                 data-anatomy-panel={activeRole}
-                className="mt-6 flex flex-1 flex-col"
+                className="mt-6 flex flex-1 flex-col lg:mt-3"
               >
-                <label className="mb-3 grid gap-1 text-sm font-semibold">
-                  {workspaceCopy[locale].product}
-                  <select className="rounded-card border border-chrome-silver bg-paper-white p-2" value={activeProduct.id}
-                    onChange={event => { setProductId(event.target.value); setColorId(null); }}>
-                    {products.map(product => <option value={product.id} key={product.id}>{showcaseProductName(product, locale)}</option>)}
-                  </select>
-                </label>
+                <fieldset className="mb-3 min-w-0">
+                  <legend className="mb-2 text-sm font-semibold">{anatomy.product}</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {products.filter(product => product.series !== LICHERA_SERIES).map(product =>
+                      productChip(product, showcaseProductName(product, locale)))}
+                  </div>
+                  {letters.length > 0 && (
+                    <div className="mt-3 lg:mt-2" role="group" aria-label={anatomy.letters}>
+                      <p className="mb-2 text-sm font-semibold">{anatomy.letters}</p>
+                      <div className="anatomy-letters grid gap-1.5 lg:gap-1">
+                        {letters.map(product =>
+                          productChip(product, product.id.slice(-1).toUpperCase()))}
+                      </div>
+                    </div>
+                  )}
+                </fieldset>
                 <h3 className="font-display text-2xl font-bold leading-tight tracking-[-0.01em] text-deep-ink">
                   {activeName}
                 </h3>
-                <p className="mt-3 text-[15px] leading-relaxed text-[#4A4965]">
+                <p className="mt-3 text-[15px] leading-relaxed text-[#4A4965] lg:mt-1 lg:text-sm">
                   {roleCopy.desc}
                 </p>
 
-                <dl className="mt-5 grid gap-3 rounded-card border border-chrome-silver bg-frost-white p-4 text-sm sm:grid-cols-3">
+                <dl className="anatomy-facts mt-5 grid gap-3 rounded-card border p-4 text-sm sm:grid-cols-3 lg:mt-3 lg:px-3 lg:py-2">
                   <div>
                     <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
                       {anatomy.labels.price}
@@ -493,14 +517,21 @@ export default function AnatomySection({
                   </div>
                 </dl>
 
-                <div className="mt-4">
+                <div className="mt-4 lg:mt-2">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
-                    {anatomy.labels.colors}
+                    {isLichera ? anatomy.motifs : anatomy.labels.colors}
                   </p>
-                  <ul className="mt-2 flex flex-wrap gap-2">
+                  <ul className="mt-2 flex flex-wrap gap-2 lg:mt-1 lg:gap-1">
                     {activeProduct.allowedColors.map((color) => {
                       const isActive = color.colorId === activeColor.colorId;
                       const label = localizeColorLabel(color, locale);
+                      const swatch = isLichera ? (
+                        <span className="anatomy-resin-swatch" aria-hidden="true"
+                          style={{ '--motif-swatch': motifSwatch(color.colorId) } as CSSProperties} />
+                      ) : (
+                        <span className="h-3 w-3 rounded-full border border-chrome-silver"
+                          style={{ backgroundColor: color.hex }} aria-hidden="true" />
+                      );
 
                       if (activeProduct.allowedColors.length === 1) {
                         return (
@@ -509,11 +540,7 @@ export default function AnatomySection({
                               data-color-id={color.colorId}
                               className="inline-flex items-center gap-2 rounded-pill border border-chrome-silver bg-frost-white px-3 py-1.5 text-xs font-semibold text-deep-ink"
                             >
-                              <span
-                                className="h-3 w-3 rounded-full border border-chrome-silver"
-                                style={{ backgroundColor: color.hex }}
-                                aria-hidden="true"
-                              />
+                              {swatch}
                               {label}
                             </span>
                             <span className="text-xs text-ink-muted">{anatomy.fixedColor}</span>
@@ -530,17 +557,9 @@ export default function AnatomySection({
                             aria-pressed={isActive}
                             aria-label={replaceTemplate(anatomy.colorAria, { color: label })}
                             onClick={() => setColorId(color.colorId)}
-                            className={`inline-flex items-center gap-2 rounded-pill border px-3 py-1.5 text-xs font-semibold transition-colors focus-orbie ${
-                              isActive
-                                ? 'border-electric-blue bg-soft-pink text-deep-ink'
-                                : 'border-chrome-silver bg-paper-white text-deep-ink/75 hover:bg-frost-white'
-                            }`}
+                            className="anatomy-choice inline-flex items-center gap-2 rounded-pill border px-3 text-xs font-semibold lg:px-2.5"
                           >
-                            <span
-                              className="h-3 w-3 rounded-full border border-chrome-silver"
-                              style={{ backgroundColor: color.hex }}
-                              aria-hidden="true"
-                            />
+                            {swatch}
                             {label}
                           </button>
                         </li>
@@ -549,12 +568,12 @@ export default function AnatomySection({
                   </ul>
                 </div>
 
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-6">
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-6 lg:gap-2 lg:pt-3">
                   <CapsuleButton to={ROUTE_PATHS.studio} variant="primary-add" size="sm">
                     {anatomy.studioCta}
                   </CapsuleButton>
                   <p className="text-xs text-ink-muted">
-                    <span className="font-semibold">MVP-D06</span> • {anatomy.notice}
+                    {anatomy.notice}
                   </p>
                 </div>
               </div>

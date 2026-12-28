@@ -13,6 +13,7 @@ import { LICHERA_SERIES, type ValidatedReferenceContext } from '../domain/contro
 import { wp5Context as context } from '../test/wp5Reference';
 import { AppRoutes } from './AppShell';
 import CatalogProvider from './catalog/CatalogProvider';
+import { useStageController } from './components/beranda/useStageController';
 import InspectorPanel from './components/studio/InspectorPanel';
 import { LocaleContext } from './i18n/localeContext';
 import Studio from './pages/Studio';
@@ -22,13 +23,13 @@ import { LocaleProvider } from './i18n/LocaleProvider';
 import DesainTersimpan from './pages/DesainTersimpan';
 import type { StudioControllerHandle } from './studio/useStudioController';
 
-function renderRoute(path: string, ctx: ValidatedReferenceContext = context): string {
+function renderRoute(path: string, ctx: ValidatedReferenceContext = context, locale: 'id' | 'en' = 'id'): string {
   return renderToStaticMarkup(
-    <LocaleProvider>
+    <LocaleContext value={{ locale, copy: getCopy(locale), setLocale: () => {} }}>
       <MemoryRouter initialEntries={[path]}>
         <AppRoutes context={ctx} />
       </MemoryRouter>
-    </LocaleProvider>,
+    </LocaleContext>,
   );
 }
 
@@ -51,23 +52,119 @@ function charmPricingCardHtml(pricingHtml: string): string {
 }
 
 describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => {
-  it('renders Beranda at / with dynamic catalog identity, starter price, and MVP-D06 copy', () => {
+  it('renders Beranda at / with dynamic catalog identity, starter price, and customer copy', () => {
     const html = renderRoute('/');
     expect(html).toContain('ORBIÉ');
-    expect(html).toContain('Interactive 3D Studio');
-    expect(html).toContain('MVP-D06');
+    expect(html).toContain('Pratinjau 3D interaktif');
+    expect(html).toContain('Rancang di 3D, Wujudkan Gayamu.');
+    expect(html).toContain('[01] Base');
+    expect(html).toContain('[02] Konektor');
+    expect(html).toContain('[03] Charm');
+    expect(html).not.toContain('[04] Charm');
+    expect(html).toContain('Motif huruf starter');
+    expect(html).toContain('26 huruf pilihan • 11 motif resin artisan');
+    expect(html).toContain('cta-final-charm--without-badge');
     expect(html).toContain('Lobster Clasp');
     expect(html).toContain('Rp 8.180');
-    expect(html).toContain('Rincian harga');
-    expect(html).toContain('SIMULASI HARGA IDR • KATALOG V1.5');
+    expect(html).toContain('Intip estimasi ');
+    expect(html).toContain('ESTIMASI IDR');
     expect(html.match(/data-starter-row=/g)).toHaveLength(6);
     expect(html.match(/data-starter-ring-included=/g)).toHaveLength(4);
-    expect(html).toContain('0/0 slot digital');
+    const receipt = pricingSectionHtml(html);
+    expect(receipt).toContain('Jump Ring 10 mm');
+    expect(receipt).toContain('Jump Ring 6 mm');
+    expect(html).toContain('6 komponen siap pakai');
     expect(html).toContain('image/cta-charm-left.webp');
     expect(html).toContain('image/cta-charm-right.webp');
-    expect(html).toContain('TOTAL SIMULASI STARTER');
+    expect(html).toContain('ESTIMASI DESAIN AWAL');
   });
 
+
+  it.each(['id', 'en'] as const)('renders customer-facing Home copy in %s', locale => {
+    const html = renderRoute('/', context, locale);
+    const visibleText = html.replace(/<[^>]*>/g, ' ');
+    const hero = getCopy(locale).home.hero;
+    expect(visibleText).toContain(getCopy(locale).footer.tagline);
+    expect(visibleText).toContain(hero.headlineTop);
+    expect(visibleText).toContain(hero.headlineAccent);
+    const headline = html.match(/<h1 class="hero-headline[\s\S]*?<\/h1>/)?.[0] ?? '';
+    expect(headline).not.toBe('');
+    expect(headline).toMatch(/<img(?=[^>]*src="[^"]*image\/y2k\/hero-custom-bag-charms\.webp")(?=[^>]*alt="")(?=[^>]*aria-hidden="true")[^>]*>/);
+    expect(headline).toContain(`width="1400"`);
+    expect(headline).toContain(`height="1050"`);
+    expect(html).not.toContain('chrome-swoosh.webp');
+    expect(html).not.toContain('orbie-hero-display');
+    expect(visibleText).toContain(getCopy(locale).home.pricing.receiptNotice);
+    expect(visibleText).not.toMatch(/MVP-D06|WP-2|IndexedDB|CHARM_02|0\/0 slot digital|tanpa checkout|no checkout/i);
+    expect(html).toContain('data-mvp-d06="true"');
+  });
+
+  it.each([false, true])('renders the Hero rotation control with reduced motion set to %s', reducedMotion => {
+    function RotationState() {
+      const { autoRotate } = useStageController();
+      return <span>{String(autoRotate)}</span>;
+    }
+
+    const matchMedia = vi.fn(() => ({ matches: reducedMotion }));
+    vi.stubGlobal('window', { matchMedia });
+    try {
+      const control = renderRoute('/').match(/<button[^>]*>360°<\/button>/)?.[0];
+      expect(control).toBeDefined();
+      expect(renderToStaticMarkup(<RotationState />)).toBe(`<span>${!reducedMotion}</span>`);
+      expect(matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
+      if (reducedMotion) {
+        expect(control).not.toContain('aria-pressed');
+      } else {
+        expect(control).toContain('aria-pressed="true"');
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('renders the eleven starter motif radios open and uses decorative chrome artwork', () => {
+    const html = renderRoute('/');
+    const picker = html.match(/<fieldset class="hero-motif-picker[\s\S]*?<\/fieldset>/)?.[0] ?? '';
+    expect(picker.match(/type="radio"/g)).toHaveLength(11);
+    expect(picker).not.toContain('disabled');
+    expect(picker).toMatch(/<input(?=[^>]*aria-label="Dark Galaxy")(?=[^>]*checked="")[^>]*>/);
+    expect(picker).toContain('Pilih motif untuk pratinjau 3D');
+    expect(picker.match(/class="hero-motif-swatch"/g)).toHaveLength(11);
+    expect(picker.match(/class="hero-motif-name"/g)).toHaveLength(11);
+    for (const label of ['Dark Galaxy', 'Black Forest', 'Jasmine Lumire', 'Golden Flower', 'Dreamy Cloud', 'Violet Allure', 'Frozen']) {
+      expect(picker).toContain(label);
+    }
+    expect(picker).toContain('--motif-swatch:radial-gradient');
+    expect(picker).toContain('Aktif');
+    expect(picker).toContain('Navy malam dengan kilau nebula sian');
+    const chromeImages = [...html.matchAll(/<img[^>]*src="[^"]*image\/y2k\/([^"]+)"[^>]*>/g)];
+    expect([...new Set(chromeImages.map(image => image[1]))].sort()).toEqual([
+      'chrome-chains.webp', 'chrome-corner.webp', 'chrome-frame.webp',
+      'chrome-heart.webp', 'chrome-star-orbit.webp', 'hero-custom-bag-charms.webp',
+    ]);
+    for (const [image] of chromeImages) expect(image).toContain('aria-hidden="true"');
+  });
+
+  it('keeps hero motif helper and character copy in ID/EN parity', () => {
+    const id = getCopy('id').home.hero;
+    const en = getCopy('en').home.hero;
+    expect(Object.keys(en.motifCharacters)).toEqual(Object.keys(id.motifCharacters));
+    const picker = renderRoute('/', context, 'en')
+      .match(/<fieldset class="hero-motif-picker[\s\S]*?<\/fieldset>/)?.[0] ?? '';
+    expect(picker).toContain('Pick a motif for live 3D preview');
+    expect(picker).toContain('Midnight navy with a cyan nebula streak');
+  });
+
+  it('renders each marquee with one accessible text list and a keyboard-operable pause button', () => {
+    const html = renderRoute('/');
+    for (const region of html.matchAll(/class="orbie-marquee"([\s\S]*?)<\/button>/g)) {
+      expect(region[1].match(/class="sr-only"/g)).toHaveLength(1);
+      expect(region[1]).toContain('class="orbie-marquee-viewport" aria-hidden="true"');
+      expect(region[1]).toContain('type="button" class="orbie-marquee-toggle"');
+      expect(region[1]).toContain('aria-label="Jeda teks berjalan"');
+    }
+    expect(html.match(/class="orbie-marquee-toggle"/g)).toHaveLength(2);
+  });
 
   it('groups LICHÉRA letters into one Charm price row without changing the receipt', () => {
     const pricingHtml = pricingSectionHtml(renderRoute('/'));
@@ -128,19 +225,21 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
 
     expect(showcaseStart).toBeGreaterThan(-1);
     expect(anatomyStart).toBeGreaterThan(showcaseStart);
-    expect(showcaseHtml).toContain('ANATOMI MODULAR — 04 PERAN');
+    expect(showcaseHtml).toContain('KOMPONEN ORBIÉ');
     expect(showcaseHtml).toContain('Empat peran untuk ');
-    expect(showcaseHtml).toContain('Termasuk dalam starter');
+    expect(showcaseHtml).toContain('Ada di desain awal');
     expect(showcaseHtml).not.toContain('data-non-selectable="true"');
     expect(showcaseHtml).toContain('01–04 / 41');
-    expect(showcaseHtml).toContain('41 Komponen Nyata • Katalog v1.5');
+    expect(showcaseHtml).toContain('41 komponen modular');
     expect(showcaseHtml).toContain('/image/components/base-04-lobster-clasp.svg');
     expect(showcaseHtml).toContain('/image/components/connector-01-jump-ring-10mm.svg');
+    expect(showcaseHtml).toContain('class="showcase-resin-preview"');
     expect(showcaseHtml).toContain('Jump Ring');
     expect(showcaseHtml).toContain('Lihat Konektor');
-    expect(showcaseHtml).toContain('Split Ring');
+    const cards = [...showcaseHtml.matchAll(/data-showcase-card="([^"]+)"/g)].map(match => match[1]);
+    expect(cards.map(id => context.catalog.productById[id].role)).toEqual(['base', 'connector', 'chain', 'charm']);
+    expect(showcaseHtml).toContain('aria-label="Filter peran komponen"');
     expect(showcaseHtml).not.toContain('Ring Sambung / Jump Ring');
-    expect(showcaseHtml).not.toContain('Rantai Besi (70 mm)');
     expect(showcaseHtml).toContain('data-active="true"');
   });
 
@@ -158,7 +257,7 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
       .replace(/<[^>]*>/g, ' ')
       .replace(/\s+/g, ' ');
 
-    expect(anatomyText).toContain('ANATOMI MODULAR • 04 LAPISAN');
+    expect(anatomyText).toContain('EMPAT PERAN');
     expect(anatomyHtml).toContain('data-anatomy-badge="true"');
     expect(anatomyHtml).toContain('anatomy-badge-sparkle');
     expect(anatomyHtml).toContain('data-anatomy-celestial="true"');
@@ -169,17 +268,10 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(
       (anatomyHtml.match(/data-anatomy-shooting-star=/g) ?? []).length,
     ).toBe(3);
-    expect(anatomyText).toContain('Bedah anatomi');
-    expect(anatomyText).toContain('bag charm-mu.');
-    expect(anatomyText).toContain('01 Base');
-    expect(anatomyText).toContain('02 Connector');
-    expect(anatomyText).toContain('03 Chain');
-    expect(anatomyText).toContain('04 Charm');
-    expect(anatomyText.indexOf('01 Base')).toBeLessThan(anatomyText.indexOf('02 Connector'));
-    expect(anatomyText.indexOf('02 Connector')).toBeLessThan(
-      anatomyText.indexOf('03 Chain'),
-    );
-    expect(anatomyText.indexOf('03 Chain')).toBeLessThan(anatomyText.indexOf('04 Charm'));
+    expect(anatomyText).toContain('Kenali tiap bagian');
+    expect(anatomyText).toContain('charm-mu.');
+    expect([...anatomyHtml.matchAll(/data-anatomy-tab="([^"]+)"/g)].map(match => match[1]))
+      .toEqual(['base', 'connector', 'chain', 'charm']);
 
     const charmTabMarker = anatomyHtml.indexOf('data-anatomy-tab="charm"');
     const charmTabStart = anatomyHtml.lastIndexOf('<button', charmTabMarker);
@@ -196,12 +288,13 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(anatomyText).toContain('Besi / Zinc Alloy');
     expect(anatomyText).toContain('20 × 16 mm');
     expect(anatomyText).toContain('Silver');
-    expect(anatomyText).toContain('Warna tetap katalog');
+    expect(anatomyText).toContain('Satu pilihan finishing');
     expect(anatomyText).toContain('Racik di Studio 3D ↗');
-    expect(anatomyText).toContain('MVP-D06');
-    expect(anatomyText).toContain('Demo referensi digital • harga simulasi');
-    expect(anatomyText).toContain('ORBIÉ MODULAR // 04');
-    expect(anatomyText).toContain('CHARM_02 • SILVER');
+    expect(anatomyHtml).not.toContain('<select');
+    for (const id of 'abcdefghijklmnopqrstuvwxyz') expect(anatomyHtml).toContain(`value="charm-lichera-letter-${id}"`);
+    expect(anatomyText).toContain('Pratinjau 3D bersifat ilustratif.');
+    expect(anatomyText).toContain('PRATINJAU 3D');
+    expect(anatomyText).toContain('Charm Bulan Sabit &amp; Bintang · Silver');
     expect(anatomyText).toContain('04 / 04');
     expect(anatomyHtml).toContain('href="/katalog#charm"');
     expect(anatomyHtml).toContain('data-anatomy-preview="placeholder"');
@@ -227,14 +320,14 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
       .replace(/<[^>]*>/g, ' ')
       .replace(/\s+/g, ' ');
 
-    expect(manifestoText).toContain('TANPA RIBET • PENUH KARAKTER');
-    expect(manifestoText).toContain('Pilih base-mu.');
-    expect(manifestoText).toContain('Rakit orbit gayamu.');
-    expect(manifestoText).toContain('Satu tas, banyak gaya.');
-    expect(manifestoText).toContain('Bebas berkreasi, tetap terpandu.');
+    expect(manifestoText).toContain('ALUR RAKIT');
+    expect(manifestoText).toContain('Pilih pengaitmu.');
+    expect(manifestoText).toContain('Racik gayamu.');
+    expect(manifestoText).toContain('Simpan favoritmu.');
+    expect(manifestoText).toContain('Mulai dari desain awal.');
     expect(manifestoText).toContain('Lihat alur rakitnya ↓');
     expect(manifestoText).toContain('ALUR SINGKAT ORBIÉ');
-    expect(manifestoText).toContain('Tiga langkah. Tanpa ribet.');
+    expect(manifestoText).toContain('Tiga langkah untuk mulai.');
 
     expect(manifestoHtml).toContain('role="tablist"');
     expect(manifestoHtml).toContain('role="tab"');
@@ -243,6 +336,12 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(manifestoHtml).toContain('aria-selected="true"');
     expect(manifestoHtml).toContain('data-manifesto-tab="01"');
     expect(manifestoHtml).toContain('data-manifesto-panel="01"');
+    expect(manifestoHtml).toContain('manifesto-deck-depth');
+    expect(manifestoHtml).toContain('manifesto-window-dots');
+    expect(manifestoHtml).not.toContain('manifesto-step-badge');
+    expect(manifestoHtml).not.toContain('manifesto-folder-plate-layer');
+    expect(manifestoHtml).not.toContain('manifesto-deck-card-shape');
+    expect((manifestoText.match(/STEP 01/g) ?? [])).toHaveLength(1);
 
     expect(manifestoText).toContain('Pilih Base &amp; Rantai.');
     expect(manifestoText).toContain('4 Pilihan Base');
@@ -255,11 +354,11 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(manifestoHtml).toContain('/image/icon-card.webp');
     expect(manifestoHtml).toContain('data-manifesto-logo="true"');
     expect(manifestoText).toContain(
-      'Demo referensi digital • 5 slot lokal di browser dan origin yang sama',
+      'Simpan hingga 5 desain di browser ini.',
     );
     expect(manifestoHtml).toContain('data-mvp-d06="true"');
 
-    expect(manifestoText).toContain('Simpan di Slot Lokal');
+    expect(manifestoText).toContain('Simpan desainmu');
     expect(manifestoText).not.toContain('real-assets-v1');
     expect(manifestoText).not.toContain('daun aman');
     expect(manifestoText).not.toContain('token yang diizinkan');
@@ -345,8 +444,6 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
       const copy = getCopy(locale);
       expect(copy.persistence.saveFirst).toBeTruthy();
       expect(Object.keys(copy.persistence.notices)).toEqual(Object.keys(getCopy('id').persistence.notices));
-      expect(copy.home.pricing.connectorDescription).toContain('10 mm');
-      expect(copy.home.pricing.connectorDescription).toContain('6 mm');
       expect(Object.keys(copy.order)).toEqual(Object.keys(getCopy('id').order));
       expect(copy.order.trigger).toBeTruthy();
       expect(copy.order.whatsapp).toBeTruthy();

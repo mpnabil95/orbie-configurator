@@ -1,7 +1,7 @@
+import { STAGE_SPIN_SPEED, stageDragDelta } from './stageCamera';
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import type { StagePartId } from '../../config/stageParts';
 import { DEFAULT_CAMERA, STAGE_PARTS } from '../../config/stageParts';
-import type { SiteCopy } from '../../i18n/id';
 import PartGlyph from '../shared/PartGlyph';
 import type { StageCameraRef } from './useStageController';
 
@@ -91,7 +91,7 @@ function SvgCallout({
 }
 
 export interface SvgStageRendererProps {
-  readonly copy: SiteCopy['home']['stage'];
+  readonly callouts: Partial<Record<StagePartId, string>>;
   readonly exploded: boolean;
   readonly autoRotate: boolean;
   readonly reducedMotion: boolean;
@@ -106,7 +106,7 @@ export interface SvgStageRendererProps {
  * `STAGE_RENDERER = 'svg'`.
  */
 export default function SvgStageRenderer({
-  copy,
+  callouts,
   exploded,
   autoRotate,
   reducedMotion,
@@ -143,11 +143,12 @@ export default function SvgStageRenderer({
       const dt = lastTime ? Math.min(0.05, (time - lastTime) / 1000) : 0.016;
       lastTime = time;
       const params = paramsRef.current;
-      if (params.autoRotate && !params.reducedMotion) {
-        callbacksRef.current.spinCamera(dt * 0.6);
+      if (params.autoRotate && !params.reducedMotion && !dragRef.current) {
+        callbacksRef.current.spinCamera(dt * STAGE_SPIN_SPEED);
       }
       const ease = params.reducedMotion ? 1 : 1 - Math.exp(-dt * 7);
-      const yaw = cameraRef.current.yaw;
+      const { yaw, pitch } = cameraRef.current;
+      const tiltOffset = (pitch - DEFAULT_CAMERA.pitch) * 26;
 
       for (const part of STAGE_PARTS) {
         const goal = params.exploded ? 1 : 0;
@@ -159,7 +160,7 @@ export default function SvgStageRenderer({
         const offsetY = SVG_EXPLODE[part.id] * positions[part.id];
         element.setAttribute(
           'transform',
-          `translate(${(originX + parallax).toFixed(2)} ${(originY + offsetY).toFixed(2)})`,
+          `translate(${(originX + parallax).toFixed(2)} ${(originY + offsetY + tiltOffset).toFixed(2)})`,
         );
       }
 
@@ -177,7 +178,7 @@ export default function SvgStageRenderer({
   }, [cameraRef]);
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (dragRef.current || (event.pointerType === 'mouse' && event.button !== 0)) return;
     if (typeof event.currentTarget.setPointerCapture === 'function') {
       event.currentTarget.setPointerCapture(event.pointerId);
     }
@@ -191,7 +192,8 @@ export default function SvgStageRenderer({
     const dy = event.clientY - drag.y;
     drag.x = event.clientX;
     drag.y = event.clientY;
-    callbacksRef.current.nudgeCamera(-dx * 0.01, -dy * 0.007);
+    const delta = stageDragDelta('svg', dx, dy);
+    callbacksRef.current.nudgeCamera(delta.yaw, delta.pitch);
   };
 
   const handlePointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -214,6 +216,7 @@ export default function SvgStageRenderer({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerEnd}
       onPointerCancel={handlePointerEnd}
+      onLostPointerCapture={handlePointerEnd}
     >
       <svg
         viewBox="0 0 400 460"
@@ -249,6 +252,8 @@ export default function SvgStageRenderer({
         </g>
 
         {STAGE_PARTS.map((part) => {
+          const label = callouts[part.id];
+          if (!label) return null;
           const [originX, originY] = SVG_ORIGIN[part.id];
           return (
             <g
@@ -259,7 +264,7 @@ export default function SvgStageRenderer({
               transform={`translate(${originX} ${originY})`}
             >
               <PartGlyph kind={part.kind} x={0} y={0} width={120} height={120} />
-              <SvgCallout label={copy.callouts[part.id]} geometry={SVG_CALLOUTS[part.id]} />
+              <SvgCallout label={label} geometry={SVG_CALLOUTS[part.id]} />
             </g>
           );
         })}

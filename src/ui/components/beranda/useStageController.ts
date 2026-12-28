@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { CAMERA_LIMITS, DEFAULT_CAMERA, STAGE_PARTS } from '../../config/stageParts';
-
-export interface StageCamera {
-  yaw: number;
-  pitch: number;
-}
+import { DEFAULT_CAMERA, STAGE_PARTS } from '../../config/stageParts';
+import { nudgeStageCamera, type StageCamera } from './stageCamera';
 
 export type StageCameraRef = { current: StageCamera };
 
@@ -34,18 +30,13 @@ export function usePrefersReducedMotion(): boolean {
 export function useStageController() {
   const cameraRef = useRef<StageCamera>({ ...DEFAULT_CAMERA });
   const [exploded, setExploded] = useState(false);
-  const [autoRotateRequested, setAutoRotate] = useState(false);
+  const [autoRotateRequested, setAutoRotate] = useState(true);
   const reducedMotion = usePrefersReducedMotion();
   // Preferensi reduced-motion selalu menang: rotasi otomatis efektif nonaktif.
   const autoRotate = autoRotateRequested && !reducedMotion;
 
   const nudgeCamera = useCallback((deltaYaw: number, deltaPitch: number) => {
-    const camera = cameraRef.current;
-    camera.yaw += deltaYaw;
-    camera.pitch = Math.min(
-      CAMERA_LIMITS.pitchMax,
-      Math.max(CAMERA_LIMITS.pitchMin, camera.pitch + deltaPitch),
-    );
+    nudgeStageCamera(cameraRef.current, deltaYaw, deltaPitch);
   }, []);
 
   const spinCamera = useCallback((deltaYaw: number) => {
