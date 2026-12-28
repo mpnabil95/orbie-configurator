@@ -152,9 +152,15 @@ it('registers, verifies by signed path, logs in and updates the profile', async 
   expect(await cloud.changePassword({
     currentPassword: 'salah-total-123', password: 'baru-sekali-123', passwordConfirmation: 'baru-sekali-123',
   })).toEqual({ ok: false, code: 'rejected', fields: ['currentPassword'] });
+  expect(await cloud.changePassword({
+    currentPassword: 'kata-sandi-123', password: 'tujuh77', passwordConfirmation: 'tujuh77',
+  })).toEqual({ ok: false, code: 'rejected', fields: ['password'] });
   expect((await cloud.changePassword({
-    currentPassword: 'kata-sandi-123', password: 'baru-sekali-123', passwordConfirmation: 'baru-sekali-123',
+    currentPassword: 'kata-sandi-123', password: 'delapan8', passwordConfirmation: 'delapan8',
   })).ok).toBe(true);
+  expect(await cloud.changePassword({
+    currentPassword: 'delapan8', password: 'baru-sekali-123', passwordConfirmation: 'baru-sekali-123',
+  })).toMatchObject({ ok: true });
   await cloud.signOut();
   expect((await cloud.signInWithEmail(email.trim(), 'baru-sekali-123')).ok).toBe(true);
 });
@@ -169,6 +175,16 @@ it('creates a password for a Google account and reports validation fields', asyn
   expect(await cloud.register({
     name: '', email: 'rusak', password: 'pendek', passwordConfirmation: 'beda',
   })).toEqual({ ok: false, code: 'rejected', fields: ['name', 'email', 'password', 'passwordConfirmation'] });
+});
+
+it('refuses a seven-character registration password on the password field and accepts eight', async () => {
+  const { cloud } = guestCloud();
+  expect(await cloud.register({
+    name: 'Nadia', email: 'nadia@contoh.com', password: 'tujuh77', passwordConfirmation: 'tujuh77',
+  })).toEqual({ ok: false, code: 'rejected', fields: ['password'] });
+  expect(await cloud.register({
+    name: 'Nadia', email: 'nadia@contoh.com', password: 'delapan8', passwordConfirmation: 'delapan8',
+  })).toEqual({ ok: true, value: null });
 });
 
 it('returns the signed-in user when verification is switched off, and refuses a taken email', async () => {

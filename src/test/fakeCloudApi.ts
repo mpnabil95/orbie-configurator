@@ -125,7 +125,7 @@ export function createFakeCloudApi(options: FakeCloudOptions = {}) {
         const fields: Record<string, string[]> = {};
         if (!String(body.name ?? '').trim()) fields.name = ['required'];
         if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(email)) fields.email = ['invalid'];
-        if (String(body.password ?? '').length < 12) fields.password = ['short'];
+        if (String(body.password ?? '').length < 8) fields.password = ['short'];
         if (body.passwordConfirmation !== body.password) fields.passwordConfirmation = ['same'];
         if (Object.keys(fields).length) return validation(fields);
         if (options.emailVerification === false) {
@@ -194,7 +194,7 @@ export function createFakeCloudApi(options: FakeCloudOptions = {}) {
         const row = account(owner);
         const fields: Record<string, string[]> = {};
         if (row.password !== null && row.password !== String(body.currentPassword ?? '')) fields.currentPassword = ['wrong'];
-        if (String(body.password ?? '').length < 12) fields.password = ['short'];
+        if (String(body.password ?? '').length < 8) fields.password = ['short'];
         if (body.passwordConfirmation !== body.password) fields.passwordConfirmation = ['same'];
         if (Object.keys(fields).length) return validation(fields);
         row.password = String(body.password);

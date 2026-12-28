@@ -3,7 +3,7 @@ import { matchPath } from 'react-router-dom';
 import { ROUTE_PATHS } from '../../config/routes';
 import type { AccountHandle } from '../../studio/accountContext';
 
-export const MIN_PASSWORD = 12;
+export const MIN_PASSWORD = 8;
 
 export type AuthIssue =
   | 'nameRequired' | 'nameInvalid' | 'emailRequired' | 'emailInvalid' | 'emailTaken' | 'passwordRequired' | 'passwordShort' | 'repeatRequired' | 'passwordMismatch'
@@ -11,7 +11,7 @@ export type AuthIssue =
 export type AuthValues = Readonly<Record<string, string>>;
 export type AuthIssues = Readonly<Partial<Record<string, AuthIssue>>>;
 
-function emailIssue(email = ''): AuthIssue | undefined {
+function emailIssue(email = ''): AuthIssue | undefined {giu
   const value = email.trim();
   return !value ? 'emailRequired' : /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(value) ? undefined : 'emailInvalid';
 }

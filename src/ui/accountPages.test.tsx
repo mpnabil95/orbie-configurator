@@ -203,12 +203,19 @@ it('checks what is typed', () => {
   expect(checkLogin({ email: ' nadia@contoh.com ', password: 'x' })).toEqual({});
   expect(checkRegister({ name: ' ', email: '', password: 'pendek', repeat: 'beda' }))
     .toEqual({ name: 'nameRequired', email: 'emailRequired', password: 'passwordShort', repeat: 'passwordMismatch' });
-  expect(checkRegister({ name: 'N', email: 'n@c.id', password: 'dua belas ya', repeat: 'dua belas ya' })).toEqual({});
+  expect(checkRegister({ name: 'N', email: 'n@c.id', password: 'tujuh77', repeat: 'tujuh77' }))
+    .toEqual({ password: 'passwordShort' });
+  expect(checkRegister({ name: 'N', email: 'n@c.id', password: 'delapan8', repeat: 'delapan8' })).toEqual({});
+  expect(accountCopy.id.issues.passwordShort).toBe('Minimal 8 karakter.');
+  expect(accountCopy.en.issues.passwordShort).toBe('At least 8 characters.');
+  expect(accountCopy.id.passwordHint).toBe('Minimal 8 karakter.');
+  expect(accountCopy.en.passwordHint).toBe('At least 8 characters.');
   expect(checkProfile({ name: ' ', phoneWa: 'telepon' })).toEqual({ name: 'nameRequired', phoneWa: 'phoneInvalid' });
   expect(checkProfile({ name: 'Nadia', phoneWa: '+62 812-3456' })).toEqual({});
   expect(checkPassword({ currentPassword: '', password: 'pendek', repeat: 'beda' }, true))
     .toEqual({ currentPassword: 'currentRequired', password: 'passwordShort', repeat: 'passwordMismatch' });
-  expect(checkPassword({ password: 'dua belas ya', repeat: 'dua belas ya' }, false)).toEqual({});
+  expect(checkPassword({ password: 'tujuh77', repeat: 'tujuh77' }, false)).toEqual({ password: 'passwordShort' });
+  expect(checkPassword({ password: 'delapan8', repeat: 'delapan8' }, false)).toEqual({});
 });
 
 it('takes initials from the real name', () => {
