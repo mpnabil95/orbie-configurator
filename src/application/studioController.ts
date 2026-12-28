@@ -265,3 +265,36 @@ export function reduceStudioState(state: StudioState, catalog: CatalogProjection
       return { ...state, notice: null };
   }
 }
+
+export type PlacementOption = {
+  readonly port: AvailableAnchor;
+  readonly direct: boolean;
+  readonly rings: Readonly<Partial<Record<BridgeSize, string>>>;
+};
+
+/** Offer only routes that the command would accept with the current catalog. */
+export function selectPlacementOptions(state: StudioState, catalog: CatalogProjection,
+  availability: StudioAvailability = null, hostId?: string): readonly PlacementOption[] {
+  const { candidate, history: { present: design } } = state;
+  if (!candidate || archivedProduct(availability, candidate.productId) ||
+      archivedColor(availability, candidate.productId, candidate.colorId)) return [];
+  const options = placement(state, catalog);
+  return options.ports.flatMap(port => {
+    if (hostId && port.instanceId !== hostId) return [];
+    const request = { ...candidate, parentInstanceId: port.instanceId, parentAnchorId: port.anchorId, createInstanceId };
+    const direct = port.canAttachDirectly && attachComponent(design, catalog, request).ok;
+    const rings: Partial<Record<BridgeSize, string>> = {};
+    const atPort = placement({ ...state, port }, catalog);
+    for (const size of ['auto', '10mm', '6mm'] as const) {
+      if (!atPort.bridgeAt(size)) continue;
+      const result = attachComponent(design, catalog, {
+        ...request, bridgeWithConnector: true, bridgeProductId: bridgeIds[size],
+      });
+      if (!result.ok) continue;
+      const ring = result.nextState.instances.find(instance => instance.id === result.bridgeInstanceId);
+      if (ring && !archivedProduct(availability, ring.productId) &&
+          !archivedColor(availability, ring.productId, ring.colorId)) rings[size] = ring.productId;
+    }
+    return direct || Object.keys(rings).length ? [{ port, direct, rings }] : [];
+  });
+}

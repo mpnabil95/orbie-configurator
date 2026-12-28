@@ -2,7 +2,7 @@ import type {
   CatalogProjection,
   Product,
 } from '../../../domain/controlledData';
-import { isArchived, isColorArchived, offeredDesignId, visibleProducts } from '../../../application/catalogAvailability';
+import { offeredDesignId, visibleProducts } from '../../../application/catalogAvailability';
 import { useAvailability } from '../../catalog/catalogContext';
 import StockLabel from '../../catalog/StockLabel';
 import { canBeBase } from '../../../domain/semanticGraph';
@@ -11,6 +11,7 @@ import type { SemanticDesignState } from '../../../domain/semanticState';
 import type { StudioRoleTab } from '../../../application/studioController';
 import { formatSimulatedIdr, localizeProductName } from '../../format/display';
 import type { Locale } from '../../i18n';
+import { studioWorkspace } from '../../i18n/studioWorkspace';
 import type { SiteCopy } from '../../i18n/id';
 
 const TAB_TYPES: readonly StudioRoleTab[] = ['base', 'connector', 'chain', 'charm'];
@@ -22,8 +23,9 @@ export default function CatalogPanel({
   designState,
   activeTab,
   candidateId,
-  candidateColorId,
-  charmActions,
+  target,
+  charmMode,
+  onCharmMode,
   children,
   lichera,
   onTabChange,
@@ -35,8 +37,9 @@ export default function CatalogPanel({
   readonly designState: SemanticDesignState;
   readonly activeTab: StudioRoleTab;
   readonly candidateId?: string;
-  readonly candidateColorId?: string;
-  readonly charmActions?: (product: Product, colorId: string | undefined, unavailable: boolean) => React.ReactNode;
+  readonly target: React.ReactNode;
+  readonly charmMode: 'resin' | 'metal';
+  readonly onCharmMode: (mode: 'resin' | 'metal') => void;
   readonly lichera?: React.ReactNode;
   readonly children: React.ReactNode;
   readonly onTabChange: (tab: StudioRoleTab) => void;
@@ -51,23 +54,12 @@ export default function CatalogPanel({
   const attachedProductIds = new Set(designState.instances.map((instance) => instance.productId));
 
   return (
-    <section data-aos="fade"
+    <section
       aria-labelledby="studio-catalog-title"
-      className="flex flex-col rounded-panel border border-chrome-silver bg-paper-white xl:min-h-0 xl:overflow-y-auto"
+      className="studio-panel studio-catalog flex min-h-0 flex-col"
     >
-      <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-5">
-        <h2
-          id="studio-catalog-title"
-          className="font-display text-base font-semibold text-deep-ink"
-        >
-          {catalogCopy.title}
-        </h2>
-        <span className="rounded-pill border border-lilac bg-frost-white px-3 py-1 text-xs font-medium tabular-nums text-deep-ink">
-          {catalogCopy.count.replace('{count}', String(offered.length))}
-        </span>
-      </div>
-
-      <div className="mx-5 mb-3 flex flex-wrap gap-1 rounded-pill border border-chrome-silver/70 bg-frost-white p-1">
+      <h2 id="studio-catalog-title" className="studio-panel-title">{catalogCopy.title}</h2>
+      <div className="studio-segments mx-3 mb-2 grid grid-cols-4" role="group" aria-labelledby="studio-catalog-title">
         {TAB_TYPES.map((type) => {
           const selected = activeTab === type;
           return (
@@ -76,56 +68,47 @@ export default function CatalogPanel({
               type="button"
               aria-pressed={selected}
               onClick={() => onTabChange(type)}
-              className={
-                selected
-                  ? 'min-w-0 flex-1 rounded-pill border border-electric-blue bg-paper-white px-2 py-2 text-center text-[13px] font-semibold leading-tight tabular-nums text-deep-ink'
-                  : 'min-w-0 flex-1 rounded-pill border border-transparent px-2 py-2 text-center text-[13px] font-medium leading-tight tabular-nums text-deep-ink/65 transition-colors hover:text-deep-ink'
-              }
+              className="studio-segment"
             >
-              {catalogCopy.tabs[type]} ({productsFor(type).length})
+              {catalogCopy.tabs[type]}
             </button>
           );
         })}
       </div>
 
-      <div className="flex flex-1 flex-col gap-2 px-5 pb-4 pt-1 xl:min-h-0 xl:overflow-y-auto">
-        {activeTab === 'charm' && lichera}
-        {visibleItems.filter(product => !product.series).map((product) => {
+      {activeTab === 'charm' && <div className="flex gap-2 px-3 pb-2">
+        {(['resin', 'metal'] as const).map(mode => <button key={mode} type="button"
+          className="studio-button studio-pill"
+          aria-pressed={mode === charmMode} onClick={() => onCharmMode(mode)}>{studioWorkspace[locale][mode]}</button>)}
+      </div>}
+      {target}
+      <div className="studio-scroll flex min-h-0 flex-1 flex-col gap-2 px-3 py-2">
+        {activeTab === 'charm' && charmMode === 'resin' && lichera}
+        {(activeTab !== 'charm' || charmMode === 'metal') && visibleItems.filter(product => !product.series).map(product => {
           const active = attachedProductIds.has(product.id);
           const isChain = product.role === 'chain';
-          const slotCount = product.anchors.filter(
-            (anchor) => anchor.anchorRole === 'decorative-slot',
-          ).length;
-          const colorId = candidateId === product.id && candidateColorId
-            ? candidateColorId : offeredDesignId(product, availability);
-          const unavailable = !colorId || isArchived(availability, product.id) ||
-            isColorArchived(availability, product.id, colorId);
-          const actions = activeTab === 'charm' && product.role === 'charm' && charmActions
-            ? charmActions(product, colorId, unavailable) : null;
+          const slotCount = product.anchors.filter(anchor => anchor.anchorRole === 'decorative-slot').length;
           return (
-            <div key={product.id} className="grid gap-2">
             <button
+              key={product.id}
               type="button"
               data-product-card={product.id}
               aria-pressed={candidateId === product.id}
+              disabled={!offeredDesignId(product, availability)}
               onClick={() => onPick(product)}
-              className={
-                candidateId === product.id
-                  ? 'w-full rounded-card border border-bubblegum-pink bg-soft-pink px-4 py-3 text-left transition-colors'
-                  : 'w-full rounded-card border border-chrome-silver/70 bg-paper-white px-4 py-3 text-left transition-colors hover:border-lilac hover:bg-frost-white'
-              }
+              className="studio-product w-full px-3 py-2.5 text-left"
             >
               <span className="flex items-start justify-between gap-3">
                 <span className="min-w-0 flex items-center gap-2">
                   <img src={productVisualPath(product)} alt="" width={30} height={30} />
                   <span>
-                  <span className="block text-sm font-medium leading-snug text-deep-ink">
-                    {localizeProductName(product, locale)}
+                    <span className="block text-sm font-medium leading-snug text-deep-ink">
+                      {localizeProductName(product, locale)}
+                    </span>
+                    <span className="mt-1 block text-[13px] font-semibold tabular-nums text-deep-ink">
+                      {formatSimulatedIdr(product.unitPriceIdr)}
+                    </span>
                   </span>
-                  <span className="mt-1 block text-[13px] font-semibold tabular-nums text-deep-ink">
-                    {formatSimulatedIdr(product.unitPriceIdr)}
-                  </span>
-                </span>
                 </span>
                 {active && (
                   <span className="shrink-0 rounded-pill bg-status-success px-3 py-0.5 text-[11px] font-semibold text-deep-ink">
@@ -146,16 +129,11 @@ export default function CatalogPanel({
                 <StockLabel productId={product.id} />
               </span>
             </button>
-            {actions}
-            </div>
           );
         })}
       </div>
 
       {children}
-      <p className="border-t border-chrome-silver/70 px-5 py-4 text-xs leading-relaxed text-deep-ink/70">
-        {catalogCopy.footerNote}
-      </p>
     </section>
   );
 }

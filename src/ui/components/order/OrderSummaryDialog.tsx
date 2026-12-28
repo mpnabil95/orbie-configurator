@@ -264,6 +264,8 @@ export default function OrderSummaryDialog({
 
         {!summary.ok && <p role="alert" className="text-sm font-medium">{labels.summaryError}</p>}
 
+        {pngSource.kind === 'studio' && <p data-reference-disclosure="" className="text-xs">{copy.studio.banner.message}</p>}
+
         <fieldset className="grid gap-2">
           <legend className="mb-1 text-sm font-semibold">{labels.fulfillmentLegend}</legend>
           <label className="flex items-start gap-2 rounded-card border border-chrome-silver/70 bg-frost-white px-3 py-2 text-sm">
