@@ -13,6 +13,10 @@ import { resolveTransforms, type WorldTransform } from './resolveTransforms';
 import type { AvailableAnchor } from '../domain/occupancy';
 import { anchorPosition, presentationPoses } from './presentationPoses';
 import { pickAnchor, captureFrame, createAssembly, frameAssembly, pickInstance } from './sceneView';
+import { attachDrag } from './physics/physicsDragController';
+import { startPhysics, type PhysicsRuntime, type PhysicsStatus } from './physics/physicsRuntime';
+
+export type { PhysicsStatus };
 
 export const previewBackgrounds = {
   Dark: '#232732',
@@ -30,6 +34,9 @@ export interface SceneAdapterProps {
   readonly catalog: CatalogProjection;
   readonly selectedInstanceId: string | null;
   readonly onSelectInstance: (instanceId: string) => void;
+  /** View-only physics. It never changes the design; capture always ends it first. */
+  readonly physics?: boolean;
+  readonly onPhysicsStatus?: (status: PhysicsStatus) => void;
 }
 export interface CameraViewController { resetView(): void }
 export interface PreviewCaptureOptions { readonly useDefaultView?: boolean }
@@ -38,6 +45,7 @@ export interface SceneAdapterHandle extends CameraViewController, PreviewCapture
   getRendererInfo(): Readonly<{
     geometries: number; textures: number; programs: number; drawCalls: number; triangles: number;
   }> | null;
+  shake?(): void;
 }
 
 export function applyPreviewBackground(scene: Scene,
@@ -81,7 +89,7 @@ export function captureScenePreview(gl: WebGLRenderer, scene: Scene, group: Grou
   } finally { invalidate(); }
 }
 
-function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, availableAnchors, selectedAnchor, onSelectAnchor, provider, poses, designState, selectedInstanceId, onSelectInstance, handle, committed }: ViewProps) {
+function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, availableAnchors, selectedAnchor, onSelectAnchor, provider, poses, designState, selectedInstanceId, onSelectInstance, handle, committed, physics = false, onPhysicsStatus }: ViewProps) {
   const { gl, scene, camera, invalidate } = useThree();
   const root = useRef<Group>(null);
   const assembly = useRef<ReturnType<typeof createAssembly> | null>(null);
@@ -89,7 +97,11 @@ function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, a
   const controlsRef = useRef<OrbitControls | null>(null);
   const dots = useRef<Group>(null);
   const depth = useMemo(() => new Vector3(), []);
-  useFrame(({ size }) => {
+  const runtime = useRef<PhysicsRuntime | null>(null);
+  const report = useRef(onPhysicsStatus);
+  useLayoutEffect(() => { report.current = onPhysicsStatus; }, [onPhysicsStatus]);
+  useFrame(({ size }, delta) => {
+    runtime.current?.step(delta);
     if (!(camera instanceof PerspectiveCamera)) return;
     camera.updateMatrixWorld();
     const scale = 2 * Math.tan(camera.fov * Math.PI / 360) / size.height;
@@ -123,7 +135,12 @@ function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, a
         resetCamera(group, camera, controls, invalidate);
       },
       capturePreview(options) {
+        // Every capture shows the edit pose, never a part mid-swing.
+        runtime.current?.stop();
         return captureScenePreview(gl, scene, group, camera, controls, invalidate, options);
+      },
+      shake() {
+        runtime.current?.shake();
       },
       getRendererInfo() {
         if (gl.getContext().isContextLost()) return null;
@@ -145,6 +162,30 @@ function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, a
       environment.dispose();
     };
   }, [provider, handle, committed, gl, camera, scene, invalidate]);
+
+  // Declared before the assembly update: React runs this cleanup first, so an edit starts from the edit pose.
+  useLayoutEffect(() => {
+    if (!physics) return;
+    const canvas = gl.domElement;
+    const current = startPhysics({
+      input: () => ({ state: designState, catalog, poses, parts: assembly.current!.parts(),
+        reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches }),
+      attach: session => attachDrag({ canvas, root: root.current!, camera, controls: controlsRef.current!,
+        session, parts: assembly.current!.parts() }),
+      onStatus: status => {
+        report.current?.(status);
+        invalidate();
+      },
+    });
+    runtime.current = current;
+    const lost = () => current.stop();
+    canvas.addEventListener('webglcontextlost', lost);
+    return () => {
+      canvas.removeEventListener('webglcontextlost', lost);
+      current.stop();
+      runtime.current = null;
+    };
+  }, [physics, designState, poses, catalog, provider, gl, camera, invalidate]);
 
   useLayoutEffect(() => applyPreviewBackground(scene, background, invalidate), [background, scene, invalidate]);
 
@@ -205,6 +246,7 @@ export function sceneHandle(currentView: () => SceneAdapterHandle | null): Scene
     resetView: () => currentView()?.resetView(),
     capturePreview: options => currentView()?.capturePreview(options) ?? null,
     getRendererInfo: () => currentView()?.getRendererInfo() ?? null,
+    shake: () => currentView()?.shake?.(),
   };
 }
 
@@ -219,6 +261,7 @@ export function SceneAdapter({ ref, ...props }: SceneAdapterProps & { ref?: Ref<
   }>();
   const [failed, setFailed] = useState<SemanticDesignState>();
   const providerRef = useRef<AssetProvider | null>(null);
+  const [simulating, setSimulating] = useState(false);
   const ready = assets?.catalog === catalog && assets.design === designState && result.ok;
   const committed = useRef<SemanticDesignState | null>(null);
   const available = useRef<SemanticDesignState | null>(null);
@@ -262,10 +305,16 @@ export function SceneAdapter({ ref, ...props }: SceneAdapterProps & { ref?: Ref<
   if (!result.ok) return <p role="alert">{result.diagnostics[0].code}</p>;
   if (!assets) return failed === designState ? <p role="alert">3D assets unavailable</p>
     : <p role="status">Loading 3D assets…</p>;
+  const physics = !!props.physics && ready;
+  function physicsStatus(status: PhysicsStatus) {
+    setSimulating(status === 'running');
+    props.onPhysicsStatus?.(status);
+  }
   return <><SceneBoundary>
-    <Canvas frameloop="demand" gl={{ preserveDrawingBuffer: false }}
+    {/* The frame loop must be a Canvas prop: Canvas re-applies it on every render. */}
+    <Canvas frameloop={physics && simulating ? 'always' : 'demand'} gl={{ preserveDrawingBuffer: false }}
       camera={{ fov: 35, near: 0.001, far: 100 }} fallback={<p>WebGL 2 unavailable</p>}>
-      <View {...props} catalog={assets.catalog} designState={assets.design}
+      <View {...props} physics={physics} onPhysicsStatus={physicsStatus} catalog={assets.catalog} designState={assets.design}
         availableAnchors={ready ? props.availableAnchors : undefined} provider={assets.provider} poses={assets.poses} handle={handle} committed={committed} />
     </Canvas>
   </SceneBoundary>{!ready && failed === designState && <p role="alert">3D assets unavailable</p>}</>;

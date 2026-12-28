@@ -718,6 +718,15 @@ describe('Studio swap-charm UX', () => {
     for (const tab of ['Base', 'Connector', 'Chain', 'Charm']) expect(english).toContain(`class="studio-segment">${tab}</button>`);
   });
 
+  it('offers physics mode switched off, with the connection points control in place', () => {
+    const html = renderStudio(charmState(), 'id');
+    const toggle = html.match(/<button[^>]+data-action="toggle-physics"[^>]*>[^<]*/)?.[0];
+    expect(toggle).toContain('aria-pressed="false"');
+    expect(toggle).toContain(studioWorkspace.id.physics);
+    expect(html).toContain(studioWorkspace.id.selectedDots);
+    expect(html).not.toContain(studioWorkspace.id.physicsShake);
+  });
+
   it('keeps replacement available when every compatible bridge is archived', () => {
     const state = {
       ...charmState(), selectedInstanceId: activeCharm.id, activeTab: 'charm' as const,

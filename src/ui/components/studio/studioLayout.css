@@ -415,6 +415,32 @@
   transform: translateX(-50%);
 }
 
+.studio-physics-hint {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: 52px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 92%);
+  color: var(--studio-ink);
+  font-size: 12px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* The drag hint steps aside so it does not cover the hanging charm. A failure message stays. */
+.studio-physics-hint[data-fade] {
+  animation: studio-hint-away 0s linear 6s forwards;
+}
+
+@keyframes studio-hint-away {
+  to { visibility: hidden; }
+}
+
 .studio-canvas-control,
 .studio-canvas-background select {
   min-height: 28px;

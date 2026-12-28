@@ -2,7 +2,8 @@ import { useRef, useState, type RefObject } from 'react';
 import type { StudioPort, StudioState } from '../../../application/studioController';
 import type { AvailableAnchor } from '../../../domain/occupancy';
 import type { CatalogProjection } from '../../../domain/controlledData';
-import { previewBackgrounds, SceneAdapter, type SceneAdapterHandle } from '../../../scene/SceneAdapter';
+import type { SemanticDesignState } from '../../../domain/semanticState';
+import { previewBackgrounds, SceneAdapter, type PhysicsStatus, type SceneAdapterHandle } from '../../../scene/SceneAdapter';
 import { useSceneCatalog } from '../../catalog/catalogContext';
 import { useLocale } from '../../i18n/localeContext';
 import { workspaceCopy } from '../../i18n/workspace';
@@ -37,6 +38,16 @@ export default function PreviewPanel({ scene, catalog, state, ports, target, onS
     captureButton.current?.focus();
   }
   const { wrapper, fullscreenButton, entering, fullscreen, toggleFullscreen } = usePreviewFullscreen();
+  // Physics belongs to the design it started on: any edit, save or dialog ends it.
+  const [physicsFor, setPhysicsFor] = useState<SemanticDesignState | null>(null);
+  const [physicsStatus, setPhysicsStatus] = useState<PhysicsStatus>('stopped');
+  const physics = physicsFor === state.history.present && !locked;
+  if (physicsFor && !physics) setPhysicsFor(null);
+  const loadingPhysics = physics && physicsStatus !== 'running';
+  function reportPhysics(status: PhysicsStatus) {
+    setPhysicsStatus(status);
+    if (status === 'stopped' || status === 'failed') setPhysicsFor(null);
+  }
   const visible = ports.filter(port => allDots || port.instanceId === state.selectedInstanceId || samePort(port, target));
   const backgrounds = { Dark: labels.dark, Neutral: labels.neutral, Light: labels.light };
 
@@ -56,7 +67,8 @@ export default function PreviewPanel({ scene, catalog, state, ports, target, onS
         <div className="absolute inset-0">
           <SceneAdapter ref={scene} catalog={sceneCatalog} designState={state.history.present}
             background={background} cameraInteractionMode={mode} selectedInstanceId={state.selectedInstanceId}
-            onSelectInstance={onSelectInstance} availableAnchors={visible} selectedAnchor={target}
+            onSelectInstance={onSelectInstance} availableAnchors={physics ? [] : visible} selectedAnchor={target}
+            physics={physics} onPhysicsStatus={reportPhysics}
             onSelectAnchor={(instanceId, anchorId) => onSelectPort({ instanceId, anchorId })} />
         </div>
       </div>
@@ -87,13 +99,24 @@ export default function PreviewPanel({ scene, catalog, state, ports, target, onS
           : <p role="status">{labels.captureUnavailable}</p>}
         <button type="button" className="studio-button" onClick={dismissCapture}>{copy.order.close}</button>
       </div>}
+      {(physics && !loadingPhysics || physicsStatus === 'failed') && <p role="status" className="studio-physics-hint"
+        data-fade={physics || undefined}>
+        {physics ? studio.physicsHint : studio.physicsFailed}
+      </p>}
       <div className="studio-overlay studio-overlay-navigation" role="group" aria-label={studio.cameraControls}>
         <button type="button" className={control} aria-pressed={mode === 'orbit'} onClick={() => setMode('orbit')}>{labels.orbit}</button>
         <button type="button" className={control} aria-pressed={mode === 'pan'} onClick={() => setMode('pan')}>{labels.pan}</button>
         <button type="button" className={control} onClick={() => scene.current?.resetView()}>{labels.reset}</button>
-        <button type="button" className={control} aria-pressed={allDots} onClick={() => setAllDots(value => !value)}>
-          {allDots ? studio.allDots : studio.selectedDots}
-        </button>
+        {physics ? <button type="button" className={control} disabled={loadingPhysics}
+          onClick={() => scene.current?.shake?.()}>{studio.physicsShake}</button>
+          : <button type="button" className={control} aria-pressed={allDots} onClick={() => setAllDots(value => !value)}>
+            {allDots ? studio.allDots : studio.selectedDots}
+          </button>}
+        <button type="button" className={control} data-action="toggle-physics" disabled={locked}
+          aria-pressed={physics} aria-busy={loadingPhysics} onClick={() => {
+            setPhysicsStatus('stopped');
+            setPhysicsFor(physics ? null : state.history.present);
+          }}>{loadingPhysics ? studio.physicsLoading : studio.physics}</button>
       </div>
     </div>
   </section>;

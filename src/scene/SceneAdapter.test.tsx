@@ -128,6 +128,7 @@ it('WP4-SC-08 stable groups across all five commands with no stale descendants',
   const { root, release, model, update } = setup();
   const original = [...root.children];
   expect(original).toHaveLength(4);
+  expect(model.parts().map(part => part.group)).toEqual(original);
   let state = starter;
   function commit(result: CommandResult) {
     if (!result.ok) throw Error(result.message);

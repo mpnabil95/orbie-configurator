@@ -13,6 +13,9 @@ export const studioWorkspace = {
     left: 'Kiri', right: 'Kanan', slot: 'Slot {number}', ringUnavailable: 'Ring otomatis tidak tersedia. Ukuran yang ditampilkan tersedia.',
     historyControls: 'Riwayat desain', previewControls: 'Kontrol pratinjau', cameraControls: 'Kontrol kamera',
     selectedDots: 'Titik Sambung: Terpilih', allDots: 'Titik Sambung: Semua',
+    physics: 'Uji Fisika', physicsLoading: 'Memuat…', physicsShake: 'Goyangkan',
+    physicsHint: 'Tarik komponen untuk mengayun. Simulasi visual, bukan uji kekuatan.',
+    physicsFailed: 'Uji fisika tidak tersedia. Desain Anda tetap aman, silakan coba lagi.',
   },
   en: {
     draft: 'My Bag Charm Design', save: 'Save', saveNew: 'Save as New', saveOptions: 'Save options',
@@ -28,5 +31,8 @@ export const studioWorkspace = {
     left: 'Left', right: 'Right', slot: 'Slot {number}', ringUnavailable: 'The automatic ring is unavailable. The displayed size is available.',
     historyControls: 'Design history', previewControls: 'Preview controls', cameraControls: 'Camera controls',
     selectedDots: 'Connection Points: Selected', allDots: 'Connection Points: All',
+    physics: 'Test Physics', physicsLoading: 'Loading…', physicsShake: 'Shake',
+    physicsHint: 'Drag a part to swing it. Visual simulation, not a strength test.',
+    physicsFailed: 'Physics is unavailable. Your design is unchanged; try again.',
   },
 } as const;

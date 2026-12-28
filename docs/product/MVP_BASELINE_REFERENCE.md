@@ -86,7 +86,7 @@ The static purity scan in `tests/bootstrap/wp1-integrity.test.mjs` covers all 13
 
 ## Exclusions
 
-No backend, API, server database, accounts, cloud sync, cross-device continuity, checkout, live pricing, inventory, payment, orders, shipping, admin, physics, arbitrary dragging, freeform editing, or physical compatibility/feasibility claims.
+No backend, API, server database, accounts, cloud sync, cross-device continuity, checkout, live pricing, inventory, payment, orders, shipping, admin, physics, arbitrary dragging, freeform editing, or physical compatibility/feasibility claims. Amended by `CR-PHYS-01` (28 Dec 2026): a view-only, visual physics mode in Studio, including dragging parts to swing them, is allowed. It changes no design data and makes no physical feasibility claim.
 
 ## Controlling source documents & decisions
 

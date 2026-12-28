@@ -20,6 +20,8 @@ Latest explicit Project Owner decisions and Decision & Change Log (including `CR
   - Showing stock and archived status is in scope. Stock, status and prices are never stored in a design; Saved-Design v3 and guest storage in IndexedDB are unchanged, and the catalog is never written to browser storage.
   - 3D views use `sceneContext` (`src/ui/catalog/catalogContext.ts`), which changes only when a color look, structure or model file changes.
 
+- **CR-PHYS-01 (28 Dec 2026, Project Owner decision; amends the physics exclusion below):** an optional, view-only physics mode in `/studio` ("Uji Fisika" / "Test Physics") is in scope. It never changes the design, Saved-Design v3, saved data, thumbnails or the edit pose, and it makes no physical strength, fit or load claim. Rapier (`@dimforge/rapier3d-compat`, exact pin) is loaded lazily and stays inside `src/scene/physics/**`. Editing the design exits physics mode.
+
 - **CR-ASSET-01 (16 Dec 2026, options 1B/2B/3B/4):** `catalogId: "real-assets-v1"`, `catalogVersion: "1.0.0"`, `starterId: "bag-charm-real-asset-starter"`, `fixtureVersion: "2.0.0"`, `designSchemaVersion: 3`. Supersedes procedural `FO-01`, `reference-a@0.1.0` and Saved-Design v2.
 - **Catalog structure:** 10 runtime products (3 base, 1 non-selectable structural connector `connector-01-jump-ring`, 3 chain, 3 charm) / 9 selectable customer cards; 16 unique `colorId` tokens / 44 product-color combinations (exact lowercase tokens preserved); 29 anchors (8 structural + 18 decorative chain slots + 3 charm `top-bail`); 2 digital rules (`RING_TO_RING`, `RING_TO_BAIL`); dynamic chain digital capacities (`50mm=6`, `70mm=8`, `plastic=4`); derived simulated IDR pricing (starter Rp 2.920) is never stored in v3.
 - **Saved-Design v3:** exactly 7 top-level keys (`designSchemaVersion`, `starterId`, `fixtureVersion`, `catalogId`, `catalogVersion`, `instances`, `attachments`); each instance has exactly `id`, `productId`, `colorId`; each attachment has exactly `parentInstance`, `parentAnchor`, `childInstance`, `childAnchor`, `rotationOffset`. Exact-match identities/version, reject v1/v2 or missing/extra/mismatched payloads with no silent migration. WP-3 (`src/domain/savedDesign*.ts`) parses untrusted JSON text/values, serializes only a fully validated state, and restores only on exact 5-value match plus WP-2 semantic validation while preserving `lastValidState` by reference. `serializeSavedDesignV3Json` is plain JSON serialization only — no canonical JSON byte/hash format contract.
@@ -50,7 +52,7 @@ Latest explicit Project Owner decisions and Decision & Change Log (including `CR
 - Reference-only notice (`MVP-D06`); safe leaf decorative removal (`MVP-D07`); `MVP-D08` 4 fixture compatibility outcomes stay separate from the unsupported demonstrator response.
 - Guest mode is desktop-browser oriented, local-first and works without a backend. Accounts and cloud save exist only as defined by Gate 2B above.
 - A save conflict is never resolved by overwriting silently, and a local slot is never deleted before the server confirms its import.
-- No commerce, pricing, inventory, payments, orders, shipping, admin, physics or arbitrary freeform editing.
+- No commerce, pricing, inventory, payments, orders, shipping, admin, physics (except the view-only `CR-PHYS-01` mode) or arbitrary freeform editing.
 - Controlled loaded data is exposed read-only / deeply immutable. Never claim physical fit, dimensions, strength, load capacity, manufacturing accuracy or DIY feasibility from digital reference data.
 
 ## Working method
