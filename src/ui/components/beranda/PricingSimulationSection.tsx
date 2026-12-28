@@ -1,8 +1,16 @@
 import { evaluateChainOccupancy } from '../../../domain/occupancy';
+import { offeredColors } from '../../../application/catalogAvailability';
+import type { CatalogAvailability } from '../../../application/catalogPorts';
+import {
+  LICHERA_SERIES,
+  type CatalogProjection,
+  type Product,
+  type SavedDesignV3,
+} from '../../../domain/controlledData';
 import { workspaceCopy } from '../../i18n/workspace';
-import type { CatalogProjection, Product, SavedDesignV3 } from '../../../domain/controlledData';
 import { formatSimulatedIdr, localizeColorLabel, replaceTemplate } from '../../format/display';
 import type { Locale } from '../../i18n';
+import { useAvailability } from '../../catalog/catalogContext';
 import { useLocale } from '../../i18n/localeContext';
 import { ROUTE_PATHS } from '../../config/routes';
 import { CapsuleButton, Pill, Sparkle } from '../shared/primitives';
@@ -72,6 +80,62 @@ function productsForRole(
   ];
 }
 
+interface LicheraGroupRow {
+  readonly kind: 'lichera-group';
+  readonly letters: number;
+  readonly designs: number;
+  readonly samePrice: boolean;
+  readonly lowestPriceIdr: number;
+}
+
+type PricingDisplayRow =
+  | { readonly kind: 'product'; readonly product: Product }
+  | LicheraGroupRow;
+
+function displayRowsForRole(
+  products: readonly Product[],
+  role: PricingRole,
+  availability: CatalogAvailability | null,
+): PricingDisplayRow[] {
+  if (role !== 'charm') {
+    return products.map((product) => ({ kind: 'product', product }));
+  }
+
+  const letterProducts = products.filter((product) => product.series === LICHERA_SERIES);
+  const groupRow: LicheraGroupRow | null =
+    letterProducts.length === 0
+      ? null
+      : {
+          kind: 'lichera-group',
+          letters: letterProducts.length,
+          designs: new Set(
+            letterProducts.flatMap((product) =>
+              offeredColors(product, availability).map((color) => color.colorId),
+            ),
+          ).size,
+          samePrice: letterProducts.every(
+            (product) => product.unitPriceIdr === letterProducts[0].unitPriceIdr,
+          ),
+          lowestPriceIdr: Math.min(...letterProducts.map((product) => product.unitPriceIdr)),
+        };
+
+  const rows: PricingDisplayRow[] = [];
+  let inserted = false;
+
+  for (const product of products) {
+    if (product.series === LICHERA_SERIES) {
+      if (!inserted && groupRow) {
+        rows.push(groupRow);
+        inserted = true;
+      }
+      continue;
+    }
+    rows.push({ kind: 'product', product });
+  }
+
+  return rows;
+}
+
 function decorativeSlotCount(product: Product): number {
   return product.anchors.filter((anchor) => anchor.anchorRole === 'decorative-slot').length;
 }
@@ -125,6 +189,7 @@ export default function PricingSimulationSection({
   readonly starterSimulatedPriceIdr: number;
 }) {
   const { locale, copy } = useLocale();
+  const availability = useAvailability();
   const pricing = copy.home.pricing;
   const starterIds = starterProductIds(starter);
 
@@ -225,7 +290,14 @@ export default function PricingSimulationSection({
         <div className="pricing-layout">
           <div className="pricing-cards-grid" role="group" aria-label={pricing.cardsAria}>
             {ROLE_ORDER.map((role, roleIndex) => {
-              const products = productsForRole(catalog, starter, role);
+              const rows = displayRowsForRole(
+                productsForRole(catalog, starter, role),
+                role,
+                availability,
+              );
+              const licheraGroup = rows.find(
+                (row): row is LicheraGroupRow => row.kind === 'lichera-group',
+              );
               return (
                 <article data-aos="up"
                   key={role}
@@ -290,9 +362,33 @@ export default function PricingSimulationSection({
                     </h3>
 
                     <ul className="pricing-component-list">
-                      {products.map((product, productIndex) => {
+                      {rows.map((row, rowIndex) => {
+                        const isFeatured = rowIndex === 0;
+
+                        if (row.kind === 'lichera-group') {
+                          const price = formatSimulatedIdr(row.lowestPriceIdr);
+                          return (
+                            <li key="lichera-group" className="pricing-component-row">
+                              <div className="pricing-component-main">
+                                <span className="pricing-component-name">
+                                  {pricing.licheraGroupName}
+                                </span>
+                              </div>
+                              <span
+                                className={`pricing-component-price${
+                                  isFeatured ? ' is-featured' : ''
+                                }`}
+                              >
+                                {row.samePrice
+                                  ? price
+                                  : replaceTemplate(pricing.licheraPriceFrom, { price })}
+                              </span>
+                            </li>
+                          );
+                        }
+
+                        const product = row.product;
                         const isStarter = starterIds.has(product.id);
-                        const isFeatured = productIndex === 0;
                         const name = showcaseProductName(product, locale);
                         const slots = decorativeSlotCount(product);
                         const showBaseStarterTag = role === 'base' && isStarter;
@@ -325,6 +421,16 @@ export default function PricingSimulationSection({
                         );
                       })}
                     </ul>
+
+                    {role === 'charm' && licheraGroup && (
+                      <p className="pricing-connector-note" style={{ marginTop: 12 }}>
+                        {replaceTemplate(pricing.licheraGroupNote, {
+                          letters: licheraGroup.letters,
+                          designs: licheraGroup.designs,
+                        })}
+                        {licheraGroup.samePrice ? ` ${pricing.licheraSamePriceNote}` : ''}
+                      </p>
+                    )}
 
                     {role === 'connector' && (
                       <div className="pricing-connector-extra">

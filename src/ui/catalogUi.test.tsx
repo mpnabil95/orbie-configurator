@@ -10,6 +10,8 @@ import { catalogBody, editedCatalog, type CatalogBody } from '../test/catalogApi
 import { wp5Context } from '../test/wp5Reference';
 import { AppRoutes } from './AppShell';
 import CatalogProvider from './catalog/CatalogProvider';
+import CatalogInspectDialog from './components/catalog/CatalogInspectDialog';
+import { licheraGallery, productGallery } from './components/catalog/gallery';
 import LicheraInspectDialog from './components/catalog/LicheraInspectDialog';
 import { LICHERA_DESIGNS } from './components/catalog/licheraPhotos';
 import OrderSummaryDialog from './components/order/OrderSummaryDialog';
@@ -204,23 +206,64 @@ it('shows each LICHÉRA design with the live price, lead time and letters on sal
     const design = LICHERA_DESIGNS.find(entry => entry.slug === slug)!;
     const letters = live.context.catalog.products.filter(product => product.series && product.id !== 'charm-lichera-letter-w');
     return provide(live, <LicheraInspectDialog catalog={live.context.catalog} offered={{ design, letters }}
-      onClose={() => {}} onAdd={() => {}} />);
+      onClose={() => {}} />);
   };
   const shown = page('/katalog', fromApi());
   expect([...shown.matchAll(/data-lichera-design="([^"]+)"/g)].map(match => match[1])).toEqual([
     'black-forest', 'blank', 'broken-crystal', 'dark-galaxy', 'dreamy-cloud', 'frozen',
     'golden-crystal', 'golden-flower', 'mystic-smoke', 'mystic-veil', 'violet-allure',
   ]);
-  // Photo, name and price only; letters, 3D and the Studio button wait behind Inspeksi.
+  // Photo, name and price only; the gallery and 3D wait behind Inspeksi.
   const compact = shown.split('data-lichera-design="dark-galaxy"')[1].split('</article>')[0];
   expect(compact).toContain('Inspeksi →<span class="sr-only"> Dark Galaxy</span>');
   for (const inside of ['Tampilkan 3D', 'Tambah di Studio', 'type="range"']) expect(compact).not.toContain(inside);
 
   const popup = inspect('dark-galaxy');
-  for (const part of ['Rp 12.700', 'Pre-order 23 hari', 'max="24"', 'Tampilkan 3D', 'Tambah di Studio', 'alt="Foto charm Dark Galaxy huruf G"']) {
+  for (const part of ['Rp 12.700', 'Pre-order 23 hari', 'Tampilkan 3D', 'alt="Foto charm Dark Galaxy huruf G"']) {
     expect(popup).toContain(part);
   }
-  expect(popup).not.toContain('data-anatomy-preview');
+  for (const gone of ['Tambah di Studio', 'type="range"', 'data-anatomy-preview']) expect(popup).not.toContain(gone);
   expect(inspect('blank')).toContain('belum tersedia');
-  expect(inspect('blank')).not.toContain('Tambah di Studio');
+  for (const absent of ['Tampilkan 3D', 'Rp']) expect(inspect('blank')).not.toContain(absent);
+
+  const cloud = inspect('dreamy-cloud');
+  expect(cloud.match(/data-photo-place=/g)).toHaveLength(5);
+  expect([...cloud.matchAll(/data-photo-pending="(\d)"/g)].map(match => match[1])).toEqual(['4', '5']);
+});
+
+it('orders gallery photos: cover, numbered, then other letters on sale, five at most', () => {
+  const photos = { A: 'a', B: 'b', C: 'c', D: 'd', G: 'g' };
+  const sources = (numberedPhotos: string[], letters: string, cover: string) =>
+    licheraGallery({ photos, numberedPhotos }, [...letters], cover).map(photo => photo.src);
+  expect(sources([], 'ABCDEFG', 'G')).toEqual(['g', 'a', 'b', 'c', 'd']);
+  expect(sources(['1', '2'], 'ABCDEFG', 'G')).toEqual(['g', '1', '2', 'a', 'b']);
+  expect(sources(['1'], 'BDG', 'B')).toEqual(['b', '1', 'd', 'g']);
+  expect(sources(['1'], 'EF', 'E')).toEqual(['1']);
+
+  const order = Object.fromEntries(LICHERA_DESIGNS.map(design => [design.slug,
+    licheraGallery(design, [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], design.coverLetter).flatMap(photo => photo.letter ?? []).join('')]));
+  expect(order).toMatchObject({ 'dark-galaxy': 'GCINO', 'dreamy-cloud': 'CBO', 'golden-flower': 'AKLM', 'mystic-smoke': 'SH' });
+
+  expect(productGallery([], 'drawing')).toEqual([{ src: 'drawing', illustration: true }]);
+  expect(productGallery(['1', '2'], 'drawing')).toEqual([{ src: '1' }, { src: '2' }]);
+});
+
+it('opens a regular product with its drawing, empty photo places and no 3D yet', () => {
+  const { catalog } = wp5Context;
+  const html = provide(fallback, <CatalogInspectDialog catalog={catalog} onClose={() => {}}
+    product={catalog.productById['charm-02-crescent-moon-star']} />);
+  expect(html).toContain('image/components/charm-02-crescent-moon-star.svg');
+  expect(html.match(/data-photo-pending=/g)).toHaveLength(4);
+  expect(html).toContain('Tampilkan 3D');
+  expect(html).toContain('Pilihan warna: ');
+  for (const absent of ['<select', 'data-anatomy-preview', 'Tambah di Studio']) expect(html).not.toContain(absent);
+});
+
+it('keeps the 3D preview of the A–Z panel with its design choices', () => {
+  const { catalog } = wp5Context;
+  const html = provide(fallback, <CatalogInspectDialog catalog={catalog} onClose={() => {}}
+    product={catalog.productById['charm-lichera-letter-a']} />);
+  expect(html).toContain('data-anatomy-preview');
+  expect(html.match(/data-color-id=/g)!.length).toBeGreaterThan(1);
+  for (const absent of ['data-inspect-popup', 'data-photo-place', '<select']) expect(html).not.toContain(absent);
 });

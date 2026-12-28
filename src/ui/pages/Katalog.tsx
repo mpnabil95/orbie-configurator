@@ -346,7 +346,6 @@ function KatalogView({
           <LicheraInspectDialog catalog={catalog}
             offered={photoDesigns.find(({ design }) => design.slug === inspectedDesign)}
             onClose={() => setInspectedDesign(null)}
-            onAdd={choice => navigate(ROUTE_PATHS.studio, { state: { licheraChoice: choice } })}
           />
 
           <CatalogInspectDialog catalog={catalog}
