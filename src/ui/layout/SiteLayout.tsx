@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { matchPath, Outlet, useLocation } from 'react-router-dom';
+import { CatalogChainOrnaments } from '../components/catalog/CatalogOrnaments';
 import CatalogNotice from '../catalog/CatalogNotice';
 import { VaultChainOrnaments } from '../components/saved/VaultOrnaments';
 import { ROUTE_PATHS } from '../config/routes';
@@ -26,6 +27,7 @@ export default function SiteLayout({ componentCount }: { readonly componentCount
       </a>
       <Navbar />
       {matchPath(ROUTE_PATHS.saved, pathname) && <VaultChainOrnaments />}
+      {matchPath(ROUTE_PATHS.catalog, pathname) && <CatalogChainOrnaments />}
       <CatalogNotice />
       <main id="main" tabIndex={-1} className="flex-1">
         <Outlet />

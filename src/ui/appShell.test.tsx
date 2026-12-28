@@ -1,3 +1,4 @@
+import { catalogPhotos } from './components/catalog/catalogPhotoRegistry';
 import { studioWorkspace } from './i18n/studioWorkspace';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -381,12 +382,30 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(manifestoText).not.toContain('lolos verifikasi integritas');
   });
 
-  it('renders /katalog with 41 selectable cards across all four groups', () => {
+  it('renders four component groups and the eleven artisan motifs on /katalog', () => {
     const html = renderRoute('/katalog');
     const ids = [...html.matchAll(/data-selectable-card="([^"]+)"/g)].map(match => match[1]);
     expect(ids.sort()).toEqual(context.catalog.selectableCards.filter(product => !product.series).map(product => product.id).sort());
-    expect(html.match(/data-lichera-card/g)).toHaveLength(1);
-    expect(html.match(/data-lichera-letter=/g)).toHaveLength(26);
+    expect(html).not.toMatch(/data-lichera-card|data-lichera-letter=|Blank \(Putih Kosong\)/);
+    expect(html.match(/data-lichera-design=/g)).toHaveLength(11);
+    expect(html).toContain('11 Motif Artisan · Tersedia 26 Huruf A–Z · Rp 5.000');
+    expect(html).toContain('Coba 26 Huruf di Studio 3D ↗');
+    expect(html).toContain('+ KOLEKSI KOMPONEN ORBIÉ');
+    const sections = [
+      ['base', 4, '01 // BASE — 4 PILIHAN'],
+      ['connector', 4, '02 // KONEKTOR — 4 PILIHAN'],
+      ['chain', 4, '03 // RANTAI — 4 PILIHAN'],
+      ['charm', 3, '04 // CHARM LOGAM — 3 PILIHAN'],
+    ] as const;
+    for (const [role, count, heading] of sections) {
+      const start = html.indexOf(`id="${role}"`);
+      const grid = html.slice(start, html.indexOf('</section>', start));
+      expect(grid).toContain(heading);
+      expect(grid.match(/data-selectable-card=/g)).toHaveLength(count);
+      expect(grid).toContain(role === 'charm' ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4');
+    }
+    expect(html.indexOf('id="connector-guide-title"')).toBeGreaterThan(html.indexOf('id="connector"'));
+    expect(html.indexOf('id="connector-guide-title"')).toBeLessThan(html.indexOf('id="chain"'));
     expect(html).toContain('Konektor yang bisa dipilih');
     expect(html).toContain('Flat Split Ring');
     expect(html).toContain('Figure-8');
@@ -398,13 +417,16 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(groupPositions).toEqual([...groupPositions].sort((a, b) => a - b));
 
     for (const product of context.catalog.selectableCards.filter(product => !product.series)) {
-      expect(html).toContain(`/image/components/${product.id}.svg`);
+      const card = html.split(`data-selectable-card="${product.id}"`)[1].split('</article>')[0];
+      expect(card).toContain(`src="${catalogPhotos(product.id)[0]?.src ?? `/image/components/${product.id}.svg`}"`);
+      expect(card).toContain('catalog-collectible');
+      expect(card).toContain('Rincian');
       for (const token of product.allowedColors.slice(0, 5)) {
         expect(html).toContain(`data-color-id="${token.colorId}"`);
       }
     }
     expect(html.match(/data-starter-badge="true"/g)).toHaveLength(5);
-    expect(html).toContain('Hanya Demo Referensi');
+    expect(html).toContain('Pratinjau 3D dan dimensi bersifat ilustratif.');
     expect(html).toContain('Racik di Studio 3D →');
   });
 
