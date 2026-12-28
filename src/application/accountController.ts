@@ -87,6 +87,23 @@ export function createAccountController(
       if (resumed !== result.value.id) onSignedIn();
       return true;
     },
+    /**
+     * Registration that also signs in, for when email verification is switched off.
+     * Refusals keep their fields in the state, like a refused sign-in.
+     */
+    async register(input: Parameters<CloudServices['register']>[0]): Promise<boolean> {
+      if (state.busy) return false;
+      publish({ busy: true, error: null, fields: undefined });
+      const resumed = state.user?.id;
+      const result = await cloud.register(input);
+      publish({ busy: false });
+      if (!result.ok) { publish({ error: result.code, fields: result.fields }); return false; }
+      if (result.value === null) return false;
+      enter(result.value);
+      publish({ switched: false });
+      if (resumed !== result.value.id) onSignedIn();
+      return true;
+    },
     /** Replaces the signed-in user's data; only the same account counts. */
     applyUser(user: AccountUser) {
       if (state.user?.id === user.id) publish({ user });

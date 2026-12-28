@@ -122,9 +122,9 @@ function guestCloud() {
 it('registers, verifies by signed path, logs in and updates the profile', async () => {
   const { api, browser, cloud } = guestCloud();
   const email = ' Nadia@Contoh.com ';
-  expect((await cloud.register({
+  expect(await cloud.register({
     name: ' Nadia Putri ', email: email.trim(), password: 'kata-sandi-123', passwordConfirmation: 'kata-sandi-123',
-  })).ok).toBe(true);
+  })).toEqual({ ok: true, value: null });
   expect(browser.calls.map(call => call.path)).toContain('/api/v1/auth/register');
   expect(await cloud.signInWithEmail(email.trim(), 'kata-sandi-123')).toEqual({ ok: false, code: 'email-not-verified' });
   expect(cloud.mayHaveSession()).toBe(false);
@@ -169,6 +169,22 @@ it('creates a password for a Google account and reports validation fields', asyn
   expect(await cloud.register({
     name: '', email: 'rusak', password: 'pendek', passwordConfirmation: 'beda',
   })).toEqual({ ok: false, code: 'rejected', fields: ['name', 'email', 'password', 'passwordConfirmation'] });
+});
+
+it('returns the signed-in user when verification is switched off, and refuses a taken email', async () => {
+  const api = createFakeCloudApi({ emailVerification: false });
+  const browser = api.browser();
+  const cloud = createCloudServices(env, { fetch: browser.fetch, cookies: browser.cookies, hostname: 'localhost' })!;
+  expect(await cloud.register({
+    name: 'Nadia Putri', email: 'nadia@contoh.com', password: 'kata-sandi-123', passwordConfirmation: 'kata-sandi-123',
+  })).toMatchObject({ ok: true, value: { email: 'nadia@contoh.com', emailVerified: false, hasPassword: true } });
+  expect(cloud.mayHaveSession()).toBe(true);
+  expect(await cloud.register({
+    name: 'Peniru', email: 'nadia@contoh.com', password: 'peniru-123456', passwordConfirmation: 'peniru-123456',
+  })).toEqual({ ok: false, code: 'rejected', fields: ['email'] });
+  expect(await cloud.me()).toMatchObject({ ok: true, value: { email: 'nadia@contoh.com', name: 'Nadia Putri' } });
+  await cloud.signOut();
+  expect((await cloud.signInWithEmail('nadia@contoh.com', 'kata-sandi-123')).ok).toBe(true);
 });
 
 it('reads the number of cloud designs, and never invents one', async () => {

@@ -22,7 +22,12 @@ export interface FakeAccount {
   googleLinked: boolean;
 }
 
-export function createFakeCloudApi() {
+export interface FakeCloudOptions {
+  /** Mirrors the server switch: false signs a new registration straight in. */
+  readonly emailVerification?: boolean;
+}
+
+export function createFakeCloudApi(options: FakeCloudOptions = {}) {
   const designs = new Map<string, FakeDesign>();
   const sessions = new Map<string, { csrf: string; user: string | null }>();
   const accounts = new Map<string, FakeAccount>();
@@ -123,6 +128,14 @@ export function createFakeCloudApi() {
         if (String(body.password ?? '').length < 12) fields.password = ['short'];
         if (body.passwordConfirmation !== body.password) fields.passwordConfirmation = ['same'];
         if (Object.keys(fields).length) return validation(fields);
+        if (options.emailVerification === false) {
+          if (accountByEmail(email)) return validation({ email: ['taken'] });
+          const row: FakeAccount = { id: next(), name: String(body.name), email, password: String(body.password),
+            phoneWa: null, emailVerified: false, googleLinked: false };
+          accounts.set(row.id, row);
+          session.user = row.id;
+          return reply(201, { user: user(row.id) });
+        }
         let row = accountByEmail(email);
         if (!row) {
           row = { id: next(), name: String(body.name), email, password: String(body.password), phoneWa: null,
@@ -159,7 +172,7 @@ export function createFakeCloudApi() {
       if (path === '/api/v1/auth/login') {
         const row = accountByEmail(emailOf());
         if (!row || row.password !== String(body.password ?? '')) return fail(401, 'INVALID_CREDENTIALS');
-        if (!row.emailVerified) return fail(403, 'EMAIL_NOT_VERIFIED');
+        if (!row.emailVerified && options.emailVerification !== false) return fail(403, 'EMAIL_NOT_VERIFIED');
         session.user = row.id;
         return reply(200, { user: user(row.id) });
       }

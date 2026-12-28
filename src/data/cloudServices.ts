@@ -104,7 +104,16 @@ export function createCloudServices(
     signInWithGoogle: idToken => signIn('/auth/google', { id_token: idToken }),
     signInWithEmail: (email, password) => signIn('/auth/login', { email, password }),
     async register(input) {
-      return voidResult(await api.request('POST', '/auth/register', input));
+      const result = await api.request('POST', '/auth/register', input);
+      if (!result.ok) {
+        if (result.status === 422) api.forgetSession();
+        return toFailure(result, cloudError(result));
+      }
+      // Verification switched off answers with the signed-in user; switched on it only accepts.
+      const user = (result.body as { user?: Record<string, unknown> } | null)?.user;
+      return typeof user?.id === 'string'
+        ? { ok: true, value: userFields(user) }
+        : { ok: true, value: null };
     },
     async resendVerification(email) {
       return voidResult(await api.request('POST', '/auth/email/resend', { email }));

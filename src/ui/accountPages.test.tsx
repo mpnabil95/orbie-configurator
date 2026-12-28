@@ -107,6 +107,14 @@ it('shows the Google password-creation card and both linked pills', () => {
   expect(html).toMatch(/<button(?![^>]*disabled="")[^>]*>Buat kata sandi<\/button>/);
 });
 
+it('leaves the register page for the account page once signed in, and words a taken email', () => {
+  const signedIn = account({ status: 'signed-in', user });
+  const html = render(<Daftar account={signedIn} />, '/daftar');
+  expect(html).not.toContain('data-auth-page="register"');
+  expect(accountCopy.id.issues.emailTaken).toBe('Email ini sudah terdaftar. Coba masuk.');
+  expect(accountCopy.en.issues.emailTaken).toBe('This email is already registered. Try signing in.');
+});
+
 it('shows the check-your-email state without saying whether the address is registered', () => {
   const html = render(<CheckEmail locale="id" email="nadia@contoh.com" secondsLeft={60} resending={false}
     sent={false} error={null} onResend={() => {}} />);

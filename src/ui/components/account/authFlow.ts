@@ -6,7 +6,7 @@ import type { AccountHandle } from '../../studio/accountContext';
 export const MIN_PASSWORD = 12;
 
 export type AuthIssue =
-  | 'nameRequired' | 'nameInvalid' | 'emailRequired' | 'emailInvalid' | 'passwordRequired' | 'passwordShort' | 'repeatRequired' | 'passwordMismatch'
+  | 'nameRequired' | 'nameInvalid' | 'emailRequired' | 'emailInvalid' | 'emailTaken' | 'passwordRequired' | 'passwordShort' | 'repeatRequired' | 'passwordMismatch'
   | 'phoneInvalid' | 'currentRequired' | 'currentWrong';
 export type AuthValues = Readonly<Record<string, string>>;
 export type AuthIssues = Readonly<Partial<Record<string, AuthIssue>>>;

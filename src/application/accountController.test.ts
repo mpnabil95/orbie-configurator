@@ -117,6 +117,33 @@ it('leaves everything alone when the check finds the same account', async () => 
   expect(studio.useRepository).toHaveBeenCalledTimes(1);
 });
 
+it('signs in straight after a registration that returns a user, but not after one that asks for email', async () => {
+  const off = createFakeCloudApi({ emailVerification: false });
+  const offBrowser = off.browser();
+  const offCloud = createCloudServices({ VITE_API_BASE_URL: 'http://api.test' }, { fetch: offBrowser.fetch, cookies: offBrowser.cookies, hostname: '' })!;
+  const offStudio = { useRepository: vi.fn() };
+  const offSignedIn = vi.fn();
+  const offAccount = createAccountController(offCloud, offStudio, local, offSignedIn);
+  expect(await offAccount.register({
+    name: 'Nadia', email: 'nadia@contoh.com', password: 'kata-sandi-123', passwordConfirmation: 'kata-sandi-123',
+  })).toBe(true);
+  expect(offAccount.getSnapshot()).toMatchObject({ status: 'signed-in', user: { email: 'nadia@contoh.com' } });
+  expect(offStudio.useRepository).toHaveBeenCalledExactlyOnceWith(offCloud.repository, { keepLink: false });
+  expect(offSignedIn).toHaveBeenCalledTimes(1);
+
+  const onAccount = setup().account;
+  expect(await onAccount.register({
+    name: 'Nadia', email: 'nadia@contoh.com', password: 'kata-sandi-123', passwordConfirmation: 'kata-sandi-123',
+  })).toBe(false);
+  expect(onAccount.getSnapshot()).toMatchObject({ status: 'guest', user: null });
+
+  const refused = setup().account;
+  expect(await refused.register({
+    name: '', email: 'rusak', password: 'pendek', passwordConfirmation: 'beda',
+  })).toBe(false);
+  expect(refused.getSnapshot()).toMatchObject({ status: 'guest', error: 'rejected', fields: ['name', 'email', 'password', 'passwordConfirmation'] });
+});
+
 it('returns to browser slots on sign-out, but not when the server did not confirm', async () => {
   const { browser, account, studio, signIn, state } = setup();
   await signIn('sari');

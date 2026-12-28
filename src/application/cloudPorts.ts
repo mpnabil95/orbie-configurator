@@ -61,9 +61,13 @@ export interface CloudServices {
   readonly designCount?: () => Promise<CloudResult<number>>;
   signInWithGoogle(idToken: string): Promise<CloudResult<AccountUser>>;
   signInWithEmail(email: string, password: string): Promise<CloudResult<AccountUser>>;
+  /**
+   * A user is returned when registration also signs in (verification switched off);
+   * `null` means the account still has to confirm its email address first.
+   */
   register(input: {
     readonly name: string; readonly email: string; readonly password: string; readonly passwordConfirmation: string;
-  }): Promise<CloudResult<void>>;
+  }): Promise<CloudResult<AccountUser | null>>;
   resendVerification(email: string): Promise<CloudResult<void>>;
   verifyEmail(input: {
     readonly id: string; readonly hash: string; readonly expires: string; readonly signature: string; readonly password: string;

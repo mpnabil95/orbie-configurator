@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { CloudField } from '../../application/cloudPorts';
 import { replaceTemplate } from '../format/display';
 import AuthField from '../components/account/AuthField';
 import { AuthPage, Divider, Notice, SubmitButton } from '../components/account/AuthParts';
-import { checkRegister, useFormCheck, type AuthIssue } from '../components/account/authFlow';
+import { checkRegister, returnPath, useFormCheck, type AuthIssue } from '../components/account/authFlow';
 import GoogleButton from '../components/account/GoogleButton';
 import { ROUTE_PATHS } from '../config/routes';
 import { accountCopy } from '../i18n/account';
@@ -16,7 +16,7 @@ import type { AccountHandle } from '../studio/accountContext';
 const link = 'rounded font-medium text-[#3E52D9] underline-offset-4 hover:underline';
 const serverField = (field: CloudField) => field === 'passwordConfirmation' ? 'repeat' : field;
 const FIELD_ISSUES: Readonly<Partial<Record<CloudField, AuthIssue>>> = {
-  name: 'nameInvalid', email: 'emailInvalid', password: 'passwordShort', passwordConfirmation: 'passwordMismatch',
+  name: 'nameInvalid', email: 'emailTaken', password: 'passwordShort', passwordConfirmation: 'passwordMismatch',
 };
 
 export function CheckEmail({ locale, email, secondsLeft, resending, sent, error, onResend }: {
@@ -49,9 +49,10 @@ export function CheckEmail({ locale, email, secondsLeft, resending, sent, error,
 export default function Daftar({ account }: { readonly account: AccountHandle }) {
   const { locale } = useLocale();
   const { state: from } = useLocation();
+  const navigate = useNavigate();
   const copy = accountCopy[locale];
   const labels = copy.register;
-  const { state: { busy: accountBusy, loginOpen, error: accountError }, cloud } = account;
+  const { state: { busy: accountBusy, loginOpen, error: accountError }, controller, cloud } = account;
   const { issues, submit, reject, ...form } = useFormCheck(checkRegister);
   const [submitting, setSubmitting] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
@@ -82,19 +83,26 @@ export default function Daftar({ account }: { readonly account: AccountHandle })
     if (!values) return;
     const email = values.email.trim();
     setSubmitting(true);
-    const result = await cloud.register({
+    // Verification switched off signs the new account straight in, like a normal login.
+    const signedIn = await controller.register({
       name: values.name.trim(), email, password: values.password, passwordConfirmation: values.repeat,
     });
     setSubmitting(false);
-    if (result.ok) {
-      setRegisteredEmail(email);
+    if (signedIn) {
+      navigate(returnPath(from), { replace: true });
       return;
     }
-    if (result.fields?.length) {
-      reject(Object.fromEntries(result.fields.map(field => [serverField(field), FIELD_ISSUES[field] ?? 'emailInvalid'])));
-    } else {
-      setGeneralError(result.code);
+    const current = controller.getSnapshot();
+    if (current.user) return;
+    if (current.fields?.length) {
+      reject(Object.fromEntries(current.fields.map(field => [serverField(field), FIELD_ISSUES[field] ?? 'emailInvalid'])));
+      return;
     }
+    if (current.error) {
+      setGeneralError(current.error);
+      return;
+    }
+    setRegisteredEmail(email);
   }
 
   async function onResend() {

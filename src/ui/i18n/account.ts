@@ -6,7 +6,7 @@ const id = {
   name: 'Nama', namePlaceholder: 'Nama kamu', email: 'Email', emailPlaceholder: 'nama@email.com',
   password: 'Kata sandi', repeat: 'Ulangi kata sandi', repeatPlaceholder: 'Ketik sekali lagi', passwordHint: 'Minimal 12 karakter.',
   issues: {
-    nameRequired: 'Isi nama kamu.', nameInvalid: 'Nama maksimal 100 karakter.', emailRequired: 'Isi email kamu.', emailInvalid: 'Format email belum benar.',
+    nameRequired: 'Isi nama kamu.', nameInvalid: 'Nama maksimal 100 karakter.', emailRequired: 'Isi email kamu.', emailInvalid: 'Format email belum benar.', emailTaken: 'Email ini sudah terdaftar. Coba masuk.',
     passwordRequired: 'Isi kata sandi.', passwordShort: 'Minimal 12 karakter.', repeatRequired: 'Ulangi kata sandinya.',
     passwordMismatch: 'Kedua kata sandi tidak sama.', phoneInvalid: 'Nomor WhatsApp tidak valid.',
     currentRequired: 'Isi kata sandi saat ini.', currentWrong: 'Kata sandi saat ini tidak cocok.',
@@ -62,7 +62,7 @@ const en: typeof id = {
   name: 'Name', namePlaceholder: 'Your name', email: 'Email', emailPlaceholder: 'name@email.com',
   password: 'Password', repeat: 'Repeat password', repeatPlaceholder: 'Type it once more', passwordHint: 'At least 12 characters.',
   issues: {
-    nameRequired: 'Enter your name.', nameInvalid: 'Names can be at most 100 characters.', emailRequired: 'Enter your email.', emailInvalid: 'This email format is not right yet.',
+    nameRequired: 'Enter your name.', nameInvalid: 'Names can be at most 100 characters.', emailRequired: 'Enter your email.', emailInvalid: 'This email format is not right yet.', emailTaken: 'This email is already registered. Try signing in.',
     passwordRequired: 'Enter a password.', passwordShort: 'At least 12 characters.', repeatRequired: 'Repeat the password.',
     passwordMismatch: 'The two passwords do not match.', phoneInvalid: 'This WhatsApp number is not valid.',
     currentRequired: 'Enter your current password.', currentWrong: 'The current password does not match.',
