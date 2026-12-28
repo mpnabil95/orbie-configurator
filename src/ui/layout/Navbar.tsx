@@ -35,6 +35,7 @@ export default function Navbar() {
   const { locale, setLocale, copy } = useLocale()
   const nav = copy.nav
   const location = useLocation()
+  const inStudio = location.pathname === ROUTE_PATHS.studio
   const menuId = useId()
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const [isScrolled, setIsScrolled] = useState(
@@ -168,12 +169,12 @@ export default function Navbar() {
 
                 <AccountMenu />
 
-                <Link
+                {!inStudio && <Link
                   to={ROUTE_PATHS.studio}
                   className={`orbie-btn orbie-btn--pink hidden lg:inline-flex ${desktopCtaSpacing}`}
                 >
                   {nav.cta}
-                </Link>
+                </Link>}
 
                 <button
                   ref={menuButtonRef}
@@ -225,13 +226,13 @@ export default function Navbar() {
           >
             <div className="overflow-hidden">
               <div className="pointer-events-auto rounded-[16px] border border-chrome-silver bg-white/95 p-3 shadow-[0_10px_28px_rgba(37,36,58,0.1)]">
-                <Link
+                {!inStudio && <Link
                   to={ROUTE_PATHS.studio}
                   onClick={() => setMenuOpen(false)}
                   className="orbie-btn orbie-btn--pink mb-3 w-full px-4 py-3 text-sm"
                 >
                   {nav.cta}
-                </Link>
+                </Link>}
 
                 <nav aria-label={nav.aria}>
                   <ul className="flex flex-col gap-1">
