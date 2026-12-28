@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { Group, Vector3, type Object3D } from 'three';
+import { Group, Quaternion, Vector3, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { buildCatalogProjection } from '../../domain/catalogProjection';
 import { listAvailableAnchors } from '../../domain/occupancy';
@@ -10,7 +10,7 @@ import { chainAssemblyFixture } from '../../test/chainAssemblyFixture';
 import { createAssetProvider, type AssetProvider } from '../assetProvider';
 import { presentationPoses } from '../presentationPoses';
 import { resolveTransforms } from '../resolveTransforms';
-import { createPhysicsSession, type ScenePart } from './physicsSession';
+import { createPhysicsSession, type PhysicsSession, type ScenePart } from './physicsSession';
 import { loadRapier, type Rapier } from './rapierLoader';
 
 const manifest = JSON.parse(readFileSync('src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json', 'utf8'));
@@ -63,7 +63,7 @@ function scene(state: SemanticDesignState) {
   });
   return { root, parts, poses };
 }
-const start = (state: SemanticDesignState, extra: { reducedMotion?: boolean } = {}) => {
+const start = (state: SemanticDesignState, extra: { reducedMotion?: boolean; anchorId?: string | null } = {}) => {
   const built = scene(state);
   return { ...built, session: createPhysicsSession(rapier, { state, catalog, poses: built.poses, parts: built.parts, ...extra }) };
 };
@@ -194,6 +194,135 @@ describe('physics session', () => {
     const after = charm.position.clone();
     session.stop();
     expect(after.distanceTo(charm.position)).toBeLessThan(.02);
+  });
+});
+
+function run(session: PhysicsSession, frames: number) {
+  let gap = 0;
+  for (let frame = 0; frame < frames; frame++) {
+    expect(session.step(1 / 60)).toBe(true);
+    gap = Math.max(gap, session.measure().maxGapMm);
+  }
+  return gap;
+}
+/** World pose of a group, or of each link of a chain. */
+function poseOf(part: ScenePart) {
+  return (part.linksById ? [...part.linksById.values()] : [part.group]).map(object => ({
+    position: object.getWorldPosition(new Vector3()), rotation: object.getWorldQuaternion(new Quaternion()),
+  }));
+}
+const drift = (a: ReturnType<typeof poseOf>, b: ReturnType<typeof poseOf>) =>
+  Math.max(...a.map((pose, index) => Math.max(pose.position.distanceTo(b[index].position),
+    pose.rotation.angleTo(b[index].rotation))));
+
+describe('held part', () => {
+  const cases = [['starter', () => starter], ['chain with a letter', withLetter],
+    ['32-instance stress case', () => grow(starter)]] as const;
+
+  it.each(cases)('every part of %s can be held from the start', (name, make) => {
+    const state = make();
+    let worst = 0;
+    let lowestDrop = Infinity;
+    for (const { id } of state.instances) {
+      const { parts, session } = start(state, { anchorId: id });
+      const part = parts.find(value => value.id === id)!;
+      const base = parts.find(value => value.id === 'instance-base')!;
+      const held = poseOf(part);
+      const from = base.group.getWorldPosition(new Vector3()).y;
+      run(session, 360);
+      expect(drift(held, poseOf(part)), id).toBeLessThan(1e-4);
+      worst = Math.max(worst, session.measure().maxGapMm);
+      // Scene units: .2 is 20 mm.
+      if (id !== 'instance-base') {
+        lowestDrop = Math.min(lowestDrop, from - base.group.getWorldPosition(new Vector3()).y);
+      }
+      session.stop();
+    }
+    console.info(name, { settledGapMm: +worst.toFixed(3), smallestBaseDropMm: +(lowestDrop * 100).toFixed(1) });
+    expect(worst).toBeLessThan(1);
+    expect(lowestDrop).toBeGreaterThan(.2);
+  }, 240_000);
+
+  it.each(cases)('survives 40 random changes of hold in %s', (name, make) => {
+    const state = make();
+    const { session } = start(state);
+    let seed = 7;
+    let peak = 0;
+    for (let change = 0; change < 40; change++) {
+      seed = (seed * 48271) % 2147483647;
+      session.setAnchor(state.instances[seed % state.instances.length].id);
+      peak = Math.max(peak, run(session, 45));
+    }
+    run(session, 300);
+    const settled = session.measure().maxGapMm;
+    console.info(name, { peakGapMm: +peak.toFixed(3), settledGapMm: +settled.toFixed(3) });
+    session.stop();
+    expect(peak).toBeLessThan(5);
+    expect(settled).toBeLessThan(1);
+  }, 120_000);
+
+  it('holds the new part exactly where it was, then restores the edit pose', () => {
+    const state = withLetter();
+    const { root, parts, session } = start(state);
+    const before = snapshot(root);
+    const chain = parts.find(part => part.id === 'instance-chain')!;
+    const edit = poseOf(chain);
+    session.shake();
+    run(session, 30);
+    // A whole step, so the written pose is the simulated one rather than an interpolation.
+    session.step(1 / 120);
+    session.setAnchor('instance-charm-starter');
+    session.setAnchor('instance-chain');
+    session.step(1 / 120);
+    const held = poseOf(chain);
+    run(session, 90);
+    expect(drift(held, poseOf(chain))).toBeLessThan(1e-4);
+    expect(drift(edit, held)).toBeGreaterThan(1e-3);
+    session.setAnchor('instance-base');
+    run(session, 30);
+    session.stop();
+    session.setAnchor('instance-chain');
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it('pulls a held part within reach and lets it return', () => {
+    const state = withLetter();
+    const letter = state.instances.find(i => i.productId === 'charm-lichera-letter-a')!.id;
+    const { parts, session } = start(state, { anchorId: letter });
+    const group = parts.find(part => part.id === letter)!.group;
+    run(session, 60);
+    const from = group.getWorldPosition(new Vector3());
+    session.grab(letter, undefined, from);
+    session.dragTo(from.clone().add(new Vector3(5, 0, 0)));
+    run(session, 90);
+    // Reach is 8 physics units, or .8 in the scene.
+    expect(group.getWorldPosition(new Vector3()).distanceTo(from)).toBeCloseTo(.8, 3);
+    session.release();
+    run(session, 90);
+    expect(group.getWorldPosition(new Vector3()).distanceTo(from)).toBeLessThan(1e-4);
+    session.stop();
+  });
+
+  it('falls back to the base and ignores a repeated hold', () => {
+    const state = withLetter();
+    let moves = 0;
+    const built = scene(state);
+    const session = createPhysicsSession(rapier, { state, catalog, poses: built.poses, parts: built.parts,
+      anchorId: 'gone', onAnchorMove: () => moves++ });
+    const base = built.parts.find(part => part.id === 'instance-base')!;
+    const rest = poseOf(base);
+    run(session, 60);
+    session.setAnchor(null);
+    session.setAnchor('unknown');
+    session.setAnchor('instance-base');
+    expect(moves).toBe(0);
+    expect(drift(rest, poseOf(base))).toBeLessThan(1e-4);
+    session.setAnchor('instance-chain');
+    session.setAnchor('instance-chain');
+    expect(moves).toBe(1);
+    session.setAnchor(null);
+    expect(moves).toBe(2);
+    session.stop();
   });
 });
 

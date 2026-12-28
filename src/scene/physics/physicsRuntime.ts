@@ -6,6 +6,10 @@ export type PhysicsStatus = 'loading' | 'running' | 'stopped' | 'failed';
 export interface PhysicsRuntime {
   step(delta: number): void;
   shake(): void;
+  /** Ignored while loading: the session reads the selection when it is built. */
+  setAnchor(instanceId: string | null): void;
+  /** Starts over from the edit pose. Ignored while loading. */
+  restart(): void;
   /** Idempotent and synchronous: the edit pose is back when this returns. */
   stop(): void;
 }
@@ -19,6 +23,7 @@ export function startPhysics({ input, attach, onStatus, load = loadRapier }: {
 }): PhysicsRuntime {
   let session: PhysicsSession | undefined;
   let detach: (() => void) | undefined;
+  let loaded: Rapier | undefined;
   let ended = false;
 
   function end(status: 'stopped' | 'failed') {
@@ -34,11 +39,16 @@ export function startPhysics({ input, attach, onStatus, load = loadRapier }: {
     end('failed');
   }
 
+  function open(rapier: Rapier) {
+    session = createPhysicsSession(rapier, input());
+    detach = attach(session);
+  }
+
   onStatus('loading');
   void load().then(rapier => {
     if (ended) return;
-    session = createPhysicsSession(rapier, input());
-    detach = attach(session);
+    loaded = rapier;
+    open(rapier);
     onStatus('running');
   }).catch(fail);
 
@@ -48,6 +58,20 @@ export function startPhysics({ input, attach, onStatus, load = loadRapier }: {
     },
     shake() {
       session?.shake();
+    },
+    setAnchor(instanceId) {
+      session?.setAnchor(instanceId);
+    },
+    restart() {
+      if (!session || !loaded) return;
+      detach?.();
+      session.stop();
+      session = undefined;
+      try {
+        open(loaded);
+      } catch (error) {
+        fail(error);
+      }
     },
     stop() {
       end('stopped');

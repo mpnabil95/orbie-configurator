@@ -99,24 +99,26 @@ export default function PreviewPanel({ scene, catalog, state, ports, target, onS
           : <p role="status">{labels.captureUnavailable}</p>}
         <button type="button" className="studio-button" onClick={dismissCapture}>{copy.order.close}</button>
       </div>}
-      {(physics && !loadingPhysics || physicsStatus === 'failed') && <p role="status" className="studio-physics-hint"
-        data-fade={physics || undefined}>
-        {physics ? studio.physicsHint : studio.physicsFailed}
-      </p>}
-      <div className="studio-overlay studio-overlay-navigation" role="group" aria-label={studio.cameraControls}>
-        <button type="button" className={control} aria-pressed={mode === 'orbit'} onClick={() => setMode('orbit')}>{labels.orbit}</button>
-        <button type="button" className={control} aria-pressed={mode === 'pan'} onClick={() => setMode('pan')}>{labels.pan}</button>
-        <button type="button" className={control} onClick={() => scene.current?.resetView()}>{labels.reset}</button>
-        {physics ? <button type="button" className={control} disabled={loadingPhysics}
-          onClick={() => scene.current?.shake?.()}>{studio.physicsShake}</button>
-          : <button type="button" className={control} aria-pressed={allDots} onClick={() => setAllDots(value => !value)}>
-            {allDots ? studio.allDots : studio.selectedDots}
-          </button>}
-        <button type="button" className={control} data-action="toggle-physics" disabled={locked}
-          aria-pressed={physics} aria-busy={loadingPhysics} onClick={() => {
-            setPhysicsStatus('stopped');
-            setPhysicsFor(physics ? null : state.history.present);
-          }}>{loadingPhysics ? studio.physicsLoading : studio.physics}</button>
+      <div className="studio-overlay-bottom">
+        {(physics && !loadingPhysics || physicsStatus === 'failed') && <p role="status" className="studio-physics-hint"
+          data-fade={physics || undefined}>
+          {physics ? studio.physicsHint : studio.physicsFailed}
+        </p>}
+        <div className="studio-overlay studio-overlay-navigation" role="group" aria-label={studio.cameraControls}>
+          <button type="button" className={control} aria-pressed={mode === 'orbit'} onClick={() => setMode('orbit')}>{labels.orbit}</button>
+          <button type="button" className={control} aria-pressed={mode === 'pan'} onClick={() => setMode('pan')}>{labels.pan}</button>
+          <button type="button" className={control} onClick={() => scene.current?.resetView()}>{labels.reset}</button>
+          {physics ? <button type="button" className={control} disabled={loadingPhysics}
+            onClick={() => scene.current?.shake?.()}>{studio.physicsShake}</button>
+            : <button type="button" className={control} aria-pressed={allDots} onClick={() => setAllDots(value => !value)}>
+              {allDots ? studio.allDots : studio.selectedDots}
+            </button>}
+          <button type="button" className={control} data-action="toggle-physics" disabled={locked}
+            aria-pressed={physics} aria-busy={loadingPhysics} onClick={() => {
+              setPhysicsStatus('stopped');
+              setPhysicsFor(physics ? null : state.history.present);
+            }}>{loadingPhysics ? studio.physicsLoading : studio.physics}</button>
+        </div>
       </div>
     </div>
   </section>;

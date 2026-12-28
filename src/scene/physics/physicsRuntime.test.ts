@@ -9,7 +9,7 @@ const settle = () => new Promise(resolve => setTimeout(resolve));
 const rapier = {} as Rapier;
 
 function setup(load: () => Promise<Rapier> = async () => rapier) {
-  const session = { step: vi.fn(() => true), stop: vi.fn(), shake: vi.fn() };
+  const session = { step: vi.fn(() => true), stop: vi.fn(), shake: vi.fn(), setAnchor: vi.fn() };
   vi.mocked(createPhysicsSession).mockReturnValue(session as unknown as PhysicsSession);
   const detach = vi.fn();
   const statuses: string[] = [];
@@ -41,6 +41,33 @@ it('never builds a world when stopped while Rapier is still loading', async () =
   expect(createPhysicsSession).not.toHaveBeenCalled();
   expect(attach).not.toHaveBeenCalled();
   expect(statuses).toEqual(['loading', 'stopped']);
+});
+
+it('forwards the held part only while running', async () => {
+  const { runtime, session } = setup();
+  runtime.setAnchor('loading');
+  await settle();
+  expect(session.setAnchor).not.toHaveBeenCalled();
+  runtime.setAnchor('instance-chain');
+  runtime.stop();
+  runtime.setAnchor('stopped');
+  expect(session.setAnchor.mock.calls).toEqual([['instance-chain']]);
+});
+
+it('starts over with a fresh session, but not while loading or stopped', async () => {
+  vi.mocked(createPhysicsSession).mockClear();
+  const { runtime, session, detach, attach, statuses } = setup();
+  runtime.restart();
+  await settle();
+  runtime.restart();
+  expect(createPhysicsSession).toHaveBeenCalledTimes(2);
+  expect(session.stop).toHaveBeenCalledTimes(1);
+  expect(detach).toHaveBeenCalledTimes(1);
+  expect(attach).toHaveBeenCalledTimes(2);
+  runtime.stop();
+  runtime.restart();
+  expect(createPhysicsSession).toHaveBeenCalledTimes(2);
+  expect(statuses).toEqual(['loading', 'running', 'stopped']);
 });
 
 it('reports a failed load or a failed step', async () => {

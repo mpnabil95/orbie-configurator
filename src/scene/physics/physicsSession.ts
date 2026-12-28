@@ -20,6 +20,10 @@ export interface PhysicsSessionInput {
   readonly poses: ReadonlyMap<string, WorldTransform>;
   readonly parts: readonly ScenePart[];
   readonly reducedMotion?: boolean;
+  /** The instance that holds still. Unknown or empty means the base. */
+  readonly anchorId?: string | null;
+  /** Called whenever the held instance is not where the design hangs from. */
+  readonly onAnchorMove?: () => void;
 }
 
 /** Points are in the assembly root's frame, in scene units. */
@@ -27,6 +31,8 @@ export interface PhysicsSession {
   /** Advances the world and writes the poses. False means the session stopped itself. */
   step(delta: number): boolean;
   shake(): void;
+  /** Holds another instance where it is now; the previous one falls. */
+  setAnchor(instanceId: string | null): void;
   grab(instanceId: string, linkId: string | undefined, point: Vector3): void;
   dragTo(point: Vector3): void;
   release(): void;
@@ -50,6 +56,7 @@ type Binding = {
 };
 
 const UNIT = new Vector3(1, 1, 1);
+const BASE_ID = 'instance-base';
 
 function colliderDesc(rapier: Rapier, spec: ColliderSpec): ColliderDesc | null {
   if (spec.shape === 'hull') return rapier.ColliderDesc.convexHull(spec.points);
@@ -64,7 +71,7 @@ function colliderDesc(rapier: Rapier, spec: ColliderSpec): ColliderDesc | null {
 }
 
 export function createPhysicsSession(rapier: Rapier, input: PhysicsSessionInput): PhysicsSession {
-  const { state, catalog, poses, parts, reducedMotion = false } = input;
+  const { state, catalog, poses, parts, reducedMotion = false, onAnchorMove } = input;
   const config = PHYSICS_CONFIG;
   const topology = buildTopology(state, catalog, poses);
   const partById = new Map(parts.map(part => [part.id, part]));
@@ -79,7 +86,10 @@ export function createPhysicsSession(rapier: Rapier, input: PhysicsSessionInput)
 
   const world = new rapier.World({ x: 0, y: config.gravity, z: 0 });
   const bindings: Binding[] = [];
-  const joints: { parent: Binding; child: Binding; a: Vector3; b: Vector3 }[] = [];
+  const joints: {
+    parent: Binding; child: Binding; a: Vector3; b: Vector3;
+    rest: Quaternion; spring: (on: boolean) => void; sprung: boolean;
+  }[] = [];
   const ignored = new Set<string>();
   const byKey = new Map<string, Binding>();
   try {
@@ -98,9 +108,7 @@ export function createPhysicsSession(rapier: Rapier, input: PhysicsSessionInput)
       const target = targets[index];
       const [x, y, z] = spec.position;
       const [qx, qy, qz, w] = spec.rotation;
-      const body = world.createRigidBody((spec.kinematic
-        ? rapier.RigidBodyDesc.kinematicPositionBased()
-        : rapier.RigidBodyDesc.dynamic())
+      const body = world.createRigidBody(rapier.RigidBodyDesc.dynamic()
         .setTranslation(x, y, z).setRotation({ x: qx, y: qy, z: qz, w })
         .setLinearDamping(config.linearDamping * damping)
         .setAngularDamping(spec.angularDamping * damping)
@@ -142,9 +150,11 @@ export function createPhysicsSession(rapier: Rapier, input: PhysicsSessionInput)
       joint.setLocalFrame2(b, { x: 0, y: 0, z: 0, w: 1 });
       // A weak spring about the hanging axis lets letters drift back to face forward.
       // Rapier builds spherical data as a generic joint, so wrap the handle to reach the motor.
-      new rapier.SphericalImpulseJoint(world.impulseJoints.raw, world.bodies, joint.handle)
-        .configureMotorPosition(rapier.JointAxis.AngY, 0, config.twistStiffness, config.twistDamping);
-      joints.push({ parent, child, a, b });
+      const motor = new rapier.SphericalImpulseJoint(world.impulseJoints.raw, world.bodies, joint.handle);
+      const spring = (on: boolean) => motor.configureMotorPosition(rapier.JointAxis.AngY, 0,
+        on ? config.twistStiffness : 0, on ? config.twistDamping : 0);
+      spring(true);
+      joints.push({ parent, child, a, b, rest: new Quaternion(x, y, z, w), spring, sprung: true });
     }
 
     // Nothing may start in penetration: ignore near relatives and pairs already touching.
@@ -173,34 +183,88 @@ export function createPhysicsSession(rapier: Rapier, input: PhysicsSessionInput)
       ignored.has(pairKey(String(first), String(second))) ? null : rapier.SolverFlags.COMPUTE_IMPULSE,
     filterIntersectionPair: () => true,
   };
-  const base = bindings.find(binding => binding.body.isKinematic());
-  const rest = base?.position.clone() ?? new Vector3();
+  type Held = { binding: Binding; position: Vector3; rotation: Quaternion };
+  let anchorId: string | undefined;
+  // One body, or every link of a held chain.
+  let anchors: Held[] = [];
+  const held = (binding: Binding) => anchors.find(anchor => anchor.binding === binding);
+  const instanceBindings = (id: string) => bindings.filter((_, index) => topology.bodies[index].instanceId === id);
   const offset = new Vector3();
   let accumulator = 0;
   let stopped = false;
   let shaking: number | undefined;
   let drag: { binding: Binding; local: Vector3; target: Vector3 } | undefined;
 
-  function driveBase() {
-    if (!base) return;
+  function driveAnchor() {
     const goal = new Vector3();
-    if (drag?.binding === base) {
-      goal.copy(drag.target).sub(drag.local).sub(rest).clampLength(0, config.base.reach);
+    const grabbed = drag && held(drag.binding);
+    if (drag && grabbed) {
+      goal.copy(drag.target).sub(drag.local).sub(grabbed.position).clampLength(0, config.base.reach);
     }
     offset.add(goal.sub(offset).clampLength(0, config.base.speed * config.timestep));
-    const position = rest.clone().add(offset);
+    let sway = 0;
     if (shaking !== undefined) {
       const { amplitude, frequency, decay, duration } = config.shake;
-      position.x += amplitude * (reducedMotion ? .25 : 1) * Math.exp(-shaking / decay) *
+      sway = amplitude * (reducedMotion ? .25 : 1) * Math.exp(-shaking / decay) *
         Math.sin(2 * Math.PI * frequency * shaking);
       shaking = shaking + config.timestep > duration ? undefined : shaking + config.timestep;
     }
-    base.body.setNextKinematicTranslation(position);
+    for (const { binding, position, rotation } of anchors) {
+      const next = position.clone().add(offset);
+      next.x += sway;
+      binding.body.setNextKinematicTranslation(next);
+      binding.body.setNextKinematicRotation(rotation);
+    }
+  }
+
+  function hold(instanceId: string | null | undefined, initial: boolean) {
+    if (stopped) return;
+    const id = instanceId && instanceBindings(instanceId).length ? instanceId : BASE_ID;
+    if (id === anchorId) return;
+    const still = { x: 0, y: 0, z: 0 };
+    for (const { binding } of anchors) {
+      binding.body.setBodyType(rapier.RigidBodyType.Dynamic, true);
+      binding.body.setLinvel(still, true);
+      binding.body.setAngvel(still, true);
+    }
+    anchorId = id;
+    // The simulated pose, not the scene group: an assembly update may just have rewritten that.
+    anchors = instanceBindings(id).map(binding => {
+      binding.body.setBodyType(rapier.RigidBodyType.KinematicPositionBased, true);
+      binding.previousPosition.copy(binding.position);
+      binding.previousRotation.copy(binding.rotation);
+      return { binding, position: binding.position.clone(), rotation: binding.rotation.clone() };
+    });
+    offset.set(0, 0, 0);
+    shaking = undefined;
+    drag = undefined;
+    // The design already hangs from the base, so starting there stays exactly at rest.
+    if (initial && id === BASE_ID) return;
+    const { nudge } = config.anchor;
+    for (const binding of bindings) {
+      if (held(binding)) continue;
+      const velocity = binding.body.linvel();
+      binding.body.setLinvel({ x: velocity.x + nudge, y: velocity.y, z: velocity.z + nudge * .3 }, true);
+    }
+    onAnchorMove?.();
+  }
+
+  const swingLimit = Math.cos(config.twistMaxSwing);
+  const swing = new Quaternion();
+  function gateTwist() {
+    for (const joint of joints) {
+      swing.multiplyQuaternions(joint.parent.rotation, joint.rest).invert().multiply(joint.child.rotation);
+      // The cosine of the angle between the joint's hanging axis on either side.
+      const on = 1 - 2 * (swing.x * swing.x + swing.z * swing.z) > swingLimit;
+      if (on === joint.sprung) continue;
+      joint.sprung = on;
+      joint.spring(on);
+    }
   }
 
   // A clamped spring at the grabbed point: a hard joint to the cursor could tear a chain.
   function pull() {
-    if (!drag || drag.binding === base) return;
+    if (!drag || held(drag.binding)) return;
     const { body } = drag.binding;
     const centre = new Vector3().copy(body.worldCom() as Vector3);
     const point = drag.local.clone().applyQuaternion(new Quaternion().copy(body.rotation() as Quaternion))
@@ -235,15 +299,21 @@ export function createPhysicsSession(rapier: Rapier, input: PhysicsSessionInput)
     world.free();
   }
 
+  hold(input.anchorId, true);
+
   return {
+    setAnchor(instanceId) {
+      hold(instanceId, false);
+    },
     step(delta) {
       if (stopped) return false;
       try {
         // Excess time after a background tab is dropped rather than simulated.
         accumulator += Math.min(Math.max(delta, 0), config.maxFrameDelta);
         while (accumulator >= config.timestep - 1e-9) {
-          driveBase();
+          driveAnchor();
           pull();
+          gateTwist();
           world.step(undefined, hooks);
           for (const binding of bindings) {
             binding.previousPosition.copy(binding.position);
@@ -273,8 +343,8 @@ export function createPhysicsSession(rapier: Rapier, input: PhysicsSessionInput)
       const target = point.clone().multiplyScalar(PHYSICS_SCALE);
       const local = target.clone().sub(binding.position)
         .applyQuaternion(binding.rotation.clone().invert());
-      // The base only translates, so keep its grab offset in world axes.
-      if (binding === base) local.copy(target).sub(binding.position);
+      // A held part only translates, so keep its grab offset in world axes.
+      if (held(binding)) local.copy(target).sub(binding.position);
       drag = { binding, local, target };
     },
     dragTo(point) {

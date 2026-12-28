@@ -14,7 +14,6 @@ export interface BodySpec {
   readonly instanceId: string;
   readonly linkId?: string;
   readonly productId: string;
-  readonly kinematic: boolean;
   readonly position: Vec3;
   readonly rotation: Quat;
   readonly mass: number;
@@ -101,7 +100,6 @@ export function buildTopology(state: SemanticDesignState, catalog: CatalogProjec
     frames.set(id, list);
     list.forEach((frame, index) => bodies.push({
       key: frame.key, instanceId: id, linkId: chain?.links[index].id, productId,
-      kinematic: id === 'instance-base',
       position: frame.position.clone().multiplyScalar(PHYSICS_SCALE).toArray(),
       rotation: frame.rotation.toArray(),
       ...massAndDamping(product),

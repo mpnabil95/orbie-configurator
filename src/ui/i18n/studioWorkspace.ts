@@ -14,7 +14,7 @@ export const studioWorkspace = {
     historyControls: 'Riwayat desain', previewControls: 'Kontrol pratinjau', cameraControls: 'Kontrol kamera',
     selectedDots: 'Titik Sambung: Terpilih', allDots: 'Titik Sambung: Semua',
     physics: 'Uji Fisika', physicsLoading: 'Memuat…', physicsShake: 'Goyangkan',
-    physicsHint: 'Tarik komponen untuk mengayun. Simulasi visual, bukan uji kekuatan.',
+    physicsHint: 'Klik komponen untuk menjadikannya titik tumpu, tarik untuk mengayun. Simulasi visual, bukan uji kekuatan.',
     physicsFailed: 'Uji fisika tidak tersedia. Desain Anda tetap aman, silakan coba lagi.',
   },
   en: {
@@ -32,7 +32,7 @@ export const studioWorkspace = {
     historyControls: 'Design history', previewControls: 'Preview controls', cameraControls: 'Camera controls',
     selectedDots: 'Connection Points: Selected', allDots: 'Connection Points: All',
     physics: 'Test Physics', physicsLoading: 'Loading…', physicsShake: 'Shake',
-    physicsHint: 'Drag a part to swing it. Visual simulation, not a strength test.',
+    physicsHint: 'Click a part to hold it in place, drag to swing. Visual simulation, not a strength test.',
     physicsFailed: 'Physics is unavailable. Your design is unchanged; try again.',
   },
 } as const;

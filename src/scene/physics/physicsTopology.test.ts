@@ -33,7 +33,6 @@ function expectClosedTree({ bodies, joints }: Topology) {
   expect(byKey.size).toBe(bodies.length);
   expect(joints).toHaveLength(bodies.length - 1);
   expect(new Set(joints.map(joint => joint.childKey)).size).toBe(joints.length);
-  expect(bodies.filter(body => body.kinematic).map(body => body.instanceId)).toEqual(['instance-base']);
   for (const joint of joints) {
     const parent = byKey.get(joint.parentKey)!;
     const child = byKey.get(joint.childKey)!;

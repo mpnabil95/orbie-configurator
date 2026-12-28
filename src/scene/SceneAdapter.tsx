@@ -12,7 +12,8 @@ import { createAssetProvider, type AssetProvider, type AssetReservation } from '
 import { resolveTransforms, type WorldTransform } from './resolveTransforms';
 import type { AvailableAnchor } from '../domain/occupancy';
 import { anchorPosition, presentationPoses } from './presentationPoses';
-import { pickAnchor, captureFrame, createAssembly, frameAssembly, pickInstance } from './sceneView';
+import { pickAnchor, assemblyBounds, captureFrame, createAssembly, frameAssembly, pickInstance } from './sceneView';
+import { createCameraFollow } from './cameraFollow';
 import { attachDrag } from './physics/physicsDragController';
 import { startPhysics, type PhysicsRuntime, type PhysicsStatus } from './physics/physicsRuntime';
 
@@ -100,8 +101,22 @@ function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, a
   const runtime = useRef<PhysicsRuntime | null>(null);
   const report = useRef(onPhysicsStatus);
   useLayoutEffect(() => { report.current = onPhysicsStatus; }, [onPhysicsStatus]);
+  const follow = useMemo(() => createCameraFollow(), []);
+  const centre = useMemo(() => new Vector3(), []);
+  // Read by the physics session; selection must never restart the simulation.
+  const selected = useRef(selectedInstanceId);
+  const moving = useRef(false);
+  const select = useRef(onSelectInstance);
+  useLayoutEffect(() => { select.current = onSelectInstance; }, [onSelectInstance]);
   useFrame(({ size }, delta) => {
     runtime.current?.step(delta);
+    if (follow.active && controlsRef.current && root.current) {
+      follow.step(delta, assemblyBounds(root.current).getCenter(centre), camera, controlsRef.current);
+      // Keeps OrbitControls in step without reading as a gesture.
+      moving.current = true;
+      controlsRef.current.update();
+      moving.current = false;
+    }
     if (!(camera instanceof PerspectiveCamera)) return;
     camera.updateMatrixWorld();
     const scale = 2 * Math.tan(camera.fov * Math.PI / 360) / size.height;
@@ -119,6 +134,14 @@ function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, a
     controlsRef.current = controls;
     const redraw = () => invalidate();
     controls.addEventListener('change', redraw);
+    // A real orbit, pan or zoom takes over from the automatic follow; a plain click moves nothing.
+    let gesture = false;
+    const began = () => { gesture = true; };
+    const ended = () => { gesture = false; };
+    const takeOver = () => { if (gesture && !moving.current) follow.cancel(); };
+    controls.addEventListener('start', began);
+    controls.addEventListener('end', ended);
+    controls.addEventListener('change', takeOver);
     const room = new RoomEnvironment();
     const generator = new PMREMGenerator(gl);
     const environment = generator.fromScene(room);
@@ -132,6 +155,12 @@ function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, a
     framed.current = false;
     handle.current = {
       resetView() {
+        // With physics on, "reset" also puts every part back and holds the base again.
+        if (runtime.current) {
+          selected.current = 'instance-base';
+          runtime.current.restart();
+          select.current('instance-base');
+        }
         resetCamera(group, camera, controls, invalidate);
       },
       capturePreview(options) {
@@ -155,24 +184,41 @@ function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, a
       assembly.current = null;
       model.dispose();
       controls.removeEventListener('change', redraw);
+      controls.removeEventListener('start', began);
+      controls.removeEventListener('end', ended);
+      controls.removeEventListener('change', takeOver);
       controlsRef.current = null;
       controls.dispose();
       scene.environment = null;
       scene.environmentIntensity = previousIntensity;
       environment.dispose();
     };
-  }, [provider, handle, committed, gl, camera, scene, invalidate]);
+  }, [provider, handle, committed, gl, camera, scene, invalidate, follow]);
 
   // Declared before the assembly update: React runs this cleanup first, so an edit starts from the edit pose.
   useLayoutEffect(() => {
     if (!physics) return;
     const canvas = gl.domElement;
     const current = startPhysics({
-      input: () => ({ state: designState, catalog, poses, parts: assembly.current!.parts(),
-        reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches }),
+      input: () => {
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        follow.begin(reducedMotion);
+        return { state: designState, catalog, poses, parts: assembly.current!.parts(), reducedMotion,
+          anchorId: selected.current, onAnchorMove: follow.start };
+      },
       attach: session => attachDrag({ canvas, root: root.current!, camera, controls: controlsRef.current!,
-        session, parts: assembly.current!.parts() }),
+        session: { grab: session.grab, release: session.release,
+          dragTo: point => {
+            follow.cancel();
+            session.dragTo(point);
+          } },
+        parts: assembly.current!.parts() }),
       onStatus: status => {
+        // Synchronous with stop(), so a capture right after it sees the edit view.
+        if (status === 'stopped' || status === 'failed') {
+          follow.restore(camera, controlsRef.current);
+          controlsRef.current?.update();
+        }
         report.current?.(status);
         invalidate();
       },
@@ -185,7 +231,12 @@ function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, a
       current.stop();
       runtime.current = null;
     };
-  }, [physics, designState, poses, catalog, provider, gl, camera, invalidate]);
+  }, [physics, designState, poses, catalog, provider, gl, camera, invalidate, follow, centre]);
+
+  useLayoutEffect(() => {
+    selected.current = selectedInstanceId;
+    runtime.current?.setAnchor(selectedInstanceId);
+  }, [selectedInstanceId]);
 
   useLayoutEffect(() => applyPreviewBackground(scene, background, invalidate), [background, scene, invalidate]);
 

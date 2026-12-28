@@ -407,22 +407,25 @@
   max-width: calc(100% - 172px);
 }
 
-.studio-overlay-navigation {
+/* Hint above toolbar in one column, so a wrapped toolbar can never cover the hint. */
+.studio-overlay-bottom {
+  position: absolute;
+  z-index: 1;
   inset-block-end: 10px;
-  left: 50%;
-  width: max-content;
-  max-width: calc(100% - 20px);
-  transform: translateX(-50%);
+  inset-inline: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  pointer-events: none;
+}
+
+.studio-overlay-navigation {
+  position: static;
+  max-width: 100%;
 }
 
 .studio-physics-hint {
-  position: absolute;
-  z-index: 1;
-  inset-block-end: 52px;
-  left: 50%;
-  width: max-content;
-  max-width: calc(100% - 20px);
-  transform: translateX(-50%);
   padding: 4px 10px;
   border-radius: 9999px;
   background: rgb(255 255 255 / 92%);
