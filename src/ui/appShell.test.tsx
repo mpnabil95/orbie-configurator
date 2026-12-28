@@ -55,7 +55,7 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
   it('renders Beranda at / with dynamic catalog identity, starter price, and customer copy', () => {
     const html = renderRoute('/');
     expect(html).toContain('ORBIÉ');
-    expect(html).toContain('Pratinjau 3D interaktif');
+    expect(html).toContain('Pratinjau 3D Interaktif');
     expect(html).toContain('Rancang di 3D, Wujudkan Gayamu.');
     expect(html).toContain('[01] Base');
     expect(html).toContain('[02] Konektor');
@@ -120,6 +120,22 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it.each([
+    ['id', 'Pratinjau 3D Interaktif', 'Desain Awal', 'Seret Untuk Memutar', 'Pisahkan Komponen', 'Satukan Komponen', 'Reset Kamera', 'tombol panah'],
+    ['en', 'Interactive 3D Preview', 'Starter Design', 'Drag To Rotate', 'Separate Parts', 'Combine Parts', 'Reset Camera', 'arrow keys'],
+  ] as const)('renders localized stage labels and a separate keyboard description in %s', (locale, title, badge, hint, separate, combine, reset, keyboard) => {
+    const html = renderRoute('/', context, locale);
+    const capsule = html.slice(html.indexOf('class="hero-capsule '), html.indexOf('class="beranda-hero-highlights'));
+    const preview = capsule.slice(capsule.indexOf('aria-describedby='), capsule.indexOf('hero-stage-controls'));
+    const descriptionId = preview.match(/aria-describedby="([^"]+)"/)?.[1];
+    expect(descriptionId).toBeTruthy();
+    expect(preview).toContain(`aria-hidden="true" class="hero-capsule-hint hero-capsule-drag-hint text-center text-xs leading-relaxed">${hint}</p>`);
+    expect(preview).toContain(`id="${descriptionId}" class="sr-only">`);
+    expect(getCopy(locale).home.stage.keyboardHint).toContain(keyboard);
+    for (const label of [title, badge, separate, reset, '360°']) expect(capsule).toContain(label);
+    expect(getCopy(locale).home.stage.actionCollapse).toBe(combine);
   });
 
   it('renders the eleven starter motif radios open and uses decorative chrome artwork', () => {
@@ -457,7 +473,15 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
       const html = renderRoute('/desain-tersimpan');
       expect(open).not.toHaveBeenCalled();
       const pageHtml = html.slice(html.indexOf('data-saved-slots'), html.indexOf('</main>'));
-      expect(pageHtml).toContain('IndexedDB • 5 Slot Tetap • CR-SAVE-01/02');
+      expect(pageHtml).toContain('Lima slot desain lokal');
+      expect(pageHtml).toContain('vault-heart-lock.webp');
+      expect(pageHtml).not.toContain('vault-chrome-plus.webp');
+      expect(html).toMatch(/vault-chain-rail">.*?vault-heart-chains\.webp/);
+      expect(html).toMatch(/vault-chain-rail--right">.*?vault-ball-chains\.webp/);
+      expect(html.indexOf('class="vault-chain-mount"')).toBeLessThan(html.indexOf('<main'));
+      expect(pageHtml).toContain('Pratinjau 3D untuk referensi digital.');
+      expect(pageHtml).not.toMatch(/IndexedDB|CR-SAVE-01|MVP-D06|Dirty Guard/);
+      expect(pageHtml).not.toContain(getCopy().savedPage.accountHint);
       expect(pageHtml).toContain('href="/studio"');
       expect(pageHtml).toContain('href="/katalog"');
       expect(pageHtml).toContain('aria-valuemax="5"');
@@ -467,8 +491,9 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
         expect(pageHtml).toContain(label);
       }
       const buttons = pageHtml.match(/<button[^>]*>/g) ?? [];
-      expect(buttons).toHaveLength(10);
-      for (const button of buttons) expect(button).toContain('disabled=""');
+      expect(buttons).toHaveLength(0);
+      expect(pageHtml).not.toContain('data-empty-slot-link');
+      expect(pageHtml.match(/data-capacity-segment="empty"/g)).toHaveLength(5);
       expect(html).not.toContain('type="file"');
       expect(html).not.toContain('data-saved-design=');
     } finally {
@@ -481,6 +506,9 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
 
     const sources = [
       'src/ui/pages/DesainTersimpan.tsx',
+      'src/ui/components/saved/CloudDesigns.tsx',
+      'src/ui/components/saved/SavedVault.tsx',
+      'src/ui/components/saved/VaultOrnaments.tsx',
       'src/ui/components/saved/FolderCard.tsx',
       'src/ui/components/saved/MoonOrbitEmblem.tsx',
       'src/ui/components/saved/icons.tsx',
@@ -498,7 +526,7 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(html).toContain('href="/katalog"');
   });
 
-  it('renders the order action on valid occupied Saved Designs slots only', () => {
+  it.each(['id', 'en'] as const)('shows actions and counts by slot state in %s', locale => {
     const slots: readonly SlotSummary[] = [
       {
         kind: 'occupied',
@@ -514,7 +542,7 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
         },
       },
       { kind: 'empty', slotId: 2 },
-      { kind: 'corrupt', slotId: 3, target: { slotId: 3, expectedRevision: 'rev-3' } },
+      { kind: 'corrupt', slotId: 3, target: { slotId: 3, expectedRevision: null } },
       { kind: 'incompatible', slotId: 4, target: { slotId: 4, expectedRevision: 'rev-4' } },
       { kind: 'empty', slotId: 5 },
     ];
@@ -522,21 +550,62 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
       session: { slots, busy: false, dialog: null, loadError: false },
       controller: { askDelete: () => { }, refresh: () => Promise.resolve() },
     } as unknown as StudioControllerHandle;
-    const html = renderToStaticMarkup(
-      <LocaleProvider>
+    const copy = getCopy(locale);
+    const renderSlots = (rows: readonly SlotSummary[] | null, loadError = false) => renderToStaticMarkup(
+      <LocaleContext value={{ locale, copy, setLocale: () => {} }}>
         <MemoryRouter>
-          <DesainTersimpan studio={studio} catalog={context.catalog} onOpen={() => { }} />
+          <DesainTersimpan studio={{ ...studio, session: { ...studio.session, slots: rows, loadError } }}
+            catalog={context.catalog} onOpen={() => { }} />
         </MemoryRouter>
-      </LocaleProvider>,
+      </LocaleContext>,
     );
+    const html = renderSlots(slots);
     expect(html.match(/data-order-trigger=/g)).toHaveLength(1);
-    expect(html).toContain('Order WA / Salin');
+    expect(html).toContain(copy.order.slotAction);
+    expect(html).toContain(`<span class="font-semibold text-[#44485E]">${copy.savedPage.estimate} ·</span> <strong class="font-bold text-[#25243A] tabular-nums">Rp 8.180</strong>`);
     expect(html).not.toContain('data-order-summary-dialog');
+    expect(html).toContain('aria-valuenow="3"');
+    expect(html.match(/data-capacity-segment="filled"/g)).toHaveLength(3);
+    expect(html.match(/data-capacity-segment="empty"/g)).toHaveLength(2);
     for (const slotId of [2, 3, 4, 5]) {
       const start = html.indexOf(`data-slot-id="${slotId}"`);
       const end = html.indexOf('</li>', start);
-      expect(html.slice(start, end)).not.toContain('data-order-trigger');
+      const card = html.slice(start, end);
+      expect(card).not.toContain('data-order-trigger');
+      expect(card).not.toContain(`${copy.savedPage.slotOpen} SLOT`);
+      if (slotId === 2 || slotId === 5) {
+        expect(card).toMatch(/data-empty-slot-link=""[^>]*href="\/studio"/);
+        expect(card).toContain(copy.savedPage.createDesignAria.replace('{slot}', `0${slotId}`));
+        expect(card).not.toContain(copy.savedPage.slotPreview);
+        expect(card).toContain('vault-chrome-plus.webp');
+        expect(card).not.toContain('<button');
+      } else {
+        expect(card).not.toContain('data-empty-slot-link');
+        expect(card).toContain(copy.persistence[slotId === 3 ? 'corrupt' : 'incompatible']);
+        expect(card).toContain(`${copy.savedPage.slotDelete} SLOT 0${slotId}`);
+        expect(card).not.toContain('disabled=""');
+      }
     }
+
+    const empty = renderSlots(slots.map(({ slotId }) => ({ kind: 'empty', slotId })));
+    expect(empty).toContain('aria-valuenow="0"');
+    expect(empty.match(/data-empty-slot-link/g)).toHaveLength(5);
+
+    const occupied = slots.find(slot => slot.kind === 'occupied')!;
+    const full = renderSlots(slots.map(({ slotId }) => ({
+      ...occupied, slotId, metadata: { ...occupied.metadata, slotId },
+    })));
+    expect(full).toContain('aria-valuenow="5"');
+    expect(full.match(/data-capacity-segment="filled"/g)).toHaveLength(5);
+    expect(full).not.toContain('data-empty-slot-link');
+
+    const unavailable = renderSlots(null, true);
+    expect(unavailable.match(/data-slot-status="unknown"/g)).toHaveLength(5);
+    expect(unavailable).toContain(copy.persistence.retry);
+    expect(unavailable).not.toMatch(/aria-valuenow|data-empty-slot-link|data-persistence-trigger/);
+    const previous = renderSlots(slots, true);
+    expect(previous).toContain(copy.savedPage.capacityLastKnown);
+    expect(previous).not.toContain('data-empty-slot-link');
   });
 
   it('renders the order dialog summary in SSR and disables stored PNG download when thumbnail is null', () => {

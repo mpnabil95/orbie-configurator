@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { matchPath, Outlet, useLocation } from 'react-router-dom';
 import CatalogNotice from '../catalog/CatalogNotice';
+import { VaultChainOrnaments } from '../components/saved/VaultOrnaments';
 import { ROUTE_PATHS } from '../config/routes';
 import { useLocale } from '../i18n/localeContext';
 import { useAccountHandle } from '../studio/accountContext';
@@ -24,6 +25,7 @@ export default function SiteLayout({ componentCount }: { readonly componentCount
         {locale === 'en' ? 'Skip to main content' : 'Lewati ke konten utama'}
       </a>
       <Navbar />
+      {matchPath(ROUTE_PATHS.saved, pathname) && <VaultChainOrnaments />}
       <CatalogNotice />
       <main id="main" tabIndex={-1} className="flex-1">
         <Outlet />

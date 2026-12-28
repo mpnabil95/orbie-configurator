@@ -15,6 +15,7 @@ import LoginDialog from './components/account/LoginDialog';
 import MigrationDialog from './components/account/MigrationDialog';
 import CloudDesigns from './components/saved/CloudDesigns';
 import PersistenceDialogs from './components/saved/PersistenceDialogs';
+import { getCopy } from './i18n';
 import { cloudCopy } from './i18n/cloud';
 import { LocaleProvider } from './i18n/LocaleProvider';
 import { AccountContext, type AccountHandle } from './studio/accountContext';
@@ -67,6 +68,7 @@ it('adds only a sign-in button for guests and sends nothing', () => {
   const html = renderToStaticMarkup(<LocaleProvider><MemoryRouter initialEntries={['/desain-tersimpan']}>
     <AppRoutes context={context} cloud={services} /></MemoryRouter></LocaleProvider>);
   expect(html).toContain('data-account="guest"');
+  expect(html).toContain(getCopy().savedPage.accountHint);
   expect(html.match(/data-slot-status="loading"/g)).toHaveLength(5);
   expect(browser.calls).toEqual([]);
 });
@@ -125,9 +127,9 @@ it('shows the migration offer and the result of every slot', () => {
   expect(dialog({ phase: 'done', error: 'network', rows: [row(1, 'failed')] })).toContain('>Coba lagi<');
 });
 
-function cloudPage(session: object) {
+function cloudPage(session: object, migration: Partial<MigrationState> = {}) {
   const studio = { session: { busy: false, dialog: null, loadError: false, notice: null, remote: true, ...session }, controller: {} } as unknown as StudioControllerHandle;
-  return render(<CloudDesigns studio={studio} account={account({ status: 'signed-in', user })} catalog={context.catalog} onOpen={() => {}} />);
+  return render(<CloudDesigns studio={studio} account={account({ status: 'signed-in', user }, cloud, migration)} catalog={context.catalog} onOpen={() => {}} />);
 }
 
 it('lists any number of cloud designs with sharing controls', () => {
@@ -136,11 +138,31 @@ it('lists any number of cloud designs with sharing controls', () => {
   const html = cloudPage({ slots: [...[1, 2, 3, 4, 5, 6].map(n => row(n, null)), row(7, 'orb-7'),
     { kind: 'incompatible', slotId: 'id-8', target: { slotId: 'id-8', expectedRevision: 'r' } }] });
   expect(html.match(/data-cloud-design="occupied"/g)).toHaveLength(7);
+  expect(html).toContain('vault-heart-lock.webp');
+  expect(html).toContain('vault-star-carabiner.webp');
+  expect(html).toContain('vault-holo-disc.webp');
+  expect(html).not.toContain('vault-chrome-plus.webp');
   expect(html.match(/>Bagikan</g)).toHaveLength(6);
   expect(html.match(/>Cabut tautan</g)).toHaveLength(1);
   expect(html.match(/data-order-trigger/g)).toHaveLength(7);
   expect(html).not.toContain('/ 5');
-  expect(html.slice(html.indexOf('data-cloud-design="incompatible"'))).not.toMatch(/Bagikan|data-order-trigger/);
+  const invalidStart = html.indexOf('data-cloud-design="incompatible"');
+  expect(invalidStart).toBeGreaterThan(-1);
+  const invalidCard = html.slice(invalidStart, html.indexOf('</li>', invalidStart));
+  expect(invalidCard).not.toMatch(/Bagikan|data-order-trigger|aria-label="Buka|data-empty-slot-link/);
+  expect(invalidCard).toContain('aria-label="Hapus');
+});
+
+it('offers migration on the cloud list only when usable browser designs exist', () => {
+  const empty = cloudPage({ slots: [] }, { skipped: 2 });
+  expect(empty).not.toContain('data-local-designs');
+  expect(empty).not.toContain('data-vault-capacity');
+  expect(empty).not.toContain('vault-star-carabiner.webp');
+  expect(empty).toContain('Bagikan lewat tautan');
+  const available = cloudPage({ slots: [] }, { count: 2, skipped: 1 });
+  expect(available).toContain('data-local-designs');
+  expect(available).toContain('Ada 2 desain di browser ini');
+  expect(available).toContain('Pindahkan ke Cloud');
 });
 
 it('tells loading, empty and failed lists apart', () => {
