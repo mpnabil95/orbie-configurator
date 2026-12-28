@@ -1,20 +1,28 @@
+import ChromeProp from './ChromeProp';
 import type { ValidatedReferenceContext } from '../../../domain/controlledData';
 import { useCallback, useId, useState, type KeyboardEvent } from 'react';
-import { STAGE_PARTS, STAGE_RENDERER } from '../../config/stageParts';
+import { STAGE_RENDERER, type StagePartId } from '../../config/stageParts';
 import { useLocale } from '../../i18n/localeContext';
 import { CapsuleButton, Pill, Sparkle } from '../shared/primitives';
-import GlbStageRenderer from './GlbStageRenderer';
+import GlbStageRenderer, { type HeroMotifResult } from './GlbStageRenderer';
 import SvgStageRenderer from './SvgStageRenderer';
 import { useStageController } from './useStageController';
 
 /**
  * Interactive 3D Viewport Stage — DESIGN.md §6.1 (kolom tengah Hero).
  */
-export default function Interactive3DStage({ context }: { readonly context: ValidatedReferenceContext }) {
+export default function Interactive3DStage({ context, motifInstanceId, motifColorId, motifAttempt, onMotifResult }: {
+  readonly context: ValidatedReferenceContext;
+  readonly motifInstanceId: string | undefined;
+  readonly motifColorId: string | undefined;
+  readonly motifAttempt: number;
+  readonly onMotifResult: (result: HeroMotifResult) => void;
+}) {
   const { copy } = useLocale();
   const stage = copy.home.stage;
   const hintId = useId();
-  const [engine, setEngine] = useState<'glb' | 'svg'>(STAGE_RENDERER === 'glb' ? 'glb' : 'svg');
+  const [failedContext, setFailedContext] = useState<ValidatedReferenceContext>();
+  const engine = STAGE_RENDERER === 'glb' && failedContext !== context ? 'glb' : 'svg';
   const [live, setLive] = useState<{ id: number; text: string } | null>(null);
 
   const {
@@ -70,7 +78,12 @@ export default function Interactive3DStage({ context }: { readonly context: Vali
     }
   };
 
+  const roles = (['base', 'connector', 'chain', 'charm'] as const).filter(role =>
+    context.starter.instances.some(instance => context.catalog.productById[instance.productId].role === role));
+  const callouts: Partial<Record<StagePartId, string>> = Object.fromEntries(roles.map((role, index) =>
+    [role, `[${String(index + 1).padStart(2, '0')}] ${stage.callouts[role]}`]));
   const sharedRendererProps = {
+    callouts,
     copy: stage,
     exploded,
     autoRotate,
@@ -81,17 +94,19 @@ export default function Interactive3DStage({ context }: { readonly context: Vali
   };
 
   return (
-    <div className="relative mx-auto flex w-full max-w-[540px] flex-col rounded-panel border border-chrome-silver bg-paper-white p-4 sm:p-6 lg:aspect-[80/97] lg:min-h-[min(568px,calc(100vh_-_140px))] lg:max-h-[min(640px,calc(100vh_-_140px))] xl:max-w-[580px]">
+    <div className="hero-capsule relative mx-auto flex w-full max-w-[540px] flex-col lg:aspect-[80/97] lg:min-h-[min(568px,calc(100vh_-_140px))] lg:max-h-[min(640px,calc(100vh_-_140px))] xl:max-w-[580px]">
+      <ChromeProp asset="frame" className="hero-chrome-frame" eager />
+      {motifAttempt > 0 && <span key={motifAttempt} className="hero-motif-pulse" aria-hidden="true" />}
       <Sparkle className="pointer-events-none absolute -left-2 -top-2 z-10 h-4 w-4 text-lilac" />
       <Sparkle className="pointer-events-none absolute -right-2 -top-2 z-10 h-4 w-4 text-bubblegum-pink" />
       <Sparkle className="pointer-events-none absolute -bottom-2 -left-2 z-10 h-4 w-4 text-ice-cyan" />
       <Sparkle className="pointer-events-none absolute -bottom-2 -right-2 z-10 h-5 w-5 text-lilac" />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Pill tone="soft" className="bg-paper-white">
+      <div className="hero-capsule-content flex flex-wrap items-center justify-between gap-2">
+        <Pill tone="soft" className="hero-stage-pick">
           <span aria-hidden="true" className="h-2 w-2 rounded-full bg-bubblegum-pink" />
           {stage.title}
         </Pill>
-        <Pill tone="co-brand" className="font-display">
+        <Pill tone="co-brand" className="hero-stage-pick font-display">
           {stage.badge}
         </Pill>
       </div>
@@ -102,10 +117,12 @@ export default function Interactive3DStage({ context }: { readonly context: Vali
         aria-label={stage.aria}
         aria-describedby={hintId}
         onKeyDown={handleKeyDown}
-        className="canvas-grid relative mt-4 min-h-[340px] flex-1 overflow-hidden rounded-card border border-chrome-silver/70 sm:min-h-[380px] lg:min-h-0"
+        className="hero-capsule-content hero-capsule-stage relative mt-4 min-h-[340px] flex-1 overflow-hidden rounded-card border sm:min-h-[380px] lg:min-h-0"
       >
         {engine === 'glb' ? (
-          <GlbStageRenderer context={context} {...sharedRendererProps} onFallback={() => setEngine('svg')} />
+          <GlbStageRenderer context={context} {...sharedRendererProps}
+            motifInstanceId={motifInstanceId} motifColorId={motifColorId} motifAttempt={motifAttempt} onMotifResult={onMotifResult}
+            onFallback={() => { setFailedContext(context); onMotifResult({ context, kind: 'unavailable' }); }} />
         ) : (
           <SvgStageRenderer {...sharedRendererProps} />
         )}
@@ -113,19 +130,16 @@ export default function Interactive3DStage({ context }: { readonly context: Vali
         <Sparkle className="pointer-events-none absolute bottom-3 right-3 h-5 w-5 text-ice-cyan" />
       </div>
 
-      {engine === 'svg' && <p className="mt-2 text-center text-xs">{stage.illustration}</p>}
+      {engine === 'svg' && <p className="hero-capsule-content hero-capsule-hint mt-2 text-center text-xs">{stage.illustration}</p>}
       <ul className="sr-only">
-        {STAGE_PARTS.filter(part => engine === 'svg' || context.starter.instances.some(
-          instance => context.catalog.productById[instance.productId].role === part.id)).map((part) => (
-          <li key={part.id}>{stage.callouts[part.id]}</li>
-        ))}
+        {roles.map(role => <li key={role}>{callouts[role]}</li>)}
       </ul>
 
-      <p id={hintId} className="mt-3 text-center text-xs leading-relaxed text-ink-muted">
+      <p id={hintId} className="hero-capsule-content hero-capsule-hint mt-3 text-center text-xs leading-relaxed text-ink-muted">
         {stage.hint}
       </p>
 
-      <div className="mt-3 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+      <div className="hero-capsule-content hero-stage-controls mt-3 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div
           role="group"
           aria-label={stage.actionGroup}
@@ -133,6 +147,7 @@ export default function Interactive3DStage({ context }: { readonly context: Vali
         >
           <CapsuleButton
             variant="primary-add"
+            className="hero-stage-action"
             size="sm"
             onClick={handleToggleExploded}
             aria-pressed={exploded}
@@ -141,8 +156,6 @@ export default function Interactive3DStage({ context }: { readonly context: Vali
           </CapsuleButton>
         </div>
 
-        <div aria-hidden="true" className="h-px w-full shrink-0 bg-chrome-silver sm:h-8 sm:w-px" />
-
         <div
           role="group"
           aria-label={stage.cameraGroup}
@@ -150,13 +163,14 @@ export default function Interactive3DStage({ context }: { readonly context: Vali
         >
           <CapsuleButton
             variant="secondary"
+            className="hero-stage-control"
             size="sm"
             onClick={handleToggleAutoRotate}
             aria-pressed={reducedMotion ? undefined : autoRotate}
           >
             {stage.autoRotate}
           </CapsuleButton>
-          <CapsuleButton variant="secondary" size="sm" onClick={handleResetCamera}>
+          <CapsuleButton variant="secondary" className="hero-stage-control" size="sm" onClick={handleResetCamera}>
             {stage.resetCamera}
           </CapsuleButton>
         </div>

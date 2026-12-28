@@ -42,7 +42,10 @@ export function buildShowcaseProducts(
     pushId(product.id);
   }
 
-  return orderedIds.map((productId) => catalog.productById[productId]);
+  const ordered = orderedIds.map((productId) => catalog.productById[productId]);
+  const representatives = (['base', 'connector', 'chain', 'charm'] as const)
+    .flatMap(role => ordered.find(product => product.role === role) ?? []);
+  return [...representatives, ...ordered.filter(product => !representatives.includes(product))];
 }
 
 export function getShowcaseWindow(products: readonly Product[], start: number): ShowcaseWindow {
@@ -89,8 +92,4 @@ export function showcaseProductName(product: Product, locale: Locale): string {
       : parentheticalNote;
 
   return `${indonesianPart} ${note}`;
-}
-
-export function shortCatalogVersion(version: string): string {
-  return version.split('.').slice(0, 2).join('.');
 }

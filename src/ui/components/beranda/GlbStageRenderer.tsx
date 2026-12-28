@@ -1,3 +1,4 @@
+import { STAGE_SPIN_SPEED, stageDragDelta } from './stageCamera';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type * as Three from 'three';
 import type { ValidatedReferenceContext } from '../../../domain/controlledData';
@@ -11,11 +12,25 @@ import type { SiteCopy } from '../../i18n/id';
 import type { StageCameraRef } from './useStageController';
 
 const PIXEL_RATIO_MAX = 2;
-const SPIN_SPEED = 0.55;
 const EXPLODE_LAMBDA = 7;
 
 function damp(current: number, target: number, lambda: number, dt: number): number {
   return current + (target - current) * (1 - Math.exp(-lambda * dt));
+}
+
+export type HeroMotifResult =
+  | { context: ValidatedReferenceContext; kind: 'ready'; shownColorId: string }
+  | { context: ValidatedReferenceContext; kind: 'failed'; colorId: string; shownColorId: string }
+  | { context: ValidatedReferenceContext; kind: 'unavailable' };
+
+interface MotifView {
+  readonly context: ValidatedReferenceContext;
+  readonly instanceId: string;
+  readonly productId: string;
+  readonly group: Three.Group;
+  readonly provider: AssetProvider;
+  lease: AssetLease;
+  colorId: string;
 }
 
 export interface GlbStageRendererProps {
@@ -27,6 +42,11 @@ export interface GlbStageRendererProps {
   readonly cameraRef: StageCameraRef;
   readonly nudgeCamera: (deltaYaw: number, deltaPitch: number) => void;
   readonly spinCamera: (deltaYaw: number) => void;
+  readonly callouts: Partial<Record<StagePartId, string>>;
+  readonly motifInstanceId: string | undefined;
+  readonly motifColorId: string | undefined;
+  readonly motifAttempt: number;
+  readonly onMotifResult: (result: HeroMotifResult) => void;
   readonly onFallback: () => void;
 }
 
@@ -40,6 +60,11 @@ export default function GlbStageRenderer({
   nudgeCamera,
   spinCamera,
   onFallback,
+  callouts,
+  motifInstanceId,
+  motifColorId,
+  motifAttempt,
+  onMotifResult,
 }: GlbStageRendererProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -48,6 +73,7 @@ export default function GlbStageRenderer({
   const paramsRef = useRef({ exploded, autoRotate, reducedMotion });
   const callbacksRef = useRef({ nudgeCamera, spinCamera, onFallback });
   const [loading, setLoading] = useState(true);
+  const [motifView, setMotifView] = useState<MotifView>();
 
   useEffect(() => {
     paramsRef.current = { exploded, autoRotate, reducedMotion };
@@ -70,7 +96,8 @@ export default function GlbStageRenderer({
     let intersectionObserver: IntersectionObserver | null = null;
     let provider: AssetProvider | undefined;
     let reservation: AssetReservation | undefined;
-    const leases: AssetLease[] = [];
+    const leases = new Set<AssetLease>();
+    let replaceable: MotifView | undefined;
     let visible = true;
     let lastTime = 0;
     let width = 1;
@@ -98,7 +125,8 @@ export default function GlbStageRenderer({
           powerPreference: 'high-performance',
         });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, PIXEL_RATIO_MAX));
-        renderer.setClearColor(0x000000, 0);
+        // Let the CSS studio spotlight show through the transparent canvas.
+        renderer.setClearColor(0x232732, 0);
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.05;
 
@@ -158,12 +186,16 @@ export default function GlbStageRenderer({
             pivots.add(role);
           }
           const lease = provider.acquire(productId, colorId, eyePinFinish(starter, id, productId));
-          leases.push(lease);
+          leases.add(lease);
           const instance = new THREE.Group();
           instance.position.fromArray(pose.position).sub(group.position);
           instance.quaternion.fromArray(pose.rotation);
           instance.add(lease.object);
           group.add(instance);
+          if (id === motifInstanceId) {
+            leases.delete(lease);
+            replaceable = { context, instanceId: id, productId, group: instance, provider, lease, colorId };
+          }
         }
         reservation.release();
         const bounds = new THREE.Box3().setFromObject(root);
@@ -194,6 +226,7 @@ export default function GlbStageRenderer({
         orbitGroup.add(orbitA, orbitB);
         scene.add(orbitGroup);
 
+        setMotifView(replaceable);
         setLoading(false);
 
         const resize = () => {
@@ -254,8 +287,8 @@ export default function GlbStageRenderer({
           const params = paramsRef.current;
           const goal = params.exploded ? 1 : 0;
 
-          if (params.autoRotate && !params.reducedMotion) {
-            callbacksRef.current.spinCamera(dt * SPIN_SPEED);
+          if (params.autoRotate && !params.reducedMotion && !dragRef.current) {
+            callbacksRef.current.spinCamera(dt * STAGE_SPIN_SPEED);
           }
 
           explodeMix = params.reducedMotion
@@ -349,6 +382,7 @@ export default function GlbStageRenderer({
       canvas.removeEventListener('webglcontextlost', handleContextLoss);
       reservation?.release();
       leases.forEach(lease => lease.release());
+      replaceable?.lease.release();
       provider?.dispose();
       envRenderTarget?.dispose();
       if (renderer) {
@@ -356,10 +390,41 @@ export default function GlbStageRenderer({
         renderer.forceContextLoss();
       }
     };
-  }, [cameraRef, context]);
+  }, [cameraRef, context, motifInstanceId]);
+
+  useEffect(() => {
+    if (!motifView || motifView.context !== context || !motifColorId) return;
+    if (motifView.colorId === motifColorId) {
+      onMotifResult({ context, kind: 'ready', shownColorId: motifColorId });
+      return;
+    }
+
+    let current = true;
+    const { provider, productId, instanceId, group } = motifView;
+    const showFailure = () => {
+      if (current) onMotifResult({ context, kind: 'failed', colorId: motifColorId, shownColorId: motifView.colorId });
+    };
+    void provider.prepare([{ productId, colorId: motifColorId }]).then(reservation => {
+      try {
+        if (!current) return;
+        const lease = provider.acquire(productId, motifColorId, eyePinFinish(context.starter, instanceId, productId));
+        group.add(lease.object);
+        group.remove(motifView.lease.object);
+        motifView.lease.release();
+        motifView.lease = lease;
+        motifView.colorId = motifColorId;
+        onMotifResult({ context, kind: 'ready', shownColorId: motifColorId });
+      } catch {
+        showFailure();
+      } finally {
+        reservation.release();
+      }
+    }, showFailure);
+    return () => { current = false; };
+  }, [context, motifColorId, motifAttempt, motifView, onMotifResult]);
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (dragRef.current || (event.pointerType === 'mouse' && event.button !== 0)) return;
     if (typeof event.currentTarget.setPointerCapture === 'function') {
       event.currentTarget.setPointerCapture(event.pointerId);
     }
@@ -373,7 +438,8 @@ export default function GlbStageRenderer({
     const dy = event.clientY - drag.y;
     drag.x = event.clientX;
     drag.y = event.clientY;
-    callbacksRef.current.nudgeCamera(-dx * 0.009, -dy * 0.006);
+    const delta = stageDragDelta('glb', dx, dy);
+    callbacksRef.current.nudgeCamera(delta.yaw, delta.pitch);
   };
 
   const handlePointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -397,19 +463,20 @@ export default function GlbStageRenderer({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerEnd}
       onPointerCancel={handlePointerEnd}
+      onLostPointerCapture={handlePointerEnd}
     >
       <canvas ref={canvasRef} className="block h-full w-full" aria-hidden="true" />
 
       {loading && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <span className="rounded-pill border border-chrome-silver bg-paper-white px-3 py-1 text-xs font-medium text-deep-ink">
+          <span className="hero-stage-callout rounded-pill border px-3 py-1 text-xs font-medium">
             {copy.loading}
           </span>
         </div>
       )}
 
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        {STAGE_PARTS.map((part) => {
+        {STAGE_PARTS.filter(part => callouts[part.id]).map((part) => {
           const callout = part.callout;
           const onRight = callout.side === 'right';
           const lineEndX = callout.dx + (onRight ? -3 : 3);
@@ -436,7 +503,7 @@ export default function GlbStageRenderer({
               </svg>
               <span
                 data-callout-label=""
-                className="absolute whitespace-nowrap rounded-pill border border-chrome-silver bg-paper-white px-2 py-1 text-[10px] font-semibold leading-none text-deep-ink"
+                className="hero-stage-callout absolute whitespace-nowrap rounded-pill border px-2 py-1 text-[10px] font-semibold leading-none"
                 style={{
                   left: callout.dx,
                   top: callout.dy,
@@ -445,7 +512,7 @@ export default function GlbStageRenderer({
                     : 'translateX(-100%) translateY(-50%)',
                 }}
               >
-                {copy.callouts[part.id]}
+                {callouts[part.id]}
               </span>
             </div>
           );

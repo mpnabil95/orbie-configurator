@@ -1,4 +1,3 @@
-import { evaluateChainOccupancy } from '../../../domain/occupancy';
 import { offeredColors } from '../../../application/catalogAvailability';
 import type { CatalogAvailability } from '../../../application/catalogPorts';
 import {
@@ -13,8 +12,8 @@ import type { Locale } from '../../i18n';
 import { useAvailability } from '../../catalog/catalogContext';
 import { useLocale } from '../../i18n/localeContext';
 import { ROUTE_PATHS } from '../../config/routes';
-import { CapsuleButton, Pill, Sparkle } from '../shared/primitives';
-import { shortCatalogVersion, showcaseProductName } from './showcaseCatalog';
+import { CapsuleButton, Sparkle } from '../shared/primitives';
+import { showcaseProductName } from './showcaseCatalog';
 
 const ROLE_ORDER = ['base', 'connector', 'chain', 'charm'] as const;
 type PricingRole = (typeof ROLE_ORDER)[number];
@@ -193,22 +192,8 @@ export default function PricingSimulationSection({
   const pricing = copy.home.pricing;
   const starterIds = starterProductIds(starter);
 
-  const version = shortCatalogVersion(catalog.identities.catalogVersion);
-  const pillText = replaceTemplate(pricing.pill, { version });
-
-  const occupancies = starter.instances.flatMap(instance => {
-    if (catalog.productById[instance.productId].role !== 'chain') return [];
-    const result = evaluateChainOccupancy(starter, catalog, instance.id);
-    return result.ok ? [result.occupancy] : [];
-  });
-  const capacity = occupancies.reduce((total, chain) => total + chain.capacity, 0);
-  const occupied = occupancies.reduce((total, chain) => total + chain.occupancyCount, 0);
-  const componentCount = starter.instances.length;
-  const metaText = replaceTemplate(pricing.starterMeta, {
-    components: componentCount,
-    occupied,
-    capacity,
-  });
+  const pillText = pricing.pill;
+  const metaText = replaceTemplate(pricing.starterMeta, { components: starter.instances.length });
 
   const starterRows = buildStarterRows(catalog, starter, locale);
   const roleLabel = (role: PricingRole) => copy.studio.roles[role];
@@ -589,41 +574,23 @@ export default function PricingSimulationSection({
 
                     <CapsuleButton
                       to={ROUTE_PATHS.studio}
-                      variant="secondary"
+                      variant="primary-add"
                       size="md"
                       className="pricing-receipt-cta"
                     >
                       {pricing.cta}
                     </CapsuleButton>
 
-                    <p className="pricing-receipt-note">{pricing.receiptNotice}</p>
                   </div>
                 </div>
               </div>
             </div>
           </aside>
         </div>
-
-        <footer data-aos="fade" className="pricing-footer">
-          <Pill tone="warning" className="pricing-disclaimer-pill">
-            <svg
-              className="pricing-disclaimer-icon"
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
-              <path
-                d="M8 7.2v3.4M8 4.8v.4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-              />
-            </svg>
-            {pricing.disclaimer}
-          </Pill>
-        </footer>
+        <p className="pricing-dark-note" data-mvp-d06="true">
+          <Sparkle />
+          {pricing.receiptNotice}
+        </p>
       </div>
     </section>
   );

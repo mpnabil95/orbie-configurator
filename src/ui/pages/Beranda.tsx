@@ -22,9 +22,9 @@ export default function Beranda({
   const sold = useMemo(() => ({ ...context.catalog, selectableCards: visibleProducts(context.catalog, availability) }),
     [context, availability]);
   return (
-    <>
-      <div className="relative overflow-hidden bg-orbie-hero-flow">
-        <HeroSection context={sceneContext} />
+    <div className="beranda">
+      <div className="relative">
+        <HeroSection context={sceneContext} catalog={sold} />
         <ComponentCarouselSection catalog={sold} starter={context.starter} />
       </div>
       <AnatomySection catalog={context.catalog} />
@@ -36,6 +36,6 @@ export default function Beranda({
       />
       <FaqAccordionSection catalog={sold} />
       <CtaBannerSection catalog={sold} />
-    </>
+    </div>
   );
 }

@@ -1,62 +1,56 @@
-import type { ValidatedReferenceContext } from '../../../domain/controlledData';
+import ChromeProp from './ChromeProp';
+import { useState, type CSSProperties } from 'react';
+import { isArchived, offeredColors, visibleProducts } from '../../../application/catalogAvailability';
+import { LICHERA_SERIES, type CatalogProjection, type ValidatedReferenceContext } from '../../../domain/controlledData';
+import { useAvailability } from '../../catalog/catalogContext';
+import { localizeColorLabel, replaceTemplate } from '../../format/display';
+import { useAccountHandle } from '../../studio/accountContext';
+import type { HeroMotifResult } from './GlbStageRenderer';
 import { ROUTE_PATHS } from '../../config/routes';
 import { useLocale } from '../../i18n/localeContext';
 import { CapsuleButton, Pill, Sparkle } from '../shared/primitives';
+import { motifSlug, motifSwatch } from './motifSwatches';
 import Interactive3DStage from './Interactive3DStage';
 
-function BentoIcon({ icon }: { readonly icon: string }) {
-  if (icon === 'sparkle') {
-    return <Sparkle className="h-6 w-6 xl:h-7 xl:w-7" />;
-  }
-  if (icon === 'save') {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        className="h-6 w-6 xl:h-7 xl:w-7"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
-        <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" />
-        <path d="M7 3v4a1 1 0 0 0 1 1h7" />
-      </svg>
-    );
-  }
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-6 w-6 xl:h-7 xl:w-7"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-    </svg>
-  );
-}
-
-/**
- * Hero Beranda ORBIÉ — DESIGN.md §6.1.
- * Grid 3 kolom asimetris: kiri eyebrow, H1, body, CTA, badge MVP;
- * tengah Interactive3DStage; kanan 3 kartu bento.
- */
-export default function HeroSection({ context }: { readonly context: ValidatedReferenceContext }) {
-  const { copy } = useLocale();
+export default function HeroSection({ context, catalog }: {
+  readonly context: ValidatedReferenceContext;
+  readonly catalog: CatalogProjection;
+}) {
+  const { copy, locale } = useLocale();
   const hero = copy.home.hero;
-  const eyebrowParts = hero.eyebrow.split(' ');
-  const eyebrowGlyph = eyebrowParts[0];
-  const eyebrowText = eyebrowParts.slice(1).join(' ');
+  const availability = useAvailability();
+  const hasCloud = useAccountHandle() !== null;
+  const letters = visibleProducts(catalog, availability).filter(product => product.series === LICHERA_SERIES);
+  const motifs = new Set(letters.flatMap(product => offeredColors(product, availability).map(color => color.colorId)));
+  const starterLetter = context.starter.instances.find(
+    instance => context.catalog.productById[instance.productId].series === LICHERA_SERIES,
+  );
+  const letterProduct = starterLetter && catalog.productById[starterLetter.productId];
+  const offered = letterProduct && !isArchived(availability, letterProduct.id)
+    ? offeredColors(letterProduct, availability, starterLetter?.colorId) : [];
+  const [choice, setChoice] = useState<{ instanceId: string; colorId: string; attempt: number }>();
+  const [result, setResult] = useState<HeroMotifResult>();
+  const requested = starterLetter && choice?.instanceId === starterLetter.id
+    && offered.some(color => color.colorId === choice.colorId)
+    ? choice.colorId : starterLetter?.colorId;
+  const activeResult = result?.context === context ? result : undefined;
+  const failed = activeResult?.kind === 'failed' && activeResult.colorId === requested;
+  const ready = activeResult?.kind === 'ready' || activeResult?.kind === 'failed';
+  const selected = failed ? activeResult.shownColorId : requested;
+  const selectedMotif = offered.find(color => color.colorId === selected);
+  const selectedCharacter = selected
+    ? hero.motifCharacters[motifSlug(selected) as keyof typeof hero.motifCharacters]
+      ?? hero.motifCharacterFallback
+    : '';
+  const pending = !failed && (ready
+    ? activeResult.shownColorId !== requested
+    : requested !== starterLetter?.colorId);
 
   return (
-    <section className="relative overflow-hidden bg-transparent">
+    <section className="beranda-hero relative overflow-hidden">
+      <ChromeProp asset="chains" className="hero-chrome-chains" eager />
+      <ChromeProp asset="chains" className="hero-chrome-chains hero-chrome-chains--echo" />
+      <ChromeProp asset="star" className="chrome-float chrome-float--hero" />
       <svg
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block"
@@ -85,87 +79,147 @@ export default function HeroSection({ context }: { readonly context: ValidatedRe
           strokeWidth="1"
         />
       </svg>
-      <div className="relative mx-auto w-full max-w-[1600px] px-6 lg:px-10 xl:px-12 2xl:max-w-[1800px]">
-        <div className="grid grid-cols-1 items-center gap-6 py-6 lg:min-h-[calc(100vh-72px)] lg:grid-cols-[1.025fr_1.15fr_1.025fr] lg:gap-8 lg:py-8 xl:min-h-[calc(100vh-76px)] xl:grid-cols-[1.025fr_1.2fr_1.025fr] xl:gap-10">
-          <div className="flex min-w-0 flex-col items-start justify-center lg:self-stretch">
+      <div className="relative mx-auto w-full max-w-[1600px] px-6 lg:px-10 2xl:max-w-[1800px] 2xl:px-12">
+        <div className="beranda-hero-layout grid items-center gap-6 py-10">
+          <div className="beranda-hero-copy flex min-w-0 flex-col items-start justify-center self-center">
             <Pill tone="eyebrow-gloss" className="gap-2 px-4 py-2 xl:text-[13px]">
               <span className="text-[#5263FF]" aria-hidden="true">
-                {eyebrowGlyph}
+                ✦
               </span>
-              <span>{eyebrowText}</span>
+              <span>{hero.eyebrow}</span>
             </Pill>
 
-            <div className="mt-5 flow-root w-full max-w-[300px] sm:max-w-[360px] lg:max-w-[390px] xl:max-w-[490px] 2xl:max-w-[520px]">
-              <h1 className="sr-only">{`${hero.headlineTop} ${hero.headlineAccent}`}</h1>
+            <h1 className="hero-headline mt-3 max-w-full">
+              <span className="sr-only">{hero.headlineTop} {hero.headlineAccent}</span>
               <img
-                src={`${import.meta.env.BASE_URL}image/hero-custom-bag-charms.webp`}
+                src={`${import.meta.env.BASE_URL}image/y2k/hero-custom-bag-charms.webp`}
+                className="hero-headline-art"
+                width={1400}
+                height={1050}
                 alt=""
                 aria-hidden="true"
                 draggable={false}
-                className="-ml-[7.6%] -mt-[13.45%] -mb-[13.06%] h-auto w-full select-none object-contain"
+                loading="eager"
+                decoding="async"
               />
-            </div>
+            </h1>
 
-            <p data-aos="up" className="mt-5 max-w-[480px] text-[15px] leading-[1.6] text-ink-muted xl:text-[17px]">{hero.body}</p>
+            <p data-aos="up" className="mt-4 max-w-[520px] text-[15px] leading-[1.55] text-ink-muted xl:text-[15.5px]">{hero.body}</p>
 
-            <div data-aos="up" className="mt-7 flex flex-wrap items-center gap-3.5">
+            <div data-aos="up" className="mt-6 flex flex-wrap items-center gap-3.5">
               <CapsuleButton
                 to={ROUTE_PATHS.studio}
                 variant="primary-save"
-                className="orbie-hero-cta h-12 xl:h-[52px] border border-white/30 bg-gradient-to-b from-[#697DFF] to-[#4A5BFF] px-7 text-[14px] font-semibold text-white xl:px-8 xl:text-[15px] shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.48),0_8px_20px_rgba(82,99,255,0.28)] transition-all hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5263FF]"
+                className="orbie-hero-cta min-h-12 px-6 py-3 text-[14.5px] font-semibold xl:min-h-[52px]"
               >
                 {hero.ctaPrimary}
               </CapsuleButton>
               <CapsuleButton
                 to={ROUTE_PATHS.catalog}
                 variant="secondary"
-                className="orbie-hero-secondary h-12 xl:h-[52px] border border-[#B8C3D5] bg-white px-7 text-[14px] font-semibold text-[#25243A] xl:px-8 xl:text-[15px] shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_4px_12px_rgba(37,36,58,0.06)] hover:border-[#5263FF]/50"
+                className="orbie-hero-secondary min-h-12 px-6 py-3 text-[14.5px] font-semibold xl:min-h-[52px]"
               >
                 {hero.ctaSecondary}
               </CapsuleButton>
             </div>
 
             <Pill
-              tone="info-gloss"
-              className="mt-5 gap-2 whitespace-normal px-4 py-2 text-[12px] leading-snug xl:text-[13px]"
+              tone="soft"
+              className="mt-4 gap-2 whitespace-normal px-4 py-2 text-[12px] leading-snug xl:text-[13px]"
             >
               {hero.badge}
             </Pill>
           </div>
 
-          <div className="flex min-w-0 items-center justify-center lg:self-stretch">
-            <Interactive3DStage context={context} />
+          <div className="hero-stage-column flex min-w-0 items-center justify-center self-center">
+            <Interactive3DStage context={context}
+              motifInstanceId={starterLetter?.id} motifColorId={requested} motifAttempt={choice?.attempt ?? 0} onMotifResult={setResult} />
           </div>
 
-          <ul className="flex w-full min-w-0 flex-col justify-center gap-4 self-center xl:gap-5" aria-label={hero.headlineTop}>
-            {hero.bentoCards.map((card) => {
-              const badgeTone =
-                card.icon === 'layers'
-                  ? 'badge-blue'
-                  : card.icon === 'sparkle'
-                    ? 'badge-lilac'
-                    : 'badge-pink';
-              return (
-                <li data-aos="up"
-                  key={card.tag}
-                  className="rounded-[18px] border border-[#B8C3D5] bg-white/95 px-5 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_4px_16px_rgba(37,36,58,0.05)] xl:px-7 xl:py-6"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <Pill tone={badgeTone} className="px-3.5 py-1 text-[11px] xl:text-[12px]">{card.tag}</Pill>
-                    <span aria-hidden="true" className="shrink-0 text-[#5A627A] opacity-100">
-                      <BentoIcon icon={card.icon} />
-                    </span>
-                  </div>
-                  <h2 className="mt-3.5 font-display text-[16px] font-semibold leading-snug text-deep-ink xl:text-[18px]">
-                    {card.title}
-                  </h2>
-                  <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-[1.5] text-ink-muted xl:text-[15px]">{card.desc}</p>
-                </li>
-              );
-            })}
+          <ul className="beranda-hero-highlights grid w-full min-w-0 gap-4 self-center xl:gap-5">
+            <li className="rounded-card border border-chrome-silver bg-paper-white px-5 py-5">
+              <HighlightHeader number="01" title={hero.collection} icon="motif" />
+              <p className="mt-2 text-sm text-ink-muted">
+                {replaceTemplate(hero.collectionFacts, { letters: letters.length, motifs: motifs.size })}
+              </p>
+              {starterLetter && offered.length > 1 && activeResult?.kind !== 'unavailable' ? (
+                <div className="mt-3">
+                  <fieldset className="hero-motif-picker min-w-0">
+                    <legend className="sr-only">{hero.motif}</legend>
+                    <p className="hero-motif-hint">{hero.motifHint}</p>
+                    <p className="hero-motif-current">
+                      <span className="hero-motif-active-badge">
+                        <span className="hero-motif-active-swatch" aria-hidden="true"
+                          style={{ '--motif-swatch': motifSwatch(selected ?? '') } as CSSProperties} />
+                        {hero.motifActiveLabel}
+                      </span>
+                      <strong>{selectedMotif && localizeColorLabel(selectedMotif, locale)}</strong>
+                    </p>
+                    <p className="hero-motif-character">{selectedCharacter}</p>
+                    <div className="hero-motif-grid">
+                      {offered.map(color => {
+                        const label = localizeColorLabel(color, locale);
+                        return (
+                          <label key={color.colorId} className="hero-motif-choice" title={label}>
+                            <input className="sr-only" type="radio" name="hero-motif" value={color.colorId}
+                              aria-label={label} checked={color.colorId === selected}
+                              onChange={() => {
+                                if (failed) setResult({ context, kind: 'ready', shownColorId: activeResult.shownColorId });
+                                setChoice(previous => ({ instanceId: starterLetter.id, colorId: color.colorId, attempt: (previous?.attempt ?? 0) + 1 }));
+                              }} />
+                            <span className="hero-motif-swatch" aria-hidden="true"
+                              style={{ '--motif-swatch': motifSwatch(color.colorId) } as CSSProperties} />
+                            <span className="hero-motif-name">{label}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                  <span role="status" className="block text-xs text-ink-muted">
+                    {failed ? hero.motifError : pending ? hero.motifLoading : ''}
+                  </span>
+                </div>
+              ) : (
+                <a className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline" href="#anatomi">{hero.anatomy}</a>
+              )}
+            </li>
+            <li className="rounded-card border border-chrome-silver bg-paper-white px-5 py-5">
+              <HighlightHeader number="02" title={hero.studioBadge} icon="studio" />
+              <h2 className="mt-2 font-display text-lg font-semibold">{hero.tryTitle}</h2>
+              <p className="mt-1 text-sm text-ink-muted">{hero.tryBody}</p>
+            </li>
+            <li className="rounded-card border border-chrome-silver bg-paper-white px-5 py-5">
+              <HighlightHeader number="03" title={hero.saveBadge} icon="save" />
+              <h2 className="mt-2 font-display text-lg font-semibold">{hero.saveTitle}</h2>
+              <p className="mt-1 text-sm text-ink-muted">{hero.saveBody}{hasCloud ? ' ' + hero.cloud : ''}</p>
+            </li>
           </ul>
         </div>
       </div>
     </section>
+  );
+}
+
+function HighlightHeader({ number, title, icon }: {
+  readonly number: string;
+  readonly title: string;
+  readonly icon: 'motif' | 'studio' | 'save';
+}) {
+  const label = <><span aria-hidden="true">{number} // </span>{title}</>;
+  return (
+    <div className="hero-highlight-header">
+      {icon === 'motif'
+        ? <h2 className="hero-chrome-pill">{label}</h2>
+        : <span className="hero-chrome-pill">{label}</span>}
+      <span className="hero-chrome-icon" aria-hidden="true">
+        {icon === 'motif' ? <Sparkle /> : (
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+            {icon === 'studio'
+              ? <path d="m10 2 7 4v8l-7 4-7-4V6l7-4ZM3 6l7 4 7-4m-7 4v8" />
+              : <path d="M5 3h10v15l-5-3-5 3V3Z" />}
+          </svg>
+        )}
+      </span>
+    </div>
   );
 }

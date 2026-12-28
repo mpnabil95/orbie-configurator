@@ -7,118 +7,13 @@ import {
 } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocale } from '../i18n/localeContext';
-import type { Locale } from '../i18n';
+import { useAccountHandle } from '../studio/accountContext';
 import { HOME_ANCHORS, ROUTE_PATHS } from '../config/routes';
 import { OrbieLogo } from './OrbieLogo';
+import Marquee from '../components/shared/Marquee';
 import { Sparkle } from '../components/shared/primitives';
 
 const ORBIE_WEBSITE = ['orbie', 'id'].join('.');
-
-interface FooterLink {
-  readonly label: string;
-  readonly to: string;
-}
-
-interface FooterContent {
-  readonly brandBadge: string;
-  readonly tagline: string;
-  readonly description: string;
-  readonly identityPills: readonly [string, string];
-  readonly exploreTitle: string;
-  readonly explore: readonly FooterLink[];
-  readonly studioTitle: string;
-  readonly localFirst: string;
-  readonly features: readonly [string, string, string, string];
-  readonly notice: string;
-  readonly marquee: readonly [string, string, string, string, string];
-  readonly copyright: string;
-  readonly bottomLinks: readonly FooterLink[];
-  readonly backToTop: string;
-  readonly footerNavAria: string;
-}
-
-const FOOTER_CONTENT: Record<Locale, FooterContent> = {
-  id: {
-    brandBadge: '3D DIY CHARM STUDIO',
-    tagline: 'Rancang di 3D, Wujudkan Gayamu.',
-    description:
-      'Racik bag charm versimu sendiri langsung di browser desktop. Bebas mix & match komponen katalog referensi tanpa login dan tanpa checkout.',
-    identityPills: ['@orbie.id', ORBIE_WEBSITE],
-    exploreTitle: 'JELAJAHI',
-    explore: [
-      { label: 'Beranda', to: ROUTE_PATHS.home },
-      { label: 'Komponen', to: HOME_ANCHORS.components },
-      { label: 'Alur Rakit', to: HOME_ANCHORS.flow },
-      { label: 'Harga Simulasi', to: HOME_ANCHORS.pricing },
-      { label: 'Pertanyaan Umum', to: HOME_ANCHORS.faq },
-    ],
-    studioTitle: 'STUDIO & TRANSPARANSI',
-    localFirst: 'Local-First',
-    features: [
-      '{count} komponen katalog referensi tervalidasi',
-      'Estimasi harga simulasi dalam Rupiah (IDR)',
-      'Lima slot desain lokal',
-      'Tanpa akun, tanpa login, tanpa checkout',
-    ],
-    notice:
-      'Mode referensi digital — bukan klaim fisik atau transaksi checkout.',
-    marquee: [
-      'RANCANG DI 3D, WUJUDKAN GAYAMU',
-      '{count} KOMPONEN REFERENSI',
-      'LIMA SLOT LOKAL',
-      'TANPA LOGIN & CHECKOUT',
-      'HARGA SIMULASI IDR',
-    ],
-    copyright: '© 2026 ORBIÉ - Design in 3D, Wear Your Orbit.',
-    bottomLinks: [
-      { label: 'Katalog', to: ROUTE_PATHS.catalog },
-      { label: 'Studio 3D', to: ROUTE_PATHS.studio },
-      { label: 'Desain Tersimpan', to: ROUTE_PATHS.saved },
-    ],
-    backToTop: 'Kembali ke atas',
-    footerNavAria: 'Navigasi footer',
-  },
-  en: {
-    brandBadge: '3D DIY CHARM STUDIO',
-    tagline: 'Design in 3D. Wear Your Orbit.',
-    description:
-      'Craft your own bag charm right in your desktop browser. Mix and match reference catalog components with no login and no checkout.',
-    identityPills: ['@orbie.id', ORBIE_WEBSITE],
-    exploreTitle: 'EXPLORE',
-    explore: [
-      { label: 'Home', to: ROUTE_PATHS.home },
-      { label: 'Components', to: HOME_ANCHORS.components },
-      { label: 'Build Flow', to: HOME_ANCHORS.flow },
-      { label: 'Simulated Pricing', to: HOME_ANCHORS.pricing },
-      { label: 'FAQ', to: HOME_ANCHORS.faq },
-    ],
-    studioTitle: 'STUDIO & TRANSPARENCY',
-    localFirst: 'Local-First',
-    features: [
-      '{count} validated reference catalog components',
-      'Simulated price estimate in Rupiah (IDR)',
-      'Five local design slots',
-      'No account, no login, no checkout',
-    ],
-    notice:
-      'Digital reference mode — not a physical claim or checkout transaction.',
-    marquee: [
-      'DESIGN IN 3D, WEAR YOUR STYLE',
-      '{count} REFERENCE COMPONENTS',
-      'FIVE LOCAL SLOTS',
-      'NO LOGIN & CHECKOUT',
-      'SIMULATED IDR PRICE',
-    ],
-    copyright: '© 2026 ORBIÉ - Design in 3D, Wear Your Orbit.',
-    bottomLinks: [
-      { label: 'Catalog', to: ROUTE_PATHS.catalog },
-      { label: '3D Studio', to: ROUTE_PATHS.studio },
-      { label: 'Saved Designs', to: ROUTE_PATHS.saved },
-    ],
-    backToTop: 'Back to top',
-    footerNavAria: 'Footer navigation',
-  },
-};
 
 function InstagramIcon() {
   return (
@@ -278,7 +173,7 @@ function FooterChamferedCard({
     <div data-aos="up" ref={frameRef} className={`footer-card ${className}`.trim()}>
       {path ? (
         <svg className="footer-card-fill" {...svgProps}>
-          <path d={path} fill="#FFFFFF" />
+          <path d={path} fill="var(--footer-card-fill)" />
         </svg>
       ) : null}
 
@@ -289,7 +184,7 @@ function FooterChamferedCard({
           <path
             d={path}
             fill="none"
-            stroke="#B8C3D5"
+            stroke="var(--footer-card-rim)"
             strokeWidth="2"
             strokeLinejoin="miter"
           />
@@ -301,38 +196,24 @@ function FooterChamferedCard({
 
 /** ORBIÉ footer — solid Soft Y2K / Chrome Pop with infinite marquee. */
 export default function Footer({ componentCount }: { readonly componentCount: number }) {
-  const { locale } = useLocale();
-  const content = FOOTER_CONTENT[locale];
+  const { copy } = useLocale();
+  const content = copy.footer;
+  const hasCloud = useAccountHandle() !== null;
+  const features = hasCloud ? [...content.features, content.cloud] : content.features;
+  const explorePaths = [ROUTE_PATHS.home, HOME_ANCHORS.components, HOME_ANCHORS.flow, HOME_ANCHORS.pricing, HOME_ANCHORS.faq];
+  const bottomLinks = [
+    { label: copy.nav.catalog, to: ROUTE_PATHS.catalog },
+    { label: copy.nav.studio, to: ROUTE_PATHS.studio },
+    { label: copy.nav.saved, to: ROUTE_PATHS.saved },
+  ];
   const withCount = (text: string) => text.replace('{count}', String(componentCount));
   const logoSrc = `${import.meta.env.BASE_URL}image/header-nav.png`;
-  const marqueeGroupItems = [...content.marquee, ...content.marquee];
 
   const backToTop = () => {
     if (typeof window === 'undefined') return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
   };
-
-  const renderMarqueeGroup = (group: 'a' | 'b', hidden: boolean) => (
-    <div
-      className="footer-marquee-group"
-      aria-hidden={hidden ? 'true' : undefined}
-    >
-      {marqueeGroupItems.map((item, index) => {
-        const isDuplicate = index >= content.marquee.length;
-        return (
-          <span
-            key={`${group}-${index}`}
-            className="footer-marquee-item"
-            aria-hidden={!hidden && isDuplicate ? 'true' : undefined}
-          >
-            <Sparkle className="footer-marquee-sparkle" />
-            <span>{withCount(item)}</span>
-          </span>
-        );
-      })}
-    </div>
-  );
 
   return (
     <footer className="footer-shell">
@@ -345,19 +226,14 @@ export default function Footer({ componentCount }: { readonly componentCount: nu
         <Sparkle className="footer-sparkle footer-sparkle--lilac-card-bottom" />
       </div>
 
-      <div className="footer-marquee">
-        <div className="footer-marquee-track">
-          {renderMarqueeGroup('a', false)}
-          {renderMarqueeGroup('b', true)}
-        </div>
-      </div>
+      <Marquee items={content.marquee.map(withCount)} pauseLabel={copy.marquee.pause} resumeLabel={copy.marquee.resume} />
 
       <div className="footer-main">
         <div className="footer-container footer-grid">
           <section data-aos="up" className="footer-brand">
             <div className="footer-brand-row">
               <OrbieLogo src={logoSrc} className="footer-brand-logo" />
-              <span className="footer-brand-badge">{content.brandBadge}</span>
+              <span className="footer-brand-badge">{copy.common.brandSub}</span>
             </div>
 
             <p className="footer-tagline">{content.tagline}</p>
@@ -366,11 +242,11 @@ export default function Footer({ componentCount }: { readonly componentCount: nu
             <div className="footer-identity-pills">
               <span className="footer-identity-pill">
                 <InstagramIcon />
-                {content.identityPills[0]}
+                {'@orbie.id'}
               </span>
               <span className="footer-identity-pill">
                 <GlobeIcon />
-                {content.identityPills[1]}
+                {ORBIE_WEBSITE}
               </span>
             </div>
           </section>
@@ -382,13 +258,13 @@ export default function Footer({ componentCount }: { readonly componentCount: nu
             </h2>
 
             <ul className="footer-explore-list">
-              {content.explore.map((link, index) => (
-                <li key={link.to}>
-                  <Link to={link.to} className="footer-explore-link">
+              {explorePaths.map((to, index) => (
+                <li key={to}>
+                  <Link to={to} className="footer-explore-link">
                     <span className="footer-explore-number">
                       {String(index + 1).padStart(2, '0')}
                     </span>
-                    <span>{link.label}</span>
+                    <span>{content.links[index]}</span>
                   </Link>
                 </li>
               ))}
@@ -400,13 +276,13 @@ export default function Footer({ componentCount }: { readonly componentCount: nu
               <h2 className="footer-card-title">{content.studioTitle}</h2>
               <span className="footer-local-pill">
                 <span className="footer-local-dot" />
-                {content.localFirst}
+                {content.guest}
               </span>
             </div>
 
             <div className="footer-card-body">
               <ul className="footer-card-features">
-                {content.features.map((feature, index) => (
+                {features.map((feature, index) => (
                   <li key={withCount(feature)} className="footer-card-feature">
                     <Sparkle
                       className={`footer-feature-sparkle ${
@@ -434,7 +310,7 @@ export default function Footer({ componentCount }: { readonly componentCount: nu
           <p className="footer-copyright">{content.copyright}</p>
 
           <nav className="footer-bottom-links" aria-label={content.footerNavAria}>
-            {content.bottomLinks.map((link, index) => (
+            {bottomLinks.map((link, index) => (
               <Fragment key={link.to}>
                 {index > 0 ? (
                   <span className="footer-bottom-separator" aria-hidden="true" />

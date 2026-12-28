@@ -46,9 +46,19 @@ it('mentions cloud saving in the FAQ only where it exists', () => {
   const home = (services: CloudServices | null) => renderToStaticMarkup(<LocaleProvider><MemoryRouter>
     <AppRoutes context={context} cloud={services} /></MemoryRouter></LocaleProvider>);
   const services = createCloudServices({ VITE_API_BASE_URL: 'http://api.test' }, { hostname: '', cookies: { read: () => '', write: () => {} } });
-  expect(home(null)).toContain('tanpa akun, cloud, atau simpan otomatis');
-  expect(home(services)).toContain('Dengan akun, desain tersimpan di cloud');
-  expect(home(services)).not.toContain('tanpa akun, cloud, atau simpan otomatis');
+  const sections = (html: string) => [
+    html.slice(html.indexOf('id="faq"'), html.indexOf('</section>', html.indexOf('id="faq"'))),
+    html.slice(html.indexOf('<footer class="footer-shell"')),
+  ];
+  for (const section of sections(home(null))) {
+    expect(section).toMatch(/lima slot/i);
+    expect(section).not.toContain('tautan berbagi');
+  }
+  for (const section of sections(home(services))) {
+    expect(section).toMatch(/lima slot/i);
+    expect(section).toContain('cloud');
+    expect(section).toContain('tautan berbagi');
+  }
 });
 
 it('adds only a sign-in button for guests and sends nothing', () => {
