@@ -1,110 +1,74 @@
+import { useState } from 'react';
 import { validName } from '../../../persistence/designRepository';
 import type { StudioControllerHandle } from '../../studio/useStudioController';
-import type { ControlledIdentities } from '../../../domain/controlledData';
-import type { SiteCopy } from '../../i18n/id';
-import { replaceTemplate } from '../../format/display';
 import { useLocale } from '../../i18n/localeContext';
-import { cloudCopy } from '../../i18n/cloud';
-import { workspaceCopy } from '../../i18n/workspace';
-import { OrbieLogomark } from '../../layout/OrbieLogo';
+import { studioWorkspace } from '../../i18n/studioWorkspace';
 
-export default function WorkspaceToolbar({
-  copy,
-  identities,
-  onOpen,
-  onSave,
-  session,
-  onName,
-  onReset,
-  onUndo,
-  onRedo,
-  canUndo,
-  canRedo,
-}: {
-  readonly copy: SiteCopy['studio']['toolbar'];
-  readonly identities: ControlledIdentities;
+const button = 'studio-button';
+const menu = 'grid gap-1 rounded-card border border-chrome-silver bg-paper-white p-2';
+
+export default function WorkspaceToolbar({ onOpen, onSave, session, onName, onReset, onShare, shareStatus }: {
   readonly onOpen: () => void;
   readonly onSave: (mode: 'update' | 'new') => void;
   readonly session: StudioControllerHandle['session'];
   readonly onName: (name: string) => void;
   readonly onReset: () => void;
-  readonly onUndo: () => void;
-  readonly onRedo: () => void;
-  readonly canUndo: boolean;
-  readonly canRedo: boolean;
+  readonly onShare?: () => void;
+  readonly shareStatus: string;
 }) {
-  const { locale, copy: { persistence } } = useLocale();
-  const nameValid = validName(session.displayName);
+  const { locale, copy } = useLocale();
+  const labels = studioWorkspace[locale];
   const locked = session.busy || !!session.dialog;
-  const labels = workspaceCopy[locale];
-  const catalogTag = replaceTemplate(copy.catalogTag, {
-    catalogId: identities.catalogId,
-    catalogVersion: identities.catalogVersion,
-  });
+  const bound = session.linkedSlotId !== null;
+  const [draft, setDraft] = useState<string | null>(null);
+  const nameValid = validName(draft ?? session.displayName);
+  function finish() {
+    if (draft !== null && validName(draft)) {
+      onName(draft);
+      setDraft(null);
+    }
+  }
 
-  return (
-    <header className="border-b border-chrome-silver/70 bg-paper-white">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 md:min-h-14 md:px-8">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-          <OrbieLogomark className="h-7 w-7 shrink-0" />
-          <h1 className="font-display text-lg font-bold leading-tight text-deep-ink sm:text-xl">
-            {copy.title}
-          </h1>
-          <span
-            data-catalog-identity=""
-            className="inline-flex items-center gap-2 rounded-pill border border-lilac bg-frost-white px-3 py-1 text-xs font-medium text-deep-ink"
-          >
-            <span
-              className="h-2 w-2 rounded-full bg-status-success ring-1 ring-chrome-silver"
-              aria-hidden="true"
-            />
-            {catalogTag}
-          </span>
+  return <header className="studio-workspace-bar relative z-20 flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-chrome-silver bg-paper-white px-4 py-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <h1 className="sr-only">{copy.studio.toolbar.title}</h1>
+      <label>
+        <span className="sr-only">{copy.persistence.name}</span>
+        <input className="studio-button studio-design-name w-56 min-w-0 font-semibold"
+          placeholder={labels.draft} value={draft ?? session.displayName} readOnly={locked} aria-invalid={!nameValid}
+          aria-describedby={!nameValid ? 'design-name-error' : undefined}
+          onChange={event => setDraft(event.target.value)} onBlur={finish}
+          onKeyDown={event => {
+            if (event.key === 'Enter') { event.preventDefault(); finish(); }
+            if (event.key === 'Escape') { event.preventDefault(); setDraft(null); }
+          }} />
+      </label>
+      {!nameValid && <span role="alert" id="design-name-error" className="text-xs">{copy.persistence.nameError}</span>}
+      <span data-persistence-status={session.isDirty ? 'dirty' : bound ? 'linked' : 'unsaved'} className="studio-save-status" role="status">
+        {!bound ? copy.persistence.unsaved : session.isDirty ? copy.persistence.dirty : labels.saved}
+      </span>
+      {shareStatus && <span role="status" className="max-w-60 break-all text-xs">{shareStatus}</span>}
+    </div>
+    <div className="flex flex-wrap items-center gap-1">
+      <button type="button" className={button} disabled={locked} onClick={onOpen}>{copy.studio.toolbar.openDesign}</button>
+      <button type="button" className={button + ' studio-primary'} data-persistence-trigger
+        disabled={locked || !nameValid || (bound && !session.isDirty && draft === null)}
+        onClick={() => { finish(); onSave(bound ? 'update' : 'new'); }}>{labels.save}</button>
+      {bound && <details className="studio-disclosure">
+        <summary className={button + ' cursor-pointer list-none'} aria-label={labels.saveOptions}>▾</summary>
+        <div className={menu}><button type="button" className={button} data-persistence-trigger disabled={locked || !nameValid}
+          onClick={() => {
+            finish();
+            onSave('new');
+          }}>{labels.saveNew}</button></div>
+      </details>}
+      <details className="studio-disclosure">
+        <summary className={button + ' cursor-pointer list-none'} aria-label={labels.more}>⋯</summary>
+        <div className={menu}>
+          <button type="button" className={button} data-persistence-trigger disabled={locked} onClick={onReset}>{labels.reset}</button>
+          {onShare && <button type="button" className={button} disabled={locked} onClick={onShare}>{labels.share}</button>}
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            data-persistence-status={session.isDirty ? 'dirty' : session.linkedSlotId ? 'linked' : 'unsaved'}
-            className="inline-flex items-center gap-2 rounded-pill border border-chrome-silver bg-paper-white px-3 py-2 text-xs font-medium text-deep-ink"
-          >
-            <span className="h-2 w-2 rounded-full bg-chrome-silver" aria-hidden="true" />
-            {session.linkedSlotId
-              ? session.remote ? cloudCopy[locale].linked : replaceTemplate(persistence.linked, { slot: session.linkedSlotId })
-              : persistence.unsaved}
-            {session.isDirty && ' · ' + persistence.dirty}
-          </span>
-
-          <button
-            type="button"
-            onClick={onOpen}
-            className="whitespace-nowrap rounded-pill border border-chrome-silver bg-paper-white px-4 py-2 text-sm font-medium text-deep-ink transition-colors hover:border-lilac hover:bg-frost-white"
-          >
-            {copy.openDesign}
-          </button>
-
-          <label className="grid gap-1 text-xs">
-            {persistence.name}
-            <input className="rounded-card border border-chrome-silver px-2 py-1" value={session.displayName}
-              onChange={event => onName(event.target.value)} readOnly={locked}
-              aria-invalid={!nameValid} aria-describedby={!nameValid ? 'design-name-error' : undefined} />
-            {!nameValid && <span id="design-name-error" role="alert">{persistence.nameError}</span>}
-          </label>
-          <button type="button" disabled={locked || !nameValid || !session.linkedSlotId || !session.isDirty}
-            onClick={() => onSave('update')} className="orbie-btn orbie-btn--blue px-4 py-2 text-sm disabled:opacity-50">
-            {persistence.saveChanges}
-          </button>
-          <button type="button" disabled={locked || !nameValid} data-persistence-trigger onClick={() => onSave('new')}
-            className="rounded-pill border border-chrome-silver px-4 py-2 text-sm disabled:opacity-50">
-            {persistence.saveNew}
-          </button>
-          <button type="button" disabled={locked} data-persistence-trigger onClick={onReset}
-            className="rounded-pill border border-chrome-silver px-4 py-2 text-sm disabled:opacity-50">
-            {persistence.resetStarter}
-          </button>
-          <button type="button" disabled={locked || !canUndo} aria-keyshortcuts="Control+Z Meta+Z" onClick={onUndo} className="rounded-pill border border-chrome-silver px-4 py-2 text-sm disabled:opacity-50">{labels.undo}</button>
-          <button type="button" disabled={locked || !canRedo} onClick={onRedo} className="rounded-pill border border-chrome-silver px-4 py-2 text-sm disabled:opacity-50">{labels.redo}</button>
-        </div>
-      </div>
-    </header>
-  );
+      </details>
+    </div>
+  </header>;
 }

@@ -1,3 +1,4 @@
+import { studioWorkspace } from './i18n/studioWorkspace';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createRef } from 'react';
@@ -49,7 +50,7 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(html).toContain('TOTAL SIMULASI STARTER');
   });
 
-  it.each(['/', '/katalog', '/desain-tersimpan', '/studio', '/tidak-ada'])(
+  it.each(['/', '/katalog', '/desain-tersimpan', '/tidak-ada'])(
     'marks elements for animate-on-scroll at %s without hiding them in the markup', path => {
       const html = renderRoute(path);
       expect(html).toContain('data-aos="');
@@ -235,31 +236,45 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(html).toContain('data-selectable-card="connector-03-split-ring"');
   });
 
-  it('renders /studio with four tabs, six pickable starter instances, and the WP-6 boundary', () => {
+  it('renders the Studio workspace with the starter assembly and compact controls', () => {
     const html = renderRoute('/studio');
-    expect(html).toContain('real-assets-v1@1.5.0');
     expect(html).toContain('Rp 8.180');
-    expect(html).toContain('data-slot-summary="0/0"');
-    expect(html).toContain('MVP-D06');
-    expect(html).toContain('data-structural-protection="MVP-D07"');
+    expect(html).toContain('data-reference-estimate=""');
+    expect(html).toContain('data-reference-disclosure=""');
+    expect(html).toContain('Tukar Base');
+    expect(html).not.toContain('Periksa kompatibilitas fixture');
+    expect(html).not.toContain('Coba kemampuan di luar cakupan');
+    expect(html).not.toContain('real-assets-v1@1.5.0');
+    expect(html).not.toContain('Instans terpilih');
+    expect(html).not.toContain('data-slot-summary');
+    expect(html).not.toContain('Kembali ke komposisi starter');
+    expect(html).not.toContain('Racik di Studio 3D ↗');
     expect(html).toContain('data-scene-viewport=""');
     expect(html).toContain('background:#232732');
     expect(html).toContain('Tangkap PNG');
-    expect(html).toContain('Konektor (4)');
-    expect(html).toContain('Rantai (4)');
-    expect(html).toContain('Charm (29)');
+    for (const tab of ['Base', 'Konektor', 'Rantai', 'Charm']) expect(html).toContain(`class="studio-segment">${tab}</button>`);
+    expect(html).not.toContain('41 item');
+    expect(html).not.toMatch(/(?:Base|Konektor|Rantai|Charm) \(\d+\)/);
+    expect(html).toContain('studio-branch');
+    expect(html).toContain('+1 titik');
+    expect(html).toContain('studio-total-value');
     expect(html).toContain('data-product-card="connector-03-split-ring"');
-    for (const instance of context.starter.instances) expect(html).toContain(`value="${instance.id}"`);
+    for (const instance of context.starter.instances) {
+      expect(html).toContain(`data-assembly-instance="${instance.id}"`);
+      expect(html).not.toContain(`value="${instance.id}"`);
+    }
     expect(html).toContain('data-persistence-status="unsaved"');
-    expect(html).toContain('Simpan Perubahan');
-    expect(html).toContain('Simpan sebagai Desain Baru');
-    expect(html).toContain('Kembali ke Desain Starter');
-    expect(html).not.toContain('data-saved-design=');
+    expect(html).toContain('>Simpan</button>');
+    expect(html).not.toContain('Simpan sebagai Baru');
+    expect(html).toContain('Reset ke Starter');
     expect(html).toContain('data-order-trigger');
     expect(html).toContain('Order / Salin Ringkasan');
     expect(html).toContain('data-order-summary-dialog');
     expect(html).toContain('Ringkasan Pesanan');
-    expect(html).toContain('SUSUNAN RAKITAN');
+    expect(html).toContain('Susunan Rakitan');
+    const workspace = html.split('data-order-summary-dialog')[0];
+    expect(workspace).not.toContain('(BOM)');
+    expect(workspace).not.toContain('data-aos=');
   });
 
   it('keeps bilingual WP-6 persistence copy and starter bundle references', () => {
@@ -425,9 +440,7 @@ describe('Studio swap-charm UX', () => {
       inLocale(locale, (
         <CatalogProvider catalog={catalog} refresh={async () => true}>
           <InspectorPanel selectedInstance={derived.selectedInstance} catalog={catalog.context.catalog}
-            fixtureCompatibility={derived.fixtureCompatibility}
-            onColorChange={() => {}} onSwapCharm={() => {}} canRemove onRemove={() => {}}
-            onCheckCompatibility={() => {}} onUnsupportedScope={() => {}} />
+            onColorChange={() => {}} onSwapCharm={() => {}} canRemove onRemove={() => {}} />
         </CatalogProvider>
       )),
     );
@@ -465,6 +478,7 @@ describe('Studio swap-charm UX', () => {
     const id = getCopy('id').studio.inspector;
     const en = getCopy('en').studio.inspector;
     expect(Object.keys(en)).toEqual(Object.keys(id));
+    expect(Object.keys(studioWorkspace.en)).toEqual(Object.keys(studioWorkspace.id));
     expect(id.swapCharm).toBe('Ganti Charm');
     expect(en.swapCharm).toBe('Swap Charm');
     expect(id.swapSelectedCharm).toBe('Ganti Charm Terpilih');
@@ -479,24 +493,17 @@ describe('Studio swap-charm UX', () => {
     expect(en.swapCharmOtherMetal).toBe('Other metal charms');
   });
 
-  it('shows the compact LICHÉRA grid, active metal quick buttons and 11 designs in the Inspector', () => {
+  it('shows compact letter and motif controls with a separate type disclosure', () => {
     const state = { ...charmState(), selectedInstanceId: activeCharm.id };
     const html = renderInspector(state);
-    const swap = html.slice(html.indexOf('data-swap-charms'));
-    expect(swap).toContain('Ganti Charm');
-    expect(swap).toContain('Ganti huruf LICHÉRA');
-    expect(swap).toContain('Charm logam cepat');
+    expect(html).toContain('Ganti jenis charm');
     expect(html.match(/data-swap-letter=/g)).toHaveLength(26);
-    expect(html.match(/data-swap-metal=/g)).toHaveLength(3);
+    expect(html.match(/data-swap-product=/g)).toHaveLength(3);
     expect(html.match(/data-color-id=/g)).toHaveLength(11);
-    const letterF = html.split('data-swap-letter="F"')[1].split('>')[0];
-    expect(letterF).toContain('aria-pressed="true"');
-    expect(html.indexOf('data-swap-charms')).toBeLessThan(html.indexOf('data-color-id='));
-
-    const english = renderInspector(state, 'en');
-    expect(english).toContain('Swap Charm');
-    expect(english).toContain('Swap LICHÉRA letter');
-    expect(english).toContain('Quick metal charms');
+    expect(html.split('data-swap-letter="F"')[1].split('>')[0]).toContain('selected=""');
+    expect(html).toContain('Golden Crystal');
+    expect(html).not.toContain('Ring Gantung');
+    expect(renderInspector(state, 'en')).toContain('Change charm type');
   });
 
   it('disables archived letters and hides archived metal charms from swap choices', () => {
@@ -514,8 +521,8 @@ describe('Studio swap-charm UX', () => {
     const letterC = html.split('data-swap-letter="C"')[1].split('>')[0];
     expect(letterA).toContain('disabled=""');
     expect(letterC).not.toContain('disabled=""');
-    expect(html).not.toContain('data-swap-metal="charm-03-mini-star"');
-    expect(html.match(/data-swap-metal=/g)).toHaveLength(2);
+    expect(html).not.toContain('data-swap-product="charm-03-mini-star"');
+    expect(html.match(/data-swap-product=/g)).toHaveLength(2);
   });
 
   it('offers other active metal charms plus eligible LICHÉRA letters when a metal charm is selected', () => {
@@ -524,14 +531,12 @@ describe('Studio swap-charm UX', () => {
       selectedInstanceId: activeCharm.id,
     };
     const html = renderInspector(state);
-    expect(html).toContain('Charm logam lain');
-    expect(html).not.toContain('Charm logam cepat');
-    expect(html).not.toContain('data-swap-metal="charm-01-double-starburst"');
-    expect(html.match(/data-swap-metal=/g)).toHaveLength(2);
-    expect(html.match(/data-swap-letter=/g)).toHaveLength(26);
+    expect(html).toContain('Ganti jenis charm');
+    expect(html).not.toContain('data-swap-product="charm-01-double-starburst"');
+    expect(html.match(/data-swap-product=/g)).toHaveLength(28);
   });
 
-  it('renders in-place swap as the primary card action and add-as-new only with an open port', () => {
+  it('renders one separate replacement action and an enabled Add as New in the candidate footer', () => {
     const state = {
       ...charmState(), selectedInstanceId: activeCharm.id, activeTab: 'charm' as const,
       candidate: { productId: 'charm-lichera-letter-f', colorId: 'lichera-dark-galaxy' },
@@ -541,14 +546,34 @@ describe('Studio swap-charm UX', () => {
     const html = renderStudio(state, 'id');
     expect(html).toContain('Ganti Charm Terpilih');
     expect(html).toContain('data-action="swap-selected-charm"');
-    expect(html.match(/data-action="swap-selected-charm"/g)).toHaveLength(4);
-    expect(html).toContain('data-action="add-as-new"');
+    expect(html.match(/data-action="swap-selected-charm"/g)).toHaveLength(1);
+    expect(html).toMatch(/data-action="add-candidate">\+ Tambah sebagai Baru/);
     expect(html).toContain('Tambah sebagai Baru');
 
     const english = renderStudio(state, 'en');
     expect(english).toContain('Swap Selected Charm');
     expect(english).toContain('Add as New');
-    expect(english).toContain('Swap Charm');
+    expect(english).toContain('Connection Points: Selected');
+    expect(english).toContain('+1 port');
+    for (const tab of ['Base', 'Connector', 'Chain', 'Charm']) expect(english).toContain(`class="studio-segment">${tab}</button>`);
+  });
+
+  it('keeps replacement available when every compatible bridge is archived', () => {
+    const state = {
+      ...charmState(), selectedInstanceId: activeCharm.id, activeTab: 'charm' as const,
+      candidate: { productId: 'charm-lichera-letter-f', colorId: 'lichera-dark-galaxy' },
+    };
+    const archived = { archived: true, stockQty: null, preorder: false, leadTimeDays: null, archivedColorIds: [] };
+    const html = renderStudio(state, 'id', withAvailability({
+      'connector-01-jump-ring-10mm': archived,
+      'connector-01-jump-ring-6mm': archived,
+    }));
+    expect(html).toContain(studioWorkspace.id.noTarget);
+    const add = html.match(/<button[^>]+data-action="add-candidate"[^>]*>/)?.[0];
+    const swap = html.match(/<button[^>]+data-action="swap-selected-charm"[^>]*>/)?.[0];
+    expect(add).toContain('disabled=""');
+    expect(swap).toBeDefined();
+    expect(swap).not.toContain('disabled=""');
   });
 
   it('keeps normal Add behavior on charm cards when a non-charm instance is selected', () => {
@@ -557,11 +582,14 @@ describe('Studio swap-charm UX', () => {
       candidate: { productId: 'charm-lichera-letter-f', colorId: 'lichera-dark-galaxy' },
     };
     const html = renderStudio(state);
-    expect(html).toContain('data-charm-actions="charm-lichera-letter-f"');
+    expect(html).toContain('data-candidate-footer');
     expect(html).not.toContain('data-action="swap-selected-charm"');
-    expect(html).not.toContain('data-action="add-as-new"');
-    const licheraActions = html.slice(html.indexOf('data-lichera-card'));
-    expect(licheraActions).toContain('>Tambah</button>');
+    expect(html).toMatch(/data-action="add-candidate">\+ Tambah ke Desain/);
+    expect(html.match(/data-lichera-letter=/g)).toHaveLength(26);
+    expect(html).toContain('data-lichera-letter="O"');
+    expect(html).toContain('data-lichera-letter="P"');
+    expect(html).toContain('data-lichera-letter="T"');
+    expect(html).toContain('Golden Crystal');
   });
 });
 

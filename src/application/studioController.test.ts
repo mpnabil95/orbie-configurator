@@ -273,6 +273,20 @@ describe('Studio SWAP_CHARM direct replacement and PM-R12 archive guard', () => 
     expect(redone.selectedInstanceId).toBe(charmId);
   });
 
+  it('changes the motif of the same letter in one history step and preserves selection', () => {
+    const initial = select(createStudioState(context), charmId);
+    const changed = reduceStudioState(initial, catalog, {
+      type: 'SWAP_CHARM', instanceId: charmId, productId: letterF, colorId: mystic,
+    });
+    expect(changed.notice).toBeNull();
+    expect(changed.selectedInstanceId).toBe(charmId);
+    expect(changed.history.past).toEqual([initial.history.present]);
+    expect(changed.history.present.attachments).toEqual(initial.history.present.attachments);
+    expect(changed.history.present.instances.find(instance => instance.id === charmId))
+      .toEqual({ id: charmId, productId: letterF, colorId: mystic });
+    expect(reduceStudioState(changed, catalog, { type: 'UNDO' }).history.present).toBe(initial.history.present);
+  });
+
   it('uses the picked candidate when SWAP_CHARM omits product and color', () => {
     let state = select(createStudioState(context), charmId);
     state = run(state,
