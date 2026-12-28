@@ -1,5 +1,5 @@
 /**
- * Google's own sign-in button. The script is requested only when a login dialog mounts the button,
+ * Google's own sign-in button. The script is requested only when a login dialog or page mounts the button,
  * and it opens a popup, so the page and its unsaved draft stay in place.
  */
 import type { GoogleButtonOptions } from '../application/cloudPorts';
@@ -30,7 +30,7 @@ function load(): Promise<GoogleIdentity> {
   return loading;
 }
 
-export function mountGoogleButton(clientId: string, target: HTMLElement, { locale, onToken, onError }: GoogleButtonOptions) {
+export function mountGoogleButton(clientId: string, target: HTMLElement, { locale, text = 'signin_with', width, onToken, onError }: GoogleButtonOptions) {
   let active = true;
   load().then(google => {
     if (!active) return;
@@ -39,7 +39,7 @@ export function mountGoogleButton(clientId: string, target: HTMLElement, { local
       callback: ({ credential }) => { if (active) { if (credential) onToken(credential); else onError(); } },
     });
     target.replaceChildren();
-    google.renderButton(target, { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale });
+    google.renderButton(target, { theme: 'outline', size: 'large', shape: 'pill', text, locale, ...(width ? { width } : {}) });
   }).catch(() => { if (active) onError(); });
   return () => { active = false; target.replaceChildren(); };
 }

@@ -48,6 +48,8 @@ export interface CloudServices {
   /** False when this browser certainly has no session, so guests never cause a request. */
   mayHaveSession(): boolean;
   me(): Promise<CloudResult<AccountUser>>;
+  /** How many designs this account keeps in the cloud. */
+  readonly designCount?: () => Promise<CloudResult<number>>;
   signInWithGoogle(idToken: string): Promise<CloudResult<AccountUser>>;
   /** Only present in development builds. */
   readonly signInWithPassword?: (email: string, password: string) => Promise<CloudResult<AccountUser>>;
@@ -66,6 +68,10 @@ export interface CloudServices {
 
 export interface GoogleButtonOptions {
   readonly locale: string;
+  /** Default `signin_with`. */
+  readonly text?: 'signin_with' | 'continue_with';
+  /** In pixels. Google accepts at most 400. */
+  readonly width?: number;
   readonly onToken: (idToken: string) => void;
   readonly onError: () => void;
 }

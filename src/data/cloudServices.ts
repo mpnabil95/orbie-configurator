@@ -51,6 +51,12 @@ export function createCloudServices(
     mayHaveSession: api.mayHaveSession,
     onSessionLost: api.onSessionLost,
     me: async () => toUser(await api.request('GET', '/auth/me')),
+    async designCount() {
+      const result = await api.request('GET', '/auth/me');
+      if (!result.ok) return { ok: false, code: cloudError(result) };
+      const count = (result.body as { cloudDesignCount?: unknown } | null)?.cloudDesignCount;
+      return typeof count === 'number' ? { ok: true, value: count } : { ok: false, code: 'network' };
+    },
     signInWithGoogle: idToken => signIn('/auth/google', { id_token: idToken }),
     // Written as a literal check so production builds drop this branch.
     ...(import.meta.env.DEV

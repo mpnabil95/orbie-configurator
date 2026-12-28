@@ -1,7 +1,9 @@
 import { useRef } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { matchPath, Outlet, useLocation } from 'react-router-dom';
 import CatalogNotice from '../catalog/CatalogNotice';
+import { ROUTE_PATHS } from '../config/routes';
 import { useLocale } from '../i18n/localeContext';
+import { useAccountHandle } from '../studio/accountContext';
 import Footer from './Footer';
 import Navbar from './Navbar';
 import { useScrollReveal } from './useScrollReveal';
@@ -9,6 +11,8 @@ import { useScrollReveal } from './useScrollReveal';
 export default function SiteLayout({ componentCount }: { readonly componentCount: number }) {
   const { locale } = useLocale();
   const { pathname } = useLocation();
+  // Without a cloud these addresses are a 404 page, which keeps its footer.
+  const signingIn = !!useAccountHandle() && [ROUTE_PATHS.login, ROUTE_PATHS.register].some(path => matchPath(path, pathname));
   const root = useRef<HTMLDivElement>(null);
   useScrollReveal(root, pathname);
   return (
@@ -24,7 +28,7 @@ export default function SiteLayout({ componentCount }: { readonly componentCount
       <main id="main" tabIndex={-1} className="flex-1">
         <Outlet />
       </main>
-      <Footer componentCount={componentCount} />
+      {!signingIn && <Footer componentCount={componentCount} />}
     </div>
   );
 }

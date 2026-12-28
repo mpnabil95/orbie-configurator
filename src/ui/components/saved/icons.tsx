@@ -8,7 +8,7 @@ interface IconProps {
   readonly className?: string;
 }
 
-function LineIcon({
+export function LineIcon({
   className = 'h-4 w-4',
   strokeWidth = 1.8,
   children,

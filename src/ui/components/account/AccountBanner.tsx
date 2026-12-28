@@ -1,3 +1,5 @@
+import { matchPath, useLocation } from 'react-router-dom';
+import { ROUTE_PATHS } from '../../config/routes';
 import { replaceTemplate } from '../../format/display';
 import { cloudCopy } from '../../i18n/cloud';
 import { useLocale } from '../../i18n/localeContext';
@@ -10,13 +12,16 @@ export default function AccountBanner({ account }: { readonly account: AccountHa
   const { locale } = useLocale();
   const labels = cloudCopy[locale];
   const { state: { status, user, switched, error, loginOpen }, controller } = account;
+  const { pathname } = useLocation();
   if (loginOpen) return null;
+  // The account page shows these two states itself.
+  if ((status === 'expired' || status === 'unreachable') && matchPath(ROUTE_PATHS.account, pathname)) return null;
   const banner = status === 'expired' ? {
     text: labels.expired,
     actions: [[labels.signInAgain, controller.openLogin], [labels.asGuest, controller.continueAsGuest]] as const,
   } : status === 'unreachable' ? {
     text: labels.unreachable, actions: [[labels.retry, () => void controller.resume()]] as const,
-  } : error ? {
+  } : error && status === 'signed-in' ? {
     text: labels.signOutFailed, actions: [[labels.close, controller.dismiss]] as const,
   } : switched ? {
     text: replaceTemplate(labels.switched, { name: user?.name ?? '' }), actions: [[labels.close, controller.dismiss]] as const,

@@ -1,7 +1,7 @@
 import type { CloudError } from '../../application/cloudPorts';
 
 const id = {
-  signIn: 'Masuk', signOut: 'Keluar', signedInAs: 'Masuk sebagai {name}', checking: 'Memeriksa akun…',
+  signIn: 'Masuk', signOut: 'Keluar', checking: 'Memeriksa akun…',
   loginTitle: 'Masuk ke akun ORBIÉ',
   loginBody: 'Simpan desain ke cloud dan buka di perangkat lain. Studio tetap bisa dipakai tanpa akun.',
   googleMissing: 'Login Google belum dikonfigurasi di situs ini.', googleFailed: 'Tombol Google gagal dimuat. Tutup dialog ini lalu coba lagi.',
@@ -50,7 +50,7 @@ const id = {
 };
 
 const en: typeof id = {
-  signIn: 'Sign in', signOut: 'Sign out', signedInAs: 'Signed in as {name}', checking: 'Checking account…',
+  signIn: 'Sign in', signOut: 'Sign out', checking: 'Checking account…',
   loginTitle: 'Sign in to ORBIÉ',
   loginBody: 'Save designs to the cloud and open them on other devices. The Studio still works without an account.',
   googleMissing: 'Google sign-in is not configured on this site.', googleFailed: 'The Google button could not load. Close this dialog and try again.',

@@ -1,10 +1,13 @@
-/** Beranda, Studio 3D, Katalog, Desain Tersimpan, and the public page of a shared design. */
+/** Beranda, Studio 3D, Katalog, Desain Tersimpan, the public page of a shared design, and the account pages. */
 export const ROUTE_PATHS = {
   home: '/',
   studio: '/studio',
   catalog: '/katalog',
   saved: '/desain-tersimpan',
   shared: '/design/:shareCode',
+  login: '/masuk',
+  register: '/daftar',
+  account: '/akun',
 } as const;
 
 export const HOME_ANCHORS = {

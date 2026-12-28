@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { cloudCopy } from '../../i18n/cloud';
 import { useLocale } from '../../i18n/localeContext';
 import type { AccountHandle } from '../../studio/accountContext';
 import Modal from '../shared/Modal';
+import GoogleButton from './GoogleButton';
 
 const button = 'rounded-pill border border-chrome-silver px-4 py-2 text-sm disabled:opacity-50';
 const field = 'rounded-card border border-chrome-silver px-3 py-2 text-sm';
@@ -21,30 +22,6 @@ export default function LoginDialog({ account }: { readonly account: AccountHand
       <button type="button" className={`${button} mt-4`} disabled={state.busy} onClick={controller.closeLogin}>{labels.cancel}</button>
     </Modal>
   );
-}
-
-function GoogleButton({ account: { cloud, controller } }: { readonly account: AccountHandle }) {
-  const { locale } = useLocale();
-  const labels = cloudCopy[locale];
-  const target = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
-  const { mountGoogleButton } = cloud;
-
-  useEffect(() => {
-    if (!target.current || !mountGoogleButton) return;
-    setFailed(false);
-    return mountGoogleButton(target.current, {
-      locale,
-      onToken: token => void controller.signIn(() => cloud.signInWithGoogle(token)),
-      onError: () => setFailed(true),
-    });
-  }, [mountGoogleButton, locale, controller, cloud]);
-
-  if (!mountGoogleButton) return <p className="text-sm">{labels.googleMissing}</p>;
-  return <>
-    <div ref={target} className="min-h-11" />
-    {failed && <p role="alert" className="text-sm">{labels.googleFailed}</p>}
-  </>;
 }
 
 /** Development builds only; the endpoint does not exist in production either. */

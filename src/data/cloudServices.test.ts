@@ -112,6 +112,16 @@ it('leaves no session hint behind after a refused login or a logout', async () =
   expect(cloud.mayHaveSession()).toBe(false);
 });
 
+it('reads the number of cloud designs, and never invents one', async () => {
+  const { cloud } = await setup();
+  expect(await cloud.designCount!()).toEqual({ ok: true, value: 0 });
+  await cloud.signOut();
+  expect(await cloud.designCount!()).toEqual({ ok: false, code: 'unauthenticated' });
+  const fetch = (async () => Response.json({ user: { id: 'sari' } })) as typeof globalThis.fetch;
+  const silent = createCloudServices(env, { fetch, cookies: { read: () => '', write: () => {} }, hostname: '' })!;
+  expect(await silent.designCount!()).toEqual({ ok: false, code: 'network' });
+});
+
 it('shares, opens without credentials and revokes', async () => {
   const { browser, cloud, repository } = await setup();
   const created = await repository.saveNew(draft);

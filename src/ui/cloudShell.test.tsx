@@ -65,7 +65,7 @@ it('shows the account state in the menu', () => {
   expect(menu(null)).toBe('');
   expect(menu(account({}))).toContain('>Masuk<');
   expect(menu(account({ status: 'checking' }))).toContain('disabled=""');
-  expect(menu(account({ status: 'signed-in', user }))).toMatch(/Sari.*Keluar/s);
+  expect(menu(account({ status: 'signed-in', user }))).toContain('Akun saya');
   expect(menu(account({ status: 'expired', user }))).toContain('Masuk lagi');
 });
 
