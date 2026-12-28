@@ -11,7 +11,7 @@ export type AuthIssue =
 export type AuthValues = Readonly<Record<string, string>>;
 export type AuthIssues = Readonly<Partial<Record<string, AuthIssue>>>;
 
-function emailIssue(email = ''): AuthIssue | undefined {giu
+function emailIssue(email = ''): AuthIssue | undefined {
   const value = email.trim();
   return !value ? 'emailRequired' : /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(value) ? undefined : 'emailInvalid';
 }
