@@ -242,6 +242,14 @@ function View({ background = 'Dark', cameraInteractionMode = 'orbit', catalog, a
 
   useLayoutEffect(() => applyPreviewBackground(scene, background, invalidate), [background, scene, invalidate]);
 
+  // Snap-dot visibility and highlighting can change without touching the design, so the
+  // demand-driven canvas needs an explicit redraw for the new meshes and their scale pass.
+  const snapDotsKey = availableAnchors?.map(({ instanceId, anchorId }) => `${instanceId}/${anchorId}`).join('|') ?? '';
+  const activeAnchorKey = selectedAnchor ? `${selectedAnchor.instanceId}/${selectedAnchor.anchorId}` : '';
+  useLayoutEffect(() => {
+    invalidate();
+  }, [snapDotsKey, activeAnchorKey, invalidate]);
+
   useLayoutEffect(() => {
     configureControls(controlsRef.current!, cameraInteractionMode);
     invalidate();

@@ -5,6 +5,7 @@ import { isArchived, isColorArchived, offeredColors, offeredDesignId } from '../
 import { selectPlacementOptions, type BridgeSize, type StudioPort, type StudioRoleTab } from '../../application/studioController';
 import type { SaveOptions } from '../../application/studioPersistenceController';
 import type { Product, ValidatedReferenceContext } from '../../domain/controlledData';
+import { listAvailableAnchors } from '../../domain/occupancy';
 import { outputAnchor, requiresResinSiblingBridge } from '../../domain/semanticGraph';
 import type { SceneAdapterHandle } from '../../scene/SceneAdapter';
 import CatalogNotice from '../catalog/CatalogNotice';
@@ -16,6 +17,7 @@ import CompositionSummary from '../components/studio/CompositionSummary';
 import InspectorPanel from '../components/studio/InspectorPanel';
 import PreviewPanel from '../components/studio/PreviewPanel';
 import StudioNotice from '../components/studio/StudioNotice';
+import { StudioChainOrnaments } from '../components/studio/StudioOrnaments';
 import WorkspaceToolbar from '../components/studio/WorkspaceToolbar';
 import '../components/studio/studioLayout.css';
 import { ROUTE_PATHS, shareLink } from '../config/routes';
@@ -63,6 +65,7 @@ export default function Studio({ context, studio, scene, options }: {
   const main = useRef<HTMLElement>(null);
   const rows = useMemo(() => assemblyRows(design, catalog), [design, catalog]);
   const placements = useMemo(() => selectPlacementOptions(state, catalog, availability), [state, catalog, availability]);
+  const allPorts = useMemo(() => listAvailableAnchors(design, catalog), [design, catalog]);
   const target = preferredPlacement(placements, explicit, state.selectedInstanceId, rows);
   const candidate = state.candidate;
   const product = derived.candidateProduct;
@@ -301,6 +304,10 @@ export default function Studio({ context, studio, scene, options }: {
   }, [controller, dispatch, orderOpen]);
 
   const candidateVisible = !!product && (state.activeTab !== 'charm' || (charmMode === 'resin') === !!product.series);
+  // Candidate placements keep dot clicks valid for the current part; outside an attachable
+  // candidate the full design port list keeps Titik Sambung responsive from the default view.
+  const attachableCandidate = candidateVisible && state.activeTab !== 'base' && product?.role !== 'base';
+  const previewPorts = attachableCandidate ? placements.map(option => option.port) : allPorts;
   const bridgeName = (size: BridgeSize) => {
     const ringId = target?.rings[size];
     return ringId ? name(catalog.productById[ringId]) : '';
@@ -314,6 +321,7 @@ export default function Studio({ context, studio, scene, options }: {
     <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60]">
       {locale === 'en' ? 'Skip to main content' : 'Lewati ke konten utama'}
     </a>
+    <StudioChainOrnaments />
     <Navbar />
     <div className="relative z-30"><CatalogNotice /></div>
     <WorkspaceToolbar onOpen={() => navigate(ROUTE_PATHS.saved)} session={session}
@@ -373,8 +381,10 @@ export default function Studio({ context, studio, scene, options }: {
               </details>}
               {needsBridge && !target.rings.auto && <p role="status" className="text-xs">{labels.ringUnavailable}</p>}
               {choiceArchived && state.activeTab === 'base' && <p role="status" className="text-xs">{catalogCopy[locale].archivedChoice}</p>}
-              {state.activeTab === 'base' ? <button type="button" className={button} disabled={locked || choiceArchived || !derived.canSwapBase}
-                onClick={() => dispatch({ type: 'SWAP_BASE' })}>{workspace.swapBase}</button> : <>
+              {state.activeTab === 'base' ? <div className="studio-candidate-actions">
+                <button type="button" className={button} disabled={locked || choiceArchived || !derived.canSwapBase}
+                  onClick={() => dispatch({ type: 'SWAP_BASE' })}>{workspace.swapBase}</button>
+              </div> : <div className="studio-candidate-actions">
                 <button type="button" className={button + ' studio-add'} data-action="add-candidate"
                   disabled={locked || !target || !route} onClick={add}>{selectedCharm ? labels.addNew : labels.add}</button>
                 {selectedCharm && product.role === 'charm' && <button type="button" className={button} data-action="swap-selected-charm"
@@ -383,12 +393,12 @@ export default function Studio({ context, studio, scene, options }: {
                 </button>}
                 {derived.canSwapChain && <button type="button" className={button} disabled={locked || choiceArchived}
                   onClick={() => dispatch({ type: 'SWAP_CHAIN' })}>{workspace.swapChain}</button>}
-              </>}
+              </div>}
             </> : <p className="text-xs">{state.activeTab === 'charm' && charmMode === 'metal' ? labels.chooseAnother : labels.choose}</p>}
           </div>
         </CatalogPanel>
 
-        <PreviewPanel scene={scene} catalog={catalog} state={state} ports={candidateVisible ? placements.map(option => option.port) : []}
+        <PreviewPanel scene={scene} catalog={catalog} state={state} ports={previewPorts}
           target={candidateVisible ? target?.port ?? null : null} locked={locked} onSelectInstance={selectInstance} onSelectPort={selectPort}
           onHistory={type => { clearPlacement(); dispatch({ type }); }} />
 

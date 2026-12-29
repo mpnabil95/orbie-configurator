@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import type {
   CatalogProjection,
   Product,
   ProductRole,
   ValidatedReferenceContext,
 } from '../../domain/controlledData';
-import { isColorArchived, visibleProducts } from '../../application/catalogAvailability';
+import { LICHERA_LETTERS } from '../../domain/controlledData';
+import { offeredColors, visibleProducts } from '../../application/catalogAvailability';
 import { useAvailability } from '../catalog/catalogContext';
 import CatalogConnectorSpotlight from '../components/catalog/CatalogConnectorSpotlight';
 import CatalogInspectDialog from '../components/catalog/CatalogInspectDialog';
-import LicheraCatalogCard, { type LicheraChoice } from '../components/catalog/LicheraCatalogCard';
 import LicheraDesignCard from '../components/catalog/LicheraDesignCard';
 import LicheraInspectDialog from '../components/catalog/LicheraInspectDialog';
-import { LICHERA_DESIGNS } from '../components/catalog/licheraPhotos';
+import { LICHERA_DESIGNS } from '../components/catalog/catalogPhotoRegistry';
+import { CatalogOrnament } from '../components/catalog/CatalogOrnaments';
 import CatalogProductCard from '../components/catalog/CatalogProductCard';
 import {
   CapsuleButton,
@@ -21,19 +22,34 @@ import {
   Sparkle,
 } from '../components/shared/primitives';
 import { ROUTE_PATHS } from '../config/routes';
-import { replaceTemplate } from '../format/display';
+import { formatSimulatedIdr, replaceTemplate } from '../format/display';
 import { useLocale } from '../i18n/localeContext';
+import type { SiteCopy } from '../i18n/id';
 
 type CatalogFilter = 'all' | ProductRole;
 
 const FILTERS: readonly CatalogFilter[] = ['all', 'base', 'connector', 'chain', 'charm'];
-const GROUP_ORDER: readonly ProductRole[] = ['base', 'connector', 'chain', 'charm'];
+const GROUP_ORDER = ['base', 'connector', 'chain', 'charm'] as const;
+const FOUR_COLUMNS = 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
 const ANCHOR_TO_FILTER: Readonly<Record<string, CatalogFilter>> = {
   base: 'base',
   chain: 'chain',
   charm: 'charm',
   connector: 'connector',
 };
+
+function resinSummary(letters: readonly Product[], motifs: number, page: SiteCopy['catalogPage']): string {
+  const minPrice = Math.min(...letters.map(letter => letter.unitPriceIdr));
+  const price = formatSimulatedIdr(minPrice);
+  return replaceTemplate(page.resinBadge, {
+    motifs,
+    letters: replaceTemplate(letters.length === LICHERA_LETTERS.length ? page.resinLettersAZ : page.resinLetters, {
+      count: letters.length,
+    }),
+    price: letters.some(letter => letter.unitPriceIdr !== minPrice)
+      ? replaceTemplate(page.resinPriceFrom, { price }) : price,
+  });
+}
 
 function InfoIcon() {
   return (
@@ -102,8 +118,6 @@ function KatalogView({
 }) {
   const { copy } = useLocale();
   const page = copy.catalogPage;
-  const navigate = useNavigate();
-  const [licheraChoice, setLicheraChoice] = useState<LicheraChoice>();
   const availability = useAvailability();
   const [inspectedDesign, setInspectedDesign] = useState<string | null>(null);
   const [filter, setFilter] = useState<CatalogFilter>(
@@ -117,19 +131,28 @@ function KatalogView({
     setInspectedProduct(null);
   }, []);
 
-  const grouped = useMemo(() => {
-    const byRole: Record<ProductRole, Product[]> = { base: [], connector: [], chain: [], charm: [] };
-    for (const product of catalog.selectableCards) byRole[product.role].push(product);
-    return byRole;
-  }, [catalog]);
-
-  const photoDesigns = useMemo(() => {
-    const onSale = catalog.selectableCards.filter(product => product.series);
-    return LICHERA_DESIGNS.map(design => ({
-      design,
-      letters: onSale.filter(({ id }) => !design.colorId || !isColorArchived(availability, id, design.colorId)),
-    })).filter(({ letters }) => letters.length > 0);
+  const { grouped, resinDesigns } = useMemo(() => {
+    const grouped: Record<ProductRole, Product[]> = { base: [], connector: [], chain: [], charm: [] };
+    const lettersByDesign = new Map<string, Product[]>();
+    for (const product of catalog.selectableCards) {
+      if (!product.series) {
+        grouped[product.role].push(product);
+        continue;
+      }
+      for (const { colorId } of offeredColors(product, availability)) {
+        const letters = lettersByDesign.get(colorId);
+        if (letters) letters.push(product);
+        else lettersByDesign.set(colorId, [product]);
+      }
+    }
+    const resinDesigns = LICHERA_DESIGNS.flatMap(design => {
+      const letters = lettersByDesign.get(design.colorId);
+      return letters?.length ? [{ design, letters }] : [];
+    });
+    return { grouped, resinDesigns };
   }, [catalog, availability]);
+  const resinLetters = [...new Set(resinDesigns.flatMap(({ letters }) => letters))];
+  const resinBadge = resinLetters.length ? resinSummary(resinLetters, resinDesigns.length, page) : '';
 
   useEffect(() => {
     if (
@@ -157,204 +180,152 @@ function KatalogView({
       : replaceTemplate(page.countFiltered, { count: filteredCount });
 
   return (
-    <div className="relative overflow-hidden bg-orbie-light">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-28 top-0 h-96 w-96 rounded-full"
-        style={{
-          background:
-            'radial-gradient(closest-side, rgb(255 228 241 / 0.45), transparent)',
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-20 top-40 h-80 w-80 rounded-full"
-        style={{
-          background:
-            'radial-gradient(closest-side, rgb(189 169 255 / 0.20), transparent)',
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-24 top-24 h-[26rem] w-[26rem] rounded-full"
-        style={{
-          background:
-            'radial-gradient(closest-side, rgb(131 231 242 / 0.20), transparent)',
-        }}
-      />
-      <Sparkle className="pointer-events-none absolute left-[7%] top-[16%] h-4 w-4 text-lilac/40" />
-      <Sparkle className="pointer-events-none absolute right-[9%] top-[38%] h-5 w-5 text-ice-cyan/40" />
-      <Sparkle className="pointer-events-none absolute bottom-[10%] left-[12%] h-4 w-4 text-bubblegum-pink/40" />
+    <div className="catalog-page">
+      <div className="catalog-wrap relative mx-auto pb-20 pt-10 md:pb-24 md:pt-14">
+        <div data-aos="up" className="max-w-3xl">
+          <Pill tone="soft" className="font-display">
+            {page.eyebrow}
+          </Pill>
+          <h1 className="mt-5 font-display text-4xl font-bold leading-[1.04] tracking-[-0.02em] text-deep-ink md:text-5xl">
+            {page.titleLead}
+            <span className="catalog-title-accent">
+              {page.titleAccent}
+            </span>
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
+            {page.desc}
+          </p>
+        </div>
 
-      <section className="relative">
-        <div className="relative mx-auto w-full max-w-[1200px] px-6 pb-20 pt-10 md:pb-24 md:pt-14 lg:px-8">
-          <div data-aos="up" className="max-w-3xl">
-            <Pill tone="soft" className="font-display">
-              {page.eyebrow}
-            </Pill>
-            <h1 className="mt-5 font-display text-4xl font-bold leading-[1.04] tracking-[-0.02em] text-deep-ink md:text-5xl">
-              {page.titleLead}
-              <span className="bg-gradient-to-r from-[#5263FF] to-[#BDA9FF] bg-clip-text text-transparent">
-                {page.titleAccent}
-              </span>
-            </h1>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
-              {page.desc}
-            </p>
-          </div>
+        <div data-aos="up" className="catalog-glass mt-5 flex max-w-3xl items-start gap-3 rounded-2xl px-4 py-3">
+          <InfoIcon />
+          <p className="text-[12px] leading-relaxed text-deep-ink sm:text-[13px]">
+            {page.notice}
+          </p>
+        </div>
 
-          <div data-aos="up" className="mt-5 flex items-start gap-3 rounded-2xl border border-[#D5DCF0] bg-[#EEF1FF]/80 px-4 py-3">
-            <InfoIcon />
-            <p className="text-[12px] leading-relaxed text-deep-ink sm:text-[13px]">
-              {page.notice}
-            </p>
-          </div>
-
-          <div data-aos="up" className="mt-8 flex flex-col gap-3 rounded-[20px] border border-[#D7DDEB] bg-paper-white/90 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4">
-            <div
-              role="group"
-              aria-label={page.tabsAria}
-              className="flex flex-wrap items-center gap-1.5"
-            >
-              {FILTERS.map((key) => {
-                const active = filter === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setFilter(key)}
-                    className={`whitespace-nowrap rounded-pill px-4 py-2 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5263FF] focus-visible:ring-offset-2 ${
-                      active
-                        ? 'bg-bubblegum-pink font-semibold text-deep-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]'
-                        : 'font-medium text-deep-ink/70 hover:bg-frost-white hover:text-deep-ink'
-                    }`}
-                  >
-                    {page.tabs[key]}
-                  </button>
-                );
-              })}
-            </div>
-
-            <p
-              aria-live="polite"
-              className="px-1 text-sm font-medium tabular-nums text-ink-muted sm:px-0"
-            >
-              {counterText}
-            </p>
-          </div>
-
-          <div className="mt-12 flex flex-col gap-14 lg:mt-14">
-            {GROUP_ORDER.filter(
-              (group) => filter === 'all' || filter === group,
-            ).map((group) => {
-              const groupItems = grouped[group];
-              const groupName = page.tabs[group];
+        <div data-aos="up" className="catalog-glass mt-8 flex flex-col gap-3 rounded-[20px] p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4">
+          <div
+            role="group"
+            aria-label={page.tabsAria}
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {FILTERS.map((key) => {
+              const active = filter === key;
               return (
-                <section
-                  key={group}
-                  id={group}
-                  aria-labelledby={`catalog-${group}-title`}
-                  className="scroll-mt-60 sm:scroll-mt-40 lg:scroll-mt-24"
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFilter(key)}
+                  className={`min-h-11 whitespace-nowrap rounded-pill px-4 py-2 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5263FF] focus-visible:ring-offset-2 ${
+                    active
+                      ? 'bg-bubblegum-pink font-semibold text-deep-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]'
+                      : 'font-medium text-deep-ink/70 hover:bg-frost-white hover:text-deep-ink'
+                  }`}
                 >
-                  <div data-aos="up">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
-                      {page.selectableLabel} •{' '}
-                      {replaceTemplate(page.count, {
-                        count: groupItems.length,
-                      })}
-                    </p>
-                    <h2
-                      id={`catalog-${group}-title`}
-                      className="mt-2 font-display text-2xl font-bold tracking-[-0.01em] text-deep-ink md:text-[28px]"
-                    >
-                      {groupName}
-                    </h2>
-                  </div>
-
-                  {groupItems.length === 0 && !(group === 'charm' && licheraChoice) ? (
-                    <p className="mt-6 rounded-card border border-dashed border-chrome-silver bg-paper-white p-6 text-sm text-ink-muted">
-                      {page.empty}
-                    </p>
-                  ) : (
-                    <ul
-                      aria-label={replaceTemplate(page.groupAria, {
-                        name: groupName,
-                      })}
-                      className="mt-6 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3"
-                    >
-                      {group === 'charm' && <li className="md:col-span-2">
-                        <LicheraCatalogCard letters={catalog.products.filter(product => product.series)}
-                          picked={licheraChoice} onPick={setLicheraChoice}
-                          actions={(product, colorId, unavailable) => <div className="flex flex-wrap gap-2">
-                            <button type="button" disabled={!colorId} className="orbie-btn border border-chrome-silver bg-paper-white px-4 py-2 text-xs"
-                              onClick={() => { if (colorId) setInspectedProduct({ productId: product.id, colorId }); }}>
-                              {copy.lichera.preview}
-                            </button>
-                            <button type="button" disabled={unavailable} className="orbie-btn orbie-btn--blue px-4 py-2 text-xs disabled:opacity-50"
-                              onClick={() => navigate(ROUTE_PATHS.studio, { state: { licheraChoice: { productId: product.id, colorId } } })}>
-                              {copy.lichera.addInStudio}
-                            </button>
-                          </div>} />
-                      </li>}
-                      {groupItems.filter(product => !product.series).map((product) => (
-                        <li data-aos="up" key={product.id} className="h-full">
-                          <CatalogProductCard
-                            product={product}
-                            isStarter={starterProductIds.has(product.id)}
-                            onInspect={(product, colorId) => setInspectedProduct({ productId: product.id, colorId })}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  {group === 'charm' && photoDesigns.length > 0 && <>
-                    <h3 id="catalog-lichera-photos-title" className="mt-12 font-display text-xl font-bold tracking-[-0.01em] text-deep-ink">
-                      {copy.lichera.photoCardsTitle}
-                    </h3>
-                    <ul aria-labelledby="catalog-lichera-photos-title"
-                      className="mt-6 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
-                      {photoDesigns.map((offered) => (
-                        <li data-aos="up" key={offered.design.slug} className="h-full">
-                          <LicheraDesignCard offered={offered} onInspect={() => setInspectedDesign(offered.design.slug)} />
-                        </li>
-                      ))}
-                    </ul>
-                  </>}
-                </section>
+                  {page.tabs[key]}
+                </button>
               );
             })}
-
-            {(filter === 'all' || filter === 'connector') && <CatalogConnectorSpotlight catalog={catalog} />}
           </div>
 
-          <div data-aos="up" className="mt-12 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[#D7DDEB] bg-paper-white px-6 py-4 shadow-[0_10px_30px_rgba(37,36,58,0.06)] sm:flex-row">
-            <p className="text-center text-xs leading-relaxed text-ink-muted sm:text-left">
-              {page.priceNote}
-            </p>
-            <CapsuleButton
-              to={ROUTE_PATHS.studio}
-              variant="primary-save"
-              size="sm"
-              className="shrink-0 px-5 py-2.5"
-            >
-              {page.ctaStudio}
-            </CapsuleButton>
-          </div>
-
-          <LicheraInspectDialog catalog={catalog}
-            offered={photoDesigns.find(({ design }) => design.slug === inspectedDesign)}
-            onClose={() => setInspectedDesign(null)}
-          />
-
-          <CatalogInspectDialog catalog={catalog}
-            product={inspectedProduct && catalog.productById[inspectedProduct.productId]}
-        initialColorId={inspectedProduct?.colorId}
-            onClose={closeInspection}
-          />
+          <p
+            aria-live="polite"
+            className="px-1 text-sm font-medium tabular-nums text-ink-muted sm:px-0"
+          >
+            {counterText}
+          </p>
         </div>
-      </section>
+
+        <div className="mt-12 flex flex-col gap-14 lg:mt-14">
+          {GROUP_ORDER.map((group, index) => {
+            if (filter !== 'all' && filter !== group) return null;
+            const groupItems = grouped[group];
+            const grid = group === 'charm' ? 'grid-cols-1 sm:grid-cols-3' : FOUR_COLUMNS;
+            return (
+              <section key={group} id={group} aria-labelledby={`catalog-${group}-title`}
+                className="relative scroll-mt-60 sm:scroll-mt-40 lg:scroll-mt-24">
+                  {group === 'base' && <CatalogOrnament kind="bow" />}
+                  {group === 'chain' && <CatalogOrnament kind="tag" />}
+                <h2 id={`catalog-${group}-title`} data-aos="up" className="catalog-section-label">
+                  {replaceTemplate(page.sectionHeading, {
+                    number: String(index + 1).padStart(2, '0'),
+                    name: page.sections[group],
+                    count: groupItems.length,
+                  })}
+                </h2>
+                {groupItems.length === 0 ? (
+                  <p className="catalog-glass mt-6 rounded-card p-6 text-sm text-ink-muted">{page.empty}</p>
+                ) : (
+                  <ul aria-labelledby={`catalog-${group}-title`} className={`mt-6 grid items-stretch gap-4 xl:gap-6 ${grid}`}>
+                    {groupItems.map(product => (
+                      <li data-aos="up" key={product.id} className="h-full min-w-0">
+                        <CatalogProductCard product={product} isStarter={starterProductIds.has(product.id)}
+                          onInspect={(item, colorId) => setInspectedProduct({ productId: item.id, colorId })} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {group === 'connector' && <CatalogConnectorSpotlight catalog={catalog} />}
+              </section>
+            );
+          })}
+
+          {(filter === 'all' || filter === 'charm') && resinDesigns.length > 0 && (
+            <section id="lichera" aria-labelledby="catalog-lichera-title" className="relative">
+                <CatalogOrnament kind="butterfly" />
+              <div data-aos="up" className="flex flex-wrap items-center gap-3">
+                <h2 id="catalog-lichera-title" className="catalog-section-label">{page.resinHeading}</h2>
+                <p className="catalog-glass rounded-pill px-3.5 py-2 text-xs font-semibold text-deep-ink tabular-nums">{resinBadge}</p>
+              </div>
+              <ul aria-labelledby="catalog-lichera-title" className={`mt-6 grid auto-rows-fr items-stretch gap-4 xl:gap-6 ${FOUR_COLUMNS}`}>
+                {resinDesigns.map(offered => (
+                  <li data-aos="up" key={offered.design.slug} className="h-full min-w-0">
+                    <LicheraDesignCard offered={offered} onInspect={() => setInspectedDesign(offered.design.slug)} />
+                  </li>
+                ))}
+                <li data-aos="up" className="min-w-0">
+                  <CapsuleButton to={ROUTE_PATHS.studio} variant="primary-add"
+                    className="catalog-resin-cta min-h-48 w-full">
+                    <span aria-hidden="true" className="catalog-cta-glints">
+                      <Sparkle className="size-6" />
+                      <Sparkle className="size-10" />
+                      <Sparkle className="size-4" />
+                    </span>
+                    <span className="catalog-resin-cta-label">{replaceTemplate(page.resinCta, { count: resinLetters.length })}</span>
+                  </CapsuleButton>
+                </li>
+              </ul>
+            </section>
+          )}
+        </div>
+
+        <div data-aos="up" className="catalog-glass mt-12 flex flex-col items-center justify-between gap-4 rounded-2xl px-6 py-4 sm:flex-row">
+          <p className="text-center text-xs leading-relaxed text-ink-muted sm:text-left">
+            {page.priceNote}
+          </p>
+          <CapsuleButton
+            to={ROUTE_PATHS.studio}
+            variant="primary-save"
+            size="sm"
+            className="shrink-0 px-5 py-2.5"
+          >
+            {page.ctaStudio}
+          </CapsuleButton>
+        </div>
+
+        <LicheraInspectDialog catalog={catalog}
+          offered={resinDesigns.find(({ design }) => design.slug === inspectedDesign)}
+          onClose={() => setInspectedDesign(null)}
+        />
+
+        <CatalogInspectDialog catalog={catalog}
+          product={inspectedProduct && catalog.productById[inspectedProduct.productId]}
+          initialColorId={inspectedProduct?.colorId}
+          onClose={closeInspection}
+        />
+      </div>
     </div>
   );
 }

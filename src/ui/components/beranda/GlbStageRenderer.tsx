@@ -458,7 +458,6 @@ export default function GlbStageRenderer({
 
   return (
     <div
-      ref={containerRef}
       className="absolute inset-0 cursor-grab touch-none select-none active:cursor-grabbing"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -466,59 +465,61 @@ export default function GlbStageRenderer({
       onPointerCancel={handlePointerEnd}
       onLostPointerCapture={handlePointerEnd}
     >
-      <canvas ref={canvasRef} className="block h-full w-full" aria-hidden="true" />
+      <div ref={containerRef} className="hero-capsule-viewport">
+        <canvas ref={canvasRef} className="block h-full w-full" aria-hidden="true" />
 
-      {loading && (
-        <div className="rakit-tunda pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3">
-          <RakitCharm className="h-32 w-32" />
-          <span className="hero-stage-callout rounded-pill border px-3 py-1 text-xs font-medium">
-            {copy.loading}
-          </span>
-        </div>
-      )}
+        {loading && (
+          <div className="rakit-tunda pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3">
+            <RakitCharm className="h-32 w-32" />
+            <span className="hero-stage-callout rounded-pill border px-3 py-1 text-xs font-medium">
+              {copy.loading}
+            </span>
+          </div>
+        )}
 
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        {STAGE_PARTS.filter(part => callouts[part.id]).map((part) => {
-          const callout = part.callout;
-          const onRight = callout.side === 'right';
-          const lineEndX = callout.dx + (onRight ? -3 : 3);
-          return (
-            <div
-              key={part.id}
-              ref={(element) => {
-                calloutRefs.current[part.id] = element;
-              }}
-              className="absolute left-0 top-0 will-change-transform"
-              style={{ visibility: 'hidden' }}
-            >
-              <span className="absolute -left-1 -top-1 h-2 w-2 rounded-full bg-deep-ink ring-2 ring-paper-white" />
-              <svg className="absolute left-0 top-0 overflow-visible" width="1" height="1">
-                <line
-                  x1="0"
-                  y1="0"
-                  x2={lineEndX}
-                  y2={callout.dy}
-                  stroke="#B8C3D5"
-                  strokeWidth="1"
-                  strokeDasharray="3 3"
-                />
-              </svg>
-              <span
-                data-callout-label=""
-                className="hero-stage-callout absolute whitespace-nowrap rounded-pill border px-2 py-1 text-[10px] font-semibold leading-none"
-                style={{
-                  left: callout.dx,
-                  top: callout.dy,
-                  transform: onRight
-                    ? 'translateY(-50%)'
-                    : 'translateX(-100%) translateY(-50%)',
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          {STAGE_PARTS.filter(part => callouts[part.id]).map((part) => {
+            const callout = part.callout;
+            const onRight = callout.side === 'right';
+            const lineEndX = callout.dx + (onRight ? -3 : 3);
+            return (
+              <div
+                key={part.id}
+                ref={(element) => {
+                  calloutRefs.current[part.id] = element;
                 }}
+                className="absolute left-0 top-0 will-change-transform"
+                style={{ visibility: 'hidden' }}
               >
-                {callouts[part.id]}
-              </span>
-            </div>
-          );
-        })}
+                <span className="absolute -left-1 -top-1 h-2 w-2 rounded-full bg-deep-ink ring-2 ring-paper-white" />
+                <svg className="absolute left-0 top-0 overflow-visible" width="1" height="1">
+                  <line
+                    x1="0"
+                    y1="0"
+                    x2={lineEndX}
+                    y2={callout.dy}
+                    stroke="#B8C3D5"
+                    strokeWidth="1"
+                    strokeDasharray="3 3"
+                  />
+                </svg>
+                <span
+                  data-callout-label=""
+                  className="hero-stage-callout absolute whitespace-nowrap rounded-pill border px-2 py-1 text-[10px] font-semibold leading-none"
+                  style={{
+                    left: callout.dx,
+                    top: callout.dy,
+                    transform: onRight
+                      ? 'translateY(-50%)'
+                      : 'translateX(-100%) translateY(-50%)',
+                  }}
+                >
+                  {callouts[part.id]}
+                </span>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

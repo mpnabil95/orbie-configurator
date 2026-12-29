@@ -102,21 +102,21 @@ export default function PersistenceDialogs({ studio, options, onComplete }: {
         )}</p>}
         {dialog.kind === 'guard' && !validName(session.displayName) && <p role="alert">{copy.nameError}</p>}
         <div className="flex flex-wrap gap-2">
-          <button ref={cancel} type="button" className={button} onClick={dismiss}>{copy.cancel}</button>
+          <button ref={cancel} type="button" className={button} data-dialog-action="secondary" onClick={dismiss}>{copy.cancel}</button>
           {dialog.kind === 'guard' && <>
-            <button type="button" className={button} onClick={() => void onComplete(controller.guard('discard', options))}>{copy.discard}</button>
-            <button type="button" className={button} disabled={!validName(session.displayName)}
+            <button type="button" className={button} data-dialog-action="danger" onClick={() => void onComplete(controller.guard('discard', options))}>{copy.discard}</button>
+            <button type="button" className={button} data-dialog-action="primary" disabled={!validName(session.displayName)}
               onClick={() => void onComplete(controller.guard('save', options))}>{copy.saveFirst}</button>
           </>}
           {dialog.kind === 'conflict' && <>
-            <button type="button" className={button} onClick={() => void onComplete(controller.resolveConflict('load', options))}>{cloud.conflictLoad}</button>
-            <button type="button" className={button} onClick={() => void controller.resolveConflict('save-new', options)}>{cloud.conflictNew}</button>
+            <button type="button" className={button} data-dialog-action="danger" onClick={() => void onComplete(controller.resolveConflict('load', options))}>{cloud.conflictLoad}</button>
+            <button type="button" className={button} data-dialog-action="primary" onClick={() => void controller.resolveConflict('save-new', options)}>{cloud.conflictNew}</button>
           </>}
-          {dialog.kind === 'delete' && <button type="button" className={button}
+          {dialog.kind === 'delete' && <button type="button" className={button} data-dialog-action="danger"
             onClick={() => void controller.confirmDelete()}>{copy.confirmDelete}</button>}
-          {dialog.kind === 'delete-component' && <button type="button" className={button}
+          {dialog.kind === 'delete-component' && <button type="button" className={button} data-dialog-action="danger"
             onClick={() => controller.confirmComponentDelete()}>{inspector.deleteComponent}</button>}
-          {dialog.kind === 'overwrite' && <button type="button" className={button} disabled={!current}
+          {dialog.kind === 'overwrite' && <button type="button" className={button} data-dialog-action="danger" disabled={!current}
             onClick={() => {
               if (!current) return;
               setSelection(null);

@@ -29,10 +29,10 @@ export default function MigrationDialog({ account: { migration } }: { readonly a
       </>}
       {skipped > 0 && <p className="mb-2 text-sm">{replaceTemplate(labels.migrateSkipped, { count: skipped })}</p>}
       <div className="mt-4 flex flex-wrap gap-2">
-        {phase !== 'done' && <button type="button" className="orbie-btn orbie-btn--blue px-4 py-2 text-sm disabled:opacity-50" disabled={running}
+        {phase !== 'done' && <button type="button" className="orbie-btn border border-electric-blue bg-electric-blue px-4 py-2 text-sm text-white hover:bg-electric-blue-deep disabled:opacity-50" data-dialog-action="primary" disabled={running}
           onClick={start}>{running ? labels.migrating : labels.migrate}</button>}
-        {retry && <button type="button" className={button} onClick={start}>{labels.retry}</button>}
-        <button type="button" className={button} disabled={running} onClick={close}>{phase === 'done' ? labels.close : labels.keepLocal}</button>
+        {retry && <button type="button" className={button} data-dialog-action="secondary" onClick={start}>{labels.retry}</button>}
+        <button type="button" className={button} data-dialog-action="secondary" disabled={running} onClick={close}>{phase === 'done' ? labels.close : labels.keepLocal}</button>
       </div>
     </Modal>
   );

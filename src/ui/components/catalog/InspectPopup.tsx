@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode, type TouchEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import type { AllowedColor, CatalogProjection, Product } from '../../../domain/controlledData';
 import StockLabel from '../../catalog/StockLabel';
 import { formatSimulatedIdr, replaceTemplate } from '../../format/display';
@@ -6,8 +6,9 @@ import { useLocale } from '../../i18n/localeContext';
 import { workspaceCopy } from '../../i18n/workspace';
 import { formatReferenceDimensions } from '../beranda/anatomyCatalog';
 import AnatomyPreviewHost from '../beranda/AnatomyPreviewHost';
+import { formatCatalogMaterial } from './catalogView';
 import Modal from '../shared/Modal';
-import { GALLERY_SIZE, type GalleryPhoto } from './gallery';
+import { catalogPhotoAlt, type CatalogPhoto } from './catalogPhotoRegistry';
 
 /** Shortest sideways finger movement, in pixels, that changes the photo. */
 const SWIPE_DISTANCE = 40;
@@ -32,7 +33,7 @@ export default function InspectPopup({ open, onClose, children }: {
 
   return (
     <Modal open={open} titleId={titleId} onDismiss={onClose} dismissOnBackdrop
-      className="w-[min(92vw,28rem)] max-w-none max-h-[92dvh] overflow-hidden rounded-[24px] p-0 focus-visible:outline-none">
+      className="catalog-detail-dialog w-[min(92vw,28rem)] max-w-none max-h-[92dvh] overflow-hidden rounded-[24px] p-0 focus-visible:outline-none">
       {children(titleId)}
     </Modal>
   );
@@ -47,29 +48,15 @@ function Arrow({ back = false }: { readonly back?: boolean }) {
   );
 }
 
-function PendingPhoto({ n, label }: { readonly n: number; readonly label: string }) {
-  return (
-    <div data-photo-pending={n} className="grid h-full content-center justify-items-center gap-3 p-4 text-center text-ink-muted">
-      <svg aria-hidden="true" viewBox="0 0 48 48" className="size-12 opacity-60" fill="none" stroke="currentColor"
-        strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="6" y="9" width="36" height="30" rx="5" />
-        <circle cx="17" cy="19" r="3.5" />
-        <path d="M7 34l10-9 7 6 8-9 9 9" />
-      </svg>
-      <p className="text-sm">{label}</p>
-    </div>
-  );
-}
-
 /** Give it a key per product, so that another product starts at its first photo. */
-export function InspectContent({ titleId, catalog, name, photos, productFor, color, modelAria, description, onClose }: {
+export function InspectContent({ titleId, catalog, name, photos, productFor, color, modelAria, description, onClose, fallback }: {
   readonly titleId: string;
   readonly catalog: CatalogProjection;
   readonly name: string;
-  /** Up to GALLERY_SIZE photos; the remaining places stay empty. */
-  readonly photos: readonly GalleryPhoto[];
+  readonly photos: readonly CatalogPhoto[];
+  readonly fallback: ReactNode;
   /** The product whose size, price, stock and 3D model belong to a photo or to an empty place. */
-  readonly productFor: (photo: GalleryPhoto | undefined) => Product;
+  readonly productFor: (photo: CatalogPhoto | undefined) => Product;
   /** Without a color there are no catalog data yet: no material, price, stock or 3D model. */
   readonly color: AllowedColor | undefined;
   readonly modelAria: (product: Product) => string;
@@ -79,18 +66,24 @@ export function InspectContent({ titleId, catalog, name, photos, productFor, col
   const { locale, copy } = useLocale();
   const labels = copy.inspectPopup;
   const page = copy.catalogPage;
-  const [index, setIndex] = useState(0);
+  const [selectedIndex, setIndex] = useState(0);
+  const index = Math.min(selectedIndex, Math.max(0, photos.length - 1));
+  const multiplePhotos = photos.length > 1;
   const [show3d, setShow3d] = useState(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const product = productFor(photos[index]);
   const dimensions = formatReferenceDimensions(product);
   const in3d = show3d && color !== undefined;
 
-  const step = (offset: number) => setIndex(current => (current + offset + GALLERY_SIZE) % GALLERY_SIZE);
+  const step = useCallback((offset: number) => {
+    if (photos.length > 1) {
+      setIndex(current => (Math.min(current, photos.length - 1) + offset + photos.length) % photos.length);
+    }
+  }, [photos.length]);
 
   // On window, because a click beside the buttons leaves the focus outside the popup's own elements.
   useEffect(() => {
-    if (in3d) return undefined;
+    if (in3d || !multiplePhotos) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const offset = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
@@ -100,7 +93,7 @@ export function InspectContent({ titleId, catalog, name, photos, productFor, col
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [in3d]);
+  }, [in3d, multiplePhotos, step]);
 
   const startTouch = ({ touches }: TouchEvent) => {
     touch.current = touches.length === 1 ? { x: touches[0].clientX, y: touches[0].clientY } : null;
@@ -114,17 +107,13 @@ export function InspectContent({ titleId, catalog, name, photos, productFor, col
     if (Math.abs(x) > SWIPE_DISTANCE && Math.abs(x) > Math.abs(y)) step(x < 0 ? 1 : -1);
   };
 
-  const altFor = (photo: GalleryPhoto, n: number) => photo.letter
-    ? replaceTemplate(copy.lichera.photoAlt, { design: name, letter: photo.letter })
-    : photo.illustration ? replaceTemplate(labels.illustrationAlt, { name }) : replaceTemplate(labels.photoAlt, { n, name });
-
   return (
-    <div data-inspect-popup className="flex max-h-[calc(92dvh-2px)] flex-col">
+    <div data-inspect-popup data-photo-mode={in3d ? "3d" : "photo"} className="flex max-h-[calc(92dvh-2px)] flex-col">
       <header className="relative shrink-0 p-5 pb-4 pr-16">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">{copy.studio.roles[product.role]}</p>
         <h2 id={titleId} className="mt-1 font-display text-xl font-bold leading-snug text-deep-ink">{name}</h2>
         {color && <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-          {page.materialLabel}: {product.material}{dimensions ? ` • ${dimensions}` : ''}
+          {page.materialLabel}: {formatCatalogMaterial(product.material, locale)}{dimensions ? ` • ${dimensions}` : ''}
         </p>}
         <button type="button" onClick={onClose} aria-label={page.closeAria}
           className={`absolute right-4 top-4 grid size-9 place-items-center rounded-full border border-[#D7DDEB] bg-white text-sm text-deep-ink transition hover:border-[#5263FF] hover:text-[#5263FF] ${focusRing}`}>
@@ -134,42 +123,51 @@ export function InspectContent({ titleId, catalog, name, photos, productFor, col
 
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-5 pb-5 [scrollbar-width:thin]">
         <div role="group" aria-label={replaceTemplate(labels.galleryAria, { name })}>
-          <div className="relative aspect-square max-h-[48dvh] w-full overflow-hidden rounded-[16px] bg-[#F3F5FC]">
+          <div className="relative mx-auto aspect-square w-[min(100%,48dvh)] overflow-hidden rounded-[16px] bg-[#F3F5FC]">
             {in3d ? (
               <AnatomyPreviewHost catalog={catalog} product={product} color={color} role={product.role}
                 previewAria={modelAria(product)} loadingLabel={workspaceCopy[locale].previewLoading}
                 fallbackLabel={workspaceCopy[locale].previewFallback} />
-            ) : (
+            ) : photos.length ? (
               <div className="h-full touch-pan-y" onTouchStart={startTouch} onTouchEnd={endTouch}
                 onTouchCancel={() => { touch.current = null; }}>
                 <div className="flex h-full transition-transform duration-300 ease-out motion-reduce:transition-none"
                   style={{ transform: `translateX(${index * -100}%)` }}>
-                  {Array.from({ length: GALLERY_SIZE }, (_, place) => {
-                    const photo = photos[place];
+                  {photos.map((photo, place) => {
+                    const badge = locale === 'id' ? photo.badgeId : photo.badgeEn;
                     return (
                       <div key={place} data-photo-place={place + 1} aria-hidden={place !== index} className="relative h-full w-full shrink-0">
-                        {photo ? <img src={photo.src} alt={altFor(photo, place + 1)} draggable={false} decoding="async"
-                          className={`h-full w-full object-contain ${photo.illustration ? 'p-6' : ''}`} />
-                          : <PendingPhoto n={place + 1} label={replaceTemplate(labels.photoPending, { n: place + 1 })} />}
-                        {photo?.letter && <span className="absolute bottom-3 left-3 rounded-pill border border-[#D7DDEB] bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-deep-ink">
-                          {replaceTemplate(copy.lichera.letterLabel, { letter: photo.letter })}
+                        <img src={photo.src} alt={catalogPhotoAlt(photo, locale, name)} draggable={false} decoding="async"
+                          className="h-full w-full object-contain" />
+                        {badge && <span className="absolute bottom-3 left-3 rounded-pill border border-[#D7DDEB] bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-deep-ink">
+                          {badge}
                         </span>}
                       </div>
                     );
                   })}
                 </div>
-                <button type="button" onClick={() => step(-1)} aria-label={labels.previousPhoto} className={`${arrowButton} left-2.5`}><Arrow back /></button>
-                <button type="button" onClick={() => step(1)} aria-label={labels.nextPhoto} className={`${arrowButton} right-2.5`}><Arrow /></button>
+                {multiplePhotos && <>
+                  <button type="button" onClick={() => step(-1)} aria-label={labels.previousPhoto} className={`${arrowButton} left-2.5`}><Arrow back /></button>
+                  <button type="button" onClick={() => step(1)} aria-label={labels.nextPhoto} className={`${arrowButton} right-2.5`}><Arrow /></button>
+                </>}
+              </div>
+            ) : (
+              <div data-photo-pending="" className="catalog-photo-pending grid h-full place-items-center gap-2 p-3 text-center">
+                <div aria-hidden="true" className="catalog-photo-pending-visual size-full min-h-0 overflow-hidden rounded-xl">{fallback}</div>
+                <div className="catalog-glass rounded-2xl px-3 py-2 text-deep-ink">
+                  <p className="text-sm font-semibold">{labels.photoPending}</p>
+                  <p className="mt-1 text-xs text-[#44485E]">{labels.photoPendingHint}</p>
+                </div>
               </div>
             )}
           </div>
 
           {in3d ? (
             <p className="flex h-8 items-center justify-center text-xs font-medium text-deep-ink/75">{copy.lichera.dragHint}</p>
-          ) : (
-            <div className="flex h-8 items-center justify-center">
-              {Array.from({ length: GALLERY_SIZE }, (_, place) => (
-                <button key={place} type="button" onClick={() => setIndex(place)} aria-current={place === index ? 'true' : undefined}
+          ) : multiplePhotos && (
+            <div className="flex min-h-8 flex-wrap items-center justify-center">
+              {photos.map((photo, place) => (
+                <button key={photo.src} type="button" onClick={() => setIndex(place)} aria-current={place === index ? 'true' : undefined}
                   aria-label={replaceTemplate(labels.goToPhoto, { n: place + 1 })}
                   className={`grid h-6 min-w-6 place-items-center rounded-full px-1 ${focusRing}`}>
                   <span aria-hidden="true" className={`h-2 rounded-full transition-all duration-300 motion-reduce:transition-none ${
@@ -179,7 +177,7 @@ export function InspectContent({ titleId, catalog, name, photos, productFor, col
             </div>
           )}
           <p className="sr-only" aria-live="polite">
-            {in3d ? '' : replaceTemplate(labels.photoPosition, { n: index + 1, total: GALLERY_SIZE })}
+            {in3d || !multiplePhotos ? '' : replaceTemplate(labels.photoPosition, { n: index + 1, total: photos.length })}
           </p>
         </div>
 
@@ -193,14 +191,14 @@ export function InspectContent({ titleId, catalog, name, photos, productFor, col
       </div>
 
       <footer className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-3 border-t border-[#EDF0F7] px-5 py-4">
-        {color && <div className="flex flex-col items-start gap-1">
+        <div className="flex flex-col items-start gap-1">
           <span className="font-display text-lg font-bold leading-tight tabular-nums text-[#5263FF]">{formatSimulatedIdr(product.unitPriceIdr)}</span>
           <StockLabel productId={product.id} />
-        </div>}
-        <div className="ml-auto flex gap-2">
-          {color && <button type="button" onClick={() => setShow3d(!show3d)} className={`orbie-btn orbie-btn--blue px-4 py-2.5 text-sm ${focusRing}`}>
+        </div>
+        <div className="ml-auto flex flex-wrap justify-end gap-2">
+          <button type="button" disabled={!color} onClick={() => setShow3d(!show3d)} className={`orbie-btn orbie-btn--blue px-4 py-2.5 text-sm ${focusRing}`}>
             {show3d ? copy.lichera.showPhoto : copy.lichera.show3d}
-          </button>}
+          </button>
           <button type="button" onClick={onClose}
             className={`orbie-btn border border-[#D7DDEB] bg-white px-4 py-2.5 text-sm text-deep-ink hover:border-[#5263FF] hover:text-[#5263FF] ${focusRing}`}>
             {page.close}

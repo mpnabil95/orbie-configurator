@@ -1,24 +1,306 @@
+/* ORBIÉ Studio 3D workspace — Midnight Cyber-Chrome (dark cinematic Y2K) visual system.
+   Route-scoped: imported only by src/ui/pages/Studio.tsx.
+   Hard rules:
+   - no backdrop-filter / transform on .studio-shell or .studio-preview (the preview frame
+     becomes position:fixed in the fullscreen fallback and must keep the viewport as its
+     containing block, and the WebGL stage must keep 60 FPS);
+   - no new in-flow children on .studio-shell (4-row grid at >=1280x720);
+   - every selector is scoped to .studio-shell, .studio-preview-frame or
+     body:has(.studio-shell), so the other routes stay untouched. */
+
 .studio-shell {
   --font-display: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --studio-ink: #25243a;
-  --studio-muted: #5a5872;
-  --studio-paper: #fff;
-  --studio-surface: #f6f7fc;
-  --studio-line: #d7ddeb;
-  --studio-control-line: #85869b;
-  --studio-blue: #4553e6;
-  --studio-blue-hover: #3645d0;
-  --studio-selected: #eef2ff;
-  --studio-pink: #ff72b6;
-  --studio-pink-line: #852451;
-  --studio-danger: #c81e4d;
-  --studio-panel-shadow: 0 4px 16px rgb(37 36 58 / 8%);
-  --studio-float-shadow: 0 12px 28px rgb(37 36 58 / 16%);
 
+  /* Deep Midnight Cosmos */
+  --studio-cosmos-1: #0d1021;
+  --studio-cosmos-2: #15182b;
+  --studio-ink: #f6f7fc;
+  --studio-ink-soft: #bbc5dd;
+  --studio-muted: #8b93b5;
+  --studio-paper: #12162a;
+  --studio-surface: #171c36;
+  --studio-line: rgb(195 208 240 / 24%);
+  --studio-chrome: rgb(195 208 240 / 24%);
+  --studio-control-line: rgb(205 218 248 / 55%);
+  --studio-blue: #4553e6;
+  --studio-blue-light: #5b63f0;
+  --studio-blue-deep: #3d4ad6;
+  --studio-pink: #ff72b6;
+  --studio-pink-ink: #191b2e;
+  --studio-cyan: #83e7f2;
+  --studio-violet: #6c5ce7;
+  --studio-danger: #ff9fbd;
+  --studio-tree-line: #7888e8;
+  --studio-tree-line-active: #83e7f2;
+  --studio-glass: rgb(18 22 42 / 74%);
+  --studio-overlay-glass: rgb(14 18 36 / 90%);
+  --studio-ambient-shadow: 0 18px 44px rgb(4 6 18 / 62%);
+  --studio-panel-shadow: 0 12px 32px rgb(4 6 18 / 55%);
+  --studio-float-shadow: 0 18px 40px rgb(4 6 18 / 70%);
+  --studio-chain-width: 150px;
+  --studio-corner-size: 72px;
+
+  position: relative;
+  /* Stacking context so the z-index:0 ornament mount paints above this background but
+     below the z-index:2 glass panels. Isolation never traps position:fixed descendants. */
+  isolation: isolate;
   font-family: var(--font-sans);
   color: var(--studio-ink);
-  background: var(--studio-surface);
+  background-color: var(--studio-cosmos-1);
+  background-image:
+    /* starlight speckles */
+    radial-gradient(circle at 24% 30%, rgb(255 255 255 / 78%) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 71% 68%, rgb(196 232 255 / 64%) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 88% 22%, rgb(255 190 226 / 60%) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 42% 84%, rgb(255 255 255 / 52%) 0 1px, transparent 1.8px),
+    /* fine cyber grid */
+    linear-gradient(to right, rgb(131 231 242 / 9%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(131 231 242 / 9%) 1px, transparent 1px),
+    /* luminous pastel-neon nebula: pink, violet, indigo centre bleed, cyan */
+    radial-gradient(60rem 40rem at 4% -14%, rgb(255 114 182 / 40%), transparent 62%),
+    radial-gradient(54rem 36rem at 100% -8%, rgb(108 92 231 / 44%), transparent 64%),
+    radial-gradient(46rem 32rem at 50% 44%, rgb(69 83 230 / 30%), transparent 68%),
+    radial-gradient(52rem 36rem at 70% 112%, rgb(131 231 242 / 38%), transparent 62%),
+    radial-gradient(38rem 28rem at 2% 96%, rgb(131 231 242 / 28%), transparent 66%),
+    /* cosmos base */
+    linear-gradient(180deg, #0d1021 0%, #12152a 48%, #15182b 100%);
+  background-size:
+    210px 210px,
+    290px 290px,
+    360px 360px,
+    430px 430px,
+    56px 56px,
+    56px 56px,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%;
+  background-repeat:
+    repeat,
+    repeat,
+    repeat,
+    repeat,
+    repeat,
+    repeat,
+    no-repeat,
+    no-repeat,
+    no-repeat,
+    no-repeat,
+    no-repeat,
+    no-repeat;
+}
+
+/* Orbital arcs and 4-point sparkle accents, painted above the cosmos and below the
+   decorative chains (z-index -1 inside the isolated shell). */
+.studio-shell::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    /* sweeping orbital arcs */
+    radial-gradient(circle at 84% 118%, transparent 0 56%, rgb(131 231 242 / 24%) 56.2% 56.6%, transparent 56.9%),
+    radial-gradient(circle at 84% 118%, transparent 0 70%, rgb(108 92 231 / 22%) 70.2% 70.5%, transparent 70.8%),
+    radial-gradient(circle at 10% -16%, transparent 0 52%, rgb(255 114 182 / 20%) 52.2% 52.6%, transparent 52.9%),
+    radial-gradient(circle at 10% -16%, transparent 0 66%, rgb(131 231 242 / 16%) 66.2% 66.5%, transparent 66.8%),
+    /* tiny 4-point sparkle accents */
+    linear-gradient(90deg, transparent, rgb(255 255 255 / 92%), transparent) 17% 26% / 13px 1px no-repeat,
+    linear-gradient(180deg, transparent, rgb(255 255 255 / 92%), transparent) 17% 26% / 1px 13px no-repeat,
+    linear-gradient(90deg, transparent, rgb(131 231 242 / 92%), transparent) 83% 34% / 11px 1px no-repeat,
+    linear-gradient(180deg, transparent, rgb(131 231 242 / 92%), transparent) 83% 34% / 1px 11px no-repeat,
+    linear-gradient(90deg, transparent, rgb(255 190 226 / 92%), transparent) 47% 88% / 12px 1px no-repeat,
+    linear-gradient(180deg, transparent, rgb(255 190 226 / 92%), transparent) 47% 88% / 1px 12px no-repeat,
+    linear-gradient(90deg, transparent, rgb(255 255 255 / 85%), transparent) 62% 12% / 10px 1px no-repeat,
+    linear-gradient(180deg, transparent, rgb(255 255 255 / 85%), transparent) 62% 12% / 1px 10px no-repeat,
+    linear-gradient(90deg, transparent, rgb(131 231 242 / 85%), transparent) 6% 62% / 10px 1px no-repeat,
+    linear-gradient(180deg, transparent, rgb(131 231 242 / 85%), transparent) 6% 62% / 1px 10px no-repeat;
+  content: '';
+  pointer-events: none;
+}
+
+@media (min-width: 1440px) {
+  .studio-shell {
+    --studio-chain-width: 190px;
+    --studio-corner-size: 88px;
+  }
+}
+
+@media (min-width: 1920px) {
+  .studio-shell {
+    --studio-chain-width: 260px;
+    --studio-corner-size: 104px;
+  }
+}
+
+/* Outer gutter beside the glass panels: 16px at 1280 (unchanged), wider above. */
+@media (min-width: 1440px) {
+  .studio-shell main {
+    padding-inline: 32px;
+  }
+}
+
+@media (min-width: 1920px) {
+  .studio-shell main {
+    padding-inline: 64px;
+  }
+}
+
+/* ── Light-token bridge ─────────────────────────────────────────────────
+   The shared light design tokens (paper-white, frost-white, deep-ink, chrome-silver)
+   are remapped to the dark system inside the Studio route only. These declarations
+   are unlayered, so they outrank Tailwind's `@layer utilities` at any specificity;
+   they are declared before the component rules below, which win on equal specificity. */
+
+.studio-shell [class*="text-deep-ink"] {
+  color: var(--studio-ink);
+}
+
+.studio-shell [class*="text-deep-ink/7"],
+.studio-shell [class*="text-deep-ink/6"] {
+  color: var(--studio-ink-soft);
+}
+
+.studio-shell [class*="bg-paper-white"],
+.studio-shell [class*="bg-frost-white"],
+.studio-shell [class*="bg-white/"] {
+  background-color: rgb(20 25 48 / 88%);
+}
+
+.studio-shell [class*="bg-soft-pink"] {
+  background-color: rgb(255 114 182 / 22%);
+}
+
+.studio-shell [class*="border-chrome-silver"] {
+  border-color: var(--studio-chrome);
+}
+
+.studio-shell [class*="border-bubblegum-pink"] {
+  border-color: var(--studio-pink);
+}
+
+/* ── Route-scoped dark dialogs ─────────────────────────────────────────
+   Every dialog rule is scoped under body:has(.studio-shell) so shared dialogs
+   stay light on /desain-tersimpan and /katalog. */
+
+body:has(.studio-shell) dialog,
+body:has(.studio-shell) .studio-shell dialog {
+  border: 1px solid rgba(195, 208, 240, 0.34);
+  background: rgba(16, 20, 40, 0.96);
+  color: #D6DEF0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 28px 72px rgba(2, 4, 14, 0.72);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+body:has(.studio-shell) dialog::backdrop {
+  background: rgba(6, 9, 20, 0.72);
+}
+
+body:has(.studio-shell) dialog :is(h1, h2, h3, h4, h5, h6) {
+  color: #F6F7FC;
+}
+
+body:has(.studio-shell) dialog :is(p, legend, label, li, strong) {
+  color: #D6DEF0;
+}
+
+body:has(.studio-shell) dialog [class*="text-deep-ink"] {
+  color: #D6DEF0;
+}
+
+body:has(.studio-shell) dialog [class*="text-deep-ink/"],
+body:has(.studio-shell) dialog [class*="text-ink-muted"],
+body:has(.studio-shell) dialog .text-xs {
+  color: #BBC5DD;
+}
+
+body:has(.studio-shell) dialog [role="alert"] {
+  color: #FFD4DE;
+}
+
+body:has(.studio-shell) dialog [class*="bg-paper-white"],
+body:has(.studio-shell) dialog [class*="bg-frost-white"] {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+body:has(.studio-shell) dialog [class*="border-chrome-silver"] {
+  border-color: rgba(195, 208, 240, 0.28);
+}
+
+body:has(.studio-shell) dialog :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea) {
+  border: 1px solid rgba(195, 208, 240, 0.34);
+  background: rgba(255, 255, 255, 0.07);
+  color: #F6F7FC;
+  caret-color: #83E7F2;
+}
+
+body:has(.studio-shell) dialog :is(input, textarea)::placeholder {
+  color: #9BA7C4;
+  opacity: 1;
+}
+
+body:has(.studio-shell) dialog input[type="radio"],
+body:has(.studio-shell) dialog input[type="checkbox"] {
+  accent-color: #83E7F2;
+}
+
+body:has(.studio-shell) dialog :is(button:enabled, button:disabled) {
+  border: 1px solid rgba(195, 208, 240, 0.35);
+  background: rgba(255, 255, 255, 0.07);
+  color: #E8EEFA;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+body:has(.studio-shell) dialog :is(button:enabled, button:disabled):hover:not(:disabled) {
+  border-color: rgba(195, 208, 240, 0.55);
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+}
+
+body:has(.studio-shell) dialog button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+body:has(.studio-shell) dialog button[data-dialog-action="danger"] {
+  border-color: rgba(251, 113, 133, 0.55);
+  background: rgba(244, 63, 94, 0.16);
+  color: #FFD4DE;
+}
+
+body:has(.studio-shell) dialog button[data-dialog-action="danger"]:hover:not(:disabled) {
+  border-color: rgba(251, 113, 133, 0.8);
+  background: rgba(244, 63, 94, 0.26);
+  color: #FFE4EA;
+}
+
+body:has(.studio-shell) dialog button[data-dialog-action="primary"] {
+  border-color: #5B63F0;
+  background: linear-gradient(135deg, #4553E6 0%, #5B63F0 100%);
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 20px rgba(69, 83, 230, 0.4);
+}
+
+body:has(.studio-shell) dialog button[data-dialog-action="primary"]:hover:not(:disabled) {
+  border-color: #4553E6;
+  background: linear-gradient(135deg, #3D4AD6 0%, #525AE8 100%);
+  color: #FFFFFF;
+}
+
+body:has(.studio-shell) dialog :is(button, input, select, textarea, a, summary):focus-visible {
+  outline: 2px solid #83E7F2;
+  outline-offset: 2px;
+}
+
+body:has(.studio-shell) dialog :is(button[data-dialog-action="primary"], button[data-dialog-action="danger"]):focus-visible {
+  outline-color: #BDA9FF;
+}
+
+body:has(.studio-shell) dialog textarea {
+  resize: vertical;
 }
 
 .studio-grid {
@@ -34,39 +316,229 @@
   box-shadow: var(--studio-panel-shadow);
 }
 
+/* Dark frosted glass — allow-list: the two side panels only.
+   z-index 2 keeps them above the decorative chain rails (z-index 0) while the chains
+   stay visible through the translucent glass; 0.74 alpha + blur(18px) lets the nebula
+   illuminate the panels without dropping text contrast below 4.5:1.
+   `overflow: hidden` clips the metallic header strips and the footers to the 17px
+   outer radius, so no square 90deg corner can poke out of the rounded frame. */
+.studio-shell .studio-catalog,
+.studio-shell .studio-right {
+  position: relative;
+  z-index: 2;
+  border-radius: 17px;
+  border-color: var(--studio-chrome);
+  background: var(--studio-glass);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), var(--studio-ambient-shadow);
+  overflow: hidden;
+}
+
+/* An open disclosure popover deliberately escapes the panel, so the clip is released
+   while it is open; the header strips keep their own radius, so nothing turns square. */
+.studio-shell :is(.studio-catalog, .studio-right):has(.studio-disclosure[open]) {
+  overflow: visible;
+}
+
+/* Center portal: same glass look, deliberately no blur, so the WebGL stage and the
+   fixed fullscreen fallback are never trapped inside a filtered containing block. */
+.studio-shell .studio-preview {
+  position: relative;
+  z-index: 2;
+  border-color: var(--studio-chrome);
+  background: rgb(13 16 33 / 84%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%), var(--studio-ambient-shadow);
+}
+
+/* ── Panel headings ──────────────────────────────────────────────────── */
+
+/* Decorative mounts are hidden by default and revealed from 1024px up, so the stacked
+   layout below that width keeps its exact current geometry. */
+.studio-shell .studio-chain-mount,
+.studio-shell .studio-panel-index,
+.studio-shell .studio-panel-stripe,
+.studio-shell .studio-panel-star,
+.studio-preview-frame .studio-portal-ornaments,
+.studio-preview-frame .studio-portal-notch {
+  display: none;
+}
+
 .studio-panel-title {
   padding: 9px 12px;
   font: 700 16px/1.25 var(--font-display);
   letter-spacing: -.015em;
+  color: var(--studio-ink);
 }
 
-.studio-preview > .studio-panel-title,
-.studio-catalog > .studio-panel-title {
-  border-bottom: 1px solid var(--studio-line);
+/* Retro Y2K window chrome: brushed dark liquid-silver bar. Heights are fixed so the
+   Susunan Rakitan scroll area keeps its budget at 1280x720. */
+.studio-shell .studio-catalog > .studio-panel-title,
+.studio-shell .studio-inspector > .studio-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  background:
+    /* liquid-silver specular sweep */
+    linear-gradient(108deg, transparent 0%, rgb(255 255 255 / 22%) 26%, transparent 44%),
+    /* brushed metal grain */
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 5%) 0 1px, transparent 1px 4px),
+    /* metallic body */
+    linear-gradient(180deg, rgb(255 255 255 / 28%) 0%, rgb(255 255 255 / 6%) 16%, rgb(0 0 0 / 32%) 100%),
+    linear-gradient(90deg, #3a4272 0%, #1b2040 46%, #2e3665 78%, #191e3c 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 52%),
+    inset 0 -1px 0 rgb(131 231 242 / 42%),
+    inset 0 -3px 8px rgb(4 6 18 / 60%);
+  font: 700 13.5px/1 var(--font-display);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #f6f7fc;
 }
 
-.studio-inspector > .studio-panel-title {
-  padding: 0 0 4px;
+.studio-shell .studio-catalog > .studio-panel-title {
+  block-size: 38px;
+  border-bottom: 1px solid var(--studio-chrome);
+  /* Follows the 17px panel radius (1px border => 16px inner radius). */
+  border-radius: 16px 16px 0 0;
 }
+
+.studio-shell .studio-inspector > .studio-panel-title {
+  block-size: 36px;
+  margin-inline: -13px;
+  padding-inline: 14px;
+  /* Follows the 14px sub-card radius it bleeds into. */
+  border-radius: 14px 14px 0 0;
+}
+
+/* Zones 1 and 2 of the right panel: Editor Komponen and Susunan Rakitan each sit on
+   their own elevated dark frosted sub-card, so Editor / Susunan / Total Estimasi read
+   as three crisp unified modules. */
+.studio-shell .studio-inspector,
+.studio-shell .studio-assembly {
+  margin-inline: 8px;
+  border: 1px solid rgb(195 208 240 / 18%);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 4%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%), 0 10px 24px rgb(4 6 18 / 48%);
+}
+
+.studio-shell .studio-inspector {
+  margin-block-start: 6px;
+  margin-block-end: 8px;
+  padding-block: 0 6px;
+}
+
+/* The scroll stays strictly inside the card body, so the header row and the sticky
+   Total Estimasi footer never clip. */
+.studio-shell .studio-assembly {
+  margin-block-end: 8px;
+  overflow: hidden;
+}
+
+.studio-shell .studio-assembly > .studio-panel-title {
+  padding: 8px 12px 6px;
+  font-size: 13px;
+}
+
+/* Decorative header marks: index numeral, diagonal cyber-stripe band and two 4-point
+   sparkle stars. They live inside the existing h2, so the strip costs no extra height. */
+@media (min-width: 1024px) {
+  .studio-shell .studio-panel-index {
+    display: inline-block;
+  }
+
+  .studio-shell .studio-panel-stripe {
+    display: block;
+  }
+
+  .studio-shell .studio-panel-star {
+    display: inline-flex;
+  }
+}
+
+.studio-shell .studio-panel-index {
+  order: 0;
+  flex: 0 0 auto;
+  font: 700 12px/1 var(--font-display);
+  letter-spacing: .14em;
+  white-space: nowrap;
+}
+
+/* Glowing numerals: ice-cyan on the catalog strip, neon pink on the inspector strip. */
+.studio-shell #studio-catalog-title .studio-panel-index {
+  color: #a8f2fa;
+  text-shadow: 0 0 10px rgb(131 231 242 / 90%), 0 0 2px rgb(255 255 255 / 70%);
+}
+
+.studio-shell #studio-inspector-title .studio-panel-index {
+  color: #ffa9d6;
+  text-shadow: 0 0 10px rgb(255 114 182 / 90%), 0 0 2px rgb(255 255 255 / 70%);
+}
+
+/* Crisp diagonal cyber-stripe band, fading out towards the stars. */
+.studio-shell .studio-panel-stripe {
+  order: 1;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  block-size: 12px;
+  border-block: 1px solid rgb(131 231 242 / 36%);
+  background: repeating-linear-gradient(135deg, rgb(131 231 242 / 90%) 0 3px, transparent 3px 7px);
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, rgb(0 0 0 / 30%) 100%);
+  mask-image: linear-gradient(90deg, #000 0%, rgb(0 0 0 / 30%) 100%);
+  opacity: .95;
+}
+
+/* Two bright 4-point sparkle stars, right-aligned after the stripe. */
+.studio-shell .studio-panel-star {
+  flex: 0 0 auto;
+  inline-size: 15px;
+  block-size: 15px;
+  color: #fff;
+  filter: drop-shadow(0 0 5px rgb(255 255 255 / 90%)) drop-shadow(0 0 9px rgb(255 114 182 / 85%));
+}
+
+.studio-shell .studio-panel-star--lead {
+  order: 2;
+}
+
+.studio-shell .studio-panel-star--trail {
+  order: 3;
+  color: #d8f8fc;
+  filter: drop-shadow(0 0 5px rgb(255 255 255 / 85%)) drop-shadow(0 0 9px rgb(131 231 242 / 90%));
+}
+
+.studio-shell .studio-panel-star > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* ── Command Dock (workspace bar) ────────────────────────────────────── */
 
 .studio-workspace-bar {
-  border-color: var(--studio-line);
-  background: linear-gradient(180deg, #fff 55%, #f9f9fe);
+  border-color: var(--studio-chrome);
+  background: linear-gradient(180deg, rgb(22 27 52 / 95%), rgb(13 16 33 / 95%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%), inset 0 -1px 0 rgb(131 231 242 / 18%);
+  color: var(--studio-ink);
 }
+
+/* ── Controls ─────────────────────────────────────────────────────────── */
 
 .studio-button,
 .studio-segment,
 .studio-product,
-.studio-canvas-control,
-.studio-canvas-background select {
+.studio-canvas-control {
   min-width: 0;
   border: 1px solid var(--studio-control-line);
   border-radius: 10px;
-  background: var(--studio-paper);
+  background: rgb(24 29 54 / 88%);
   color: var(--studio-ink);
   font-size: 13px;
   line-height: 1.3;
-  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms ease;
 }
 
 .studio-button,
@@ -76,113 +548,294 @@
   font-weight: 600;
 }
 
+/* Icon + label always share one horizontal row (never stacked). */
+.studio-shell button.studio-button,
+.studio-shell button.studio-canvas-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.studio-shell :is(.studio-button, .studio-canvas-control, .studio-dock-button, .studio-dock-background, .studio-design-name-icon) > svg {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+}
+
 .studio-button:not(:disabled):hover,
 .studio-segment:hover,
-.studio-canvas-control:not(:disabled):hover,
-.studio-canvas-background select:hover {
-  border-color: var(--studio-blue);
-  background: var(--studio-selected);
+.studio-canvas-control:not(:disabled):hover {
+  border-color: var(--studio-cyan);
+  background: rgb(34 41 74 / 94%);
 }
 
 .studio-shell :is(button, summary, select, a, input):focus-visible {
-  outline: 2px solid var(--studio-blue);
+  outline: 2px solid var(--studio-cyan);
   outline-offset: 2px;
 }
 
 .studio-shell :is(button, summary):active:not(:disabled) {
-  box-shadow: inset 0 1px 3px rgb(37 36 58 / 18%);
+  box-shadow: inset 0 1px 3px rgb(4 6 18 / 55%);
 }
 
 .studio-shell :is(.studio-button, .studio-product, .studio-canvas-control):disabled {
-  border-color: #85869b;
-  background: #eef0f6;
+  border-color: rgb(139 147 181 / 34%);
+  background: rgb(18 22 42 / 62%);
   color: var(--studio-muted);
   cursor: not-allowed;
   opacity: 1;
 }
 
 .studio-shell :is(.studio-button, .studio-segment, .studio-canvas-control)[aria-pressed="true"]:not(:disabled) {
-  border-color: var(--studio-blue);
-  background: var(--studio-selected);
+  border-color: var(--studio-blue-light);
+  background: rgb(69 83 230 / 30%);
 }
 
+.studio-shell select option {
+  background: #12162a;
+  color: #f6f7fc;
+}
+
+/* Candy-Chrome primary. Light end capped at #5B63F0 so white text keeps 4.68:1. */
 .studio-button.studio-primary:not(:disabled) {
   border-color: var(--studio-blue);
-  background: var(--studio-blue);
+  background: linear-gradient(180deg, #5b63f0, #4553e6);
   color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%), 0 0 18px rgb(69 83 230 / 45%);
 }
 
 .studio-button.studio-primary:not(:disabled):hover {
-  border-color: var(--studio-blue-hover);
-  background: var(--studio-blue-hover);
+  border-color: var(--studio-blue-deep);
+  background: linear-gradient(180deg, #525ae8, #3d4ad6);
+}
+
+/* Workspace-bar Reset: dark glass secondary beside Buka Desain and Simpan. */
+.studio-shell .studio-button.studio-reset:not(:disabled) {
+  border-color: rgba(195, 208, 240, 0.34);
+  background: rgba(16, 20, 40, 0.72);
+  color: #E2E8F8;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.studio-shell .studio-button.studio-reset:not(:disabled):hover {
+  border-color: rgba(195, 208, 240, 0.52);
+  background: rgba(28, 34, 62, 0.84);
+  color: #F6F7FC;
+}
+
+/* Sticky Order / Salin Ringkasan CTA. */
+.studio-shell button.studio-primary[data-order-trigger] {
+  position: relative;
+  overflow: hidden;
+  min-height: 38px;
+  gap: 8px;
+  border-color: var(--studio-blue);
+  background: linear-gradient(180deg, #5b63f0, #4553e6);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%), 0 8px 20px rgb(69 83 230 / 40%);
+  font-size: 14px;
+}
+
+/* Candy-Chrome hover sheen. */
+.studio-shell button.studio-primary[data-order-trigger]::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -45%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 40%), transparent);
+  content: '';
+  pointer-events: none;
+  transform: translateX(0);
+  transition: transform 420ms ease;
+}
+
+.studio-shell button.studio-primary[data-order-trigger]:not(:disabled):hover::after {
+  transform: translateX(340%);
+}
+
+.studio-shell button.studio-primary[data-order-trigger]:not(:disabled):hover {
+  background: linear-gradient(180deg, #525ae8, #3d4ad6);
+}
+
+.studio-shell .studio-button.studio-add {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Decorative sparkle accents: CSS-only, so no markup and no extra height. */
+.studio-shell .studio-button.studio-add::before {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-end: 6px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px rgb(255 255 255 / 95%), -7px 3px 0 -1px rgb(255 255 255 / 70%);
+  content: '';
+  pointer-events: none;
 }
 
 .studio-button.studio-add:not(:disabled) {
-  border-color: var(--studio-pink-line);
-  background: var(--studio-pink);
-  color: var(--studio-ink);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 40%);
+  border-color: var(--studio-pink);
+  background: linear-gradient(180deg, #ff8cc4, #ff72b6);
+  color: var(--studio-pink-ink);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%), 0 0 20px rgb(255 114 182 / 45%);
+}
+
+/* Bottom-left actions: side-by-side in two equal columns; a single action spans the
+   full width. Title Case is applied here (text-transform) because the i18n strings are
+   locked verbatim by the appShell tests. */
+.studio-shell .studio-candidate-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: stretch;
+  margin-block-start: 8px;
+}
+
+.studio-shell .studio-candidate-actions > :only-child,
+.studio-shell .studio-candidate-actions > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.studio-shell .studio-candidate-actions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 5px 6px;
+  font-size: 12.5px;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: capitalize;
+  white-space: normal;
 }
 
 .studio-button.studio-add:not(:disabled):hover {
-  background: #ff91c8;
+  border-color: #ff9fcd;
+  background: linear-gradient(180deg, #ffa3d2, #ff85c0);
 }
 
-.studio-button.studio-danger:not(:disabled) {
-  border-color: #b9687f;
+/* Neon-rose destructive action. */
+.studio-shell .studio-button.studio-danger:not(:disabled) {
+  border-color: rgb(255 143 177 / 55%);
+  background: rgb(255 72 128 / 16%);
   color: var(--studio-danger);
+  box-shadow: 0 0 14px rgb(255 72 128 / 22%);
 }
 
-.studio-button.studio-danger:not(:disabled):hover {
-  border-color: var(--studio-danger);
-  background: #fff1f4;
+.studio-shell .studio-button.studio-danger:not(:disabled):hover {
+  border-color: rgb(255 143 177 / 85%);
+  background: rgb(255 72 128 / 26%);
+}
+
+/* ── Workspace bar details ────────────────────────────────────────────── */
+
+.studio-design-name-icon {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-end: 6px;
+  color: #c3d0f0;
+}
+
+.studio-workspace-bar label:has(> .studio-design-name-icon) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.studio-workspace-bar label:has(> .studio-design-name-icon) > .studio-design-name-icon {
+  margin-inline-end: 0;
+}
+
+/* Borderless inline heading at rest: no box, no fill — just crisp Space Grotesk type.
+   The glowing border only appears on hover and focus. */
+.studio-shell .studio-design-name {
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background-color: transparent;
+  box-shadow: none;
+  font: 700 15px/1.2 var(--font-display);
+  letter-spacing: -.01em;
+  color: #f6f7fc;
+}
+
+.studio-shell .studio-design-name::placeholder {
+  color: var(--studio-ink-soft);
+}
+
+.studio-shell .studio-design-name:hover {
+  border-color: rgb(131 231 242 / 55%);
+  background-color: rgb(255 255 255 / 4%);
+  box-shadow: 0 0 12px rgb(131 231 242 / 20%);
+}
+
+.studio-shell .studio-design-name:focus {
+  border-color: var(--studio-cyan);
+  background-color: rgb(13 16 33 / 92%);
+  box-shadow: 0 0 0 3px rgb(131 231 242 / 25%), 0 0 16px rgb(131 231 242 / 28%);
+}
+
+.studio-shell .studio-design-name[aria-invalid="true"] {
+  border-color: #ff8fb1;
 }
 
 .studio-save-status {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  border: 1px solid rgb(131 231 242 / 45%);
   border-radius: 9999px;
-  padding: 4px 9px;
-  background: var(--studio-selected);
-  color: #373c77;
+  padding: 4px 10px;
+  background: rgb(18 22 42 / 88%);
+  color: #dff7fb;
   font-size: 12px;
   font-weight: 600;
+  box-shadow: 0 0 14px rgb(131 231 242 / 26%), inset 0 1px 0 rgb(255 255 255 / 12%);
 }
 
 .studio-save-status::before {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--studio-blue);
+  background: var(--studio-cyan);
+  box-shadow: 0 0 8px var(--studio-cyan);
   content: '';
 }
 
 .studio-save-status[data-persistence-status="linked"] {
-  background: #e7f7ef;
-  color: #215c44;
-}
-
-.studio-save-status[data-persistence-status="linked"]::before {
-  background: #237c57;
+  border-color: rgb(131 231 242 / 60%);
+  color: #dff7fb;
 }
 
 .studio-save-status[data-persistence-status="dirty"] {
-  background: #fff2dc;
-  color: #754a13;
+  border-color: rgb(255 114 182 / 60%);
+  background: rgb(40 16 34 / 88%);
+  color: #ffe3f1;
+  box-shadow: 0 0 14px rgb(255 114 182 / 26%), inset 0 1px 0 rgb(255 255 255 / 12%);
 }
 
 .studio-save-status[data-persistence-status="dirty"]::before {
-  background: #9b5a14;
+  background: var(--studio-pink);
+  box-shadow: 0 0 8px var(--studio-pink);
 }
+
+/* ── Left catalog panel ───────────────────────────────────────────────── */
 
 .studio-segments {
   gap: 3px;
   margin-top: 8px;
   padding: 3px;
-  border: 1px solid var(--studio-line);
+  border: 1px solid var(--studio-chrome);
   border-radius: 9999px;
-  background: #edf0f8;
+  background: rgb(13 16 33 / 72%);
 }
 
 .studio-segment,
@@ -193,43 +846,137 @@
 .studio-segment:not([aria-pressed="true"], :hover) {
   border-color: transparent;
   background: transparent;
+  color: var(--studio-ink-soft);
 }
 
 .studio-segments .studio-segment {
   padding-inline: 3px;
 }
 
+/* Active main role tab: bubblegum pink pill with #191B2E ink (6.73:1). */
+.studio-shell .studio-segments .studio-segment[aria-pressed="true"]:not(:disabled) {
+  border-color: var(--studio-pink);
+  background: linear-gradient(180deg, #ff8cc4, #ff72b6);
+  color: var(--studio-pink-ink);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%), 0 0 16px rgb(255 114 182 / 42%);
+}
+
+.studio-shell .studio-segments .studio-segment[aria-pressed="true"]:not(:disabled):hover {
+  border-color: #ff9fcd;
+  background: linear-gradient(180deg, #ffa3d2, #ff85c0);
+}
+
 .studio-product {
-  border-color: var(--studio-line);
+  border-color: rgb(195 208 240 / 22%);
+  border-radius: 14px;
+  background: rgb(22 27 50 / 78%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%);
+  color: var(--studio-ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .studio-product:not(:disabled):hover {
-  border-color: var(--studio-control-line);
-  background: var(--studio-surface);
+  border-color: rgb(205 218 248 / 45%);
+  background: rgb(30 36 66 / 88%);
 }
 
-.studio-product[aria-pressed="true"] {
-  border-color: var(--studio-blue);
-  background: var(--studio-selected);
+/* Active card: iridescent violet-pink-cyan border + glow. */
+.studio-shell .studio-product[aria-pressed="true"]:not(:disabled) {
+  border-color: transparent;
+  background:
+    linear-gradient(135deg, rgb(255 114 182 / 20%), rgb(108 92 231 / 22%) 55%, rgb(131 231 242 / 18%)) padding-box,
+    linear-gradient(135deg, #ff72b6, #6c5ce7 50%, #83e7f2) border-box;
+  box-shadow: 0 0 20px rgb(108 92 231 / 32%);
+}
+
+/* Luminous Aktif badge. */
+.studio-shell .studio-product span.bg-status-success {
+  border: 1px solid rgb(131 231 242 / 55%);
+  background: linear-gradient(135deg, rgb(131 231 242 / 30%), rgb(108 92 231 / 34%));
+  box-shadow: 0 0 12px rgb(131 231 242 / 35%);
+  color: #fff;
+}
+
+/* 44x44 dark jewel icon badges — the locked light-chrome SVGs keep >=4.5:1 on them. */
+.studio-shell .studio-card-badge {
+  border-color: rgb(195 208 240 / 34%);
+  background: linear-gradient(160deg, #262b4a, #171b33);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%), 0 4px 12px rgb(8 10 24 / 45%);
+}
+
+.studio-shell .studio-card-badge[data-role="base"] {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 114 182 / 45%),
+    inset 0 1px 0 rgb(255 255 255 / 16%),
+    0 4px 12px rgb(8 10 24 / 45%);
+}
+
+.studio-shell .studio-card-badge[data-role="connector"] {
+  box-shadow:
+    inset 0 0 0 1px rgb(131 231 242 / 45%),
+    inset 0 1px 0 rgb(255 255 255 / 16%),
+    0 4px 12px rgb(8 10 24 / 45%);
+}
+
+.studio-shell .studio-card-badge[data-role="chain"] {
+  box-shadow:
+    inset 0 0 0 1px rgb(165 180 255 / 45%),
+    inset 0 1px 0 rgb(255 255 255 / 16%),
+    0 4px 12px rgb(8 10 24 / 45%);
+}
+
+.studio-shell .studio-card-badge[data-role="charm"] {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 114 182 / 38%),
+    inset 0 0 0 2px rgb(131 231 242 / 28%),
+    inset 0 1px 0 rgb(255 255 255 / 16%),
+    0 4px 12px rgb(8 10 24 / 45%);
+}
+
+.studio-shell .studio-card-badge > img {
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 55%));
 }
 
 .studio-target {
+  position: relative;
   margin-inline: 12px;
-  border: 1px solid #ced7ed;
-  border-radius: 10px;
-  background: #f1f5ff;
+  border: 1px solid var(--studio-chrome);
+  border-radius: 12px;
+  background: linear-gradient(120deg, rgb(108 92 231 / 24%), rgb(131 231 242 / 18%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%);
+  color: var(--studio-ink);
   font-size: 13px;
 }
 
-.studio-inspector {
-  border-bottom: 1px solid var(--studio-line);
+.studio-target:has(details)::before {
+  position: absolute;
+  inset-inline-start: 3px;
+  inset-block-start: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--studio-cyan);
+  box-shadow: 0 0 0 3px rgb(131 231 242 / 26%);
+  content: '';
+  transform: translateY(-50%);
 }
 
 .studio-candidate,
 .studio-total {
-  border-top: 1px solid var(--studio-line);
-  border-radius: 0 0 15px 15px;
-  background: linear-gradient(180deg, #fff, #f7f8fd);
+  border-top: 1px solid var(--studio-chrome);
+  /* Bottom edge follows the 17px panel radius (1px border => 16px inner radius). */
+  border-radius: 0 0 16px 16px;
+  background: linear-gradient(180deg, rgb(24 29 54 / 92%), rgb(13 16 33 / 96%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%);
+  color: var(--studio-ink);
+}
+
+/* Sticky Total Estimasi: metallic chrome top divider instead of a flat rule. */
+.studio-shell .studio-total {
+  border-top: 0;
+  background:
+    linear-gradient(90deg, transparent, rgb(205 218 248 / 55%) 18%, rgb(255 255 255 / 85%) 50%, rgb(205 218 248 / 55%) 82%, transparent) top / 100% 1px no-repeat,
+    linear-gradient(180deg, rgb(24 29 54 / 94%), rgb(13 16 33 / 96%));
 }
 
 .studio-right {
@@ -237,93 +984,337 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
+/* ── LICHÉRA A–Z cyber keycaps ────────────────────────────────────────── */
+
+.studio-shell [data-lichera-card] {
+  border-color: var(--studio-chrome);
+  background: rgb(16 20 40 / 72%);
+  color: var(--studio-ink);
+}
+
+.studio-shell [data-lichera-card] h3 {
+  color: var(--studio-ink);
+}
+
+.studio-shell [data-lichera-letter] {
+  border: 1px solid rgb(195 208 240 / 30%);
+  background: linear-gradient(180deg, rgb(34 41 74 / 92%), rgb(20 25 48 / 92%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), inset 0 -2px 0 rgb(4 6 18 / 45%);
+  color: var(--studio-ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: .04em;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms ease;
+}
+
+.studio-shell [data-lichera-letter]:hover:not(:disabled) {
+  border-color: var(--studio-cyan);
+  background: linear-gradient(180deg, rgb(44 53 96 / 96%), rgb(26 32 60 / 96%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), 0 0 12px rgb(131 231 242 / 30%);
+}
+
+.studio-shell [data-lichera-letter][aria-pressed="true"]:not(:disabled) {
+  border-color: var(--studio-pink);
+  background: linear-gradient(180deg, #ff8cc4, #ff72b6);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%), 0 0 14px rgb(255 114 182 / 45%);
+  color: var(--studio-pink-ink);
+}
+
+.studio-shell [data-lichera-letter]:disabled {
+  border-color: rgb(139 147 181 / 24%);
+  background: rgb(18 22 42 / 55%);
+  box-shadow: none;
+  color: rgb(139 147 181 / 70%);
+  opacity: 1;
+}
+
+.studio-shell [data-lichera-card] [data-color-id] {
+  border: 1px solid rgb(195 208 240 / 28%);
+  background: rgb(20 25 48 / 88%);
+  color: #dfe6f8;
+}
+
+.studio-shell [data-lichera-card] [data-color-id]:hover:not(:disabled) {
+  border-color: var(--studio-cyan);
+  background: rgb(30 36 66 / 94%);
+}
+
+.studio-shell [data-lichera-card] [data-color-id][aria-pressed="true"]:not(:disabled) {
+  border-color: var(--studio-pink);
+  background: rgb(255 114 182 / 18%);
+  box-shadow: 0 0 12px rgb(255 114 182 / 30%);
+  color: #fff;
+}
+
+.studio-shell [data-lichera-card] [data-color-id]:disabled {
+  border-color: rgb(139 147 181 / 22%);
+  background: rgb(18 22 42 / 55%);
+  color: rgb(139 147 181 / 70%);
+  opacity: 1;
+}
+
+/* ── Assembly tree (Susunan Rakitan) ──────────────────────────────────── */
+
 .studio-tree {
   --studio-tree-row: 34px;
+  --studio-tree-gutter: 16px;
   padding-block: 2px 6px;
+  scrollbar-color: rgb(120 136 232 / 55%) transparent;
+  scrollbar-width: thin;
 }
 
 .studio-branch {
-  margin-inline-start: 10px;
+  margin-inline-start: var(--studio-tree-gutter);
 }
 
 .studio-branch > li {
   position: relative;
 }
 
-.studio-branch > li::before,
-.studio-branch > li::after {
+/* Trunk continuation below the elbow; hidden on the last child so the branch ends in └. */
+.studio-branch > li::before {
   position: absolute;
-  inset-inline-start: -6px;
-  border-color: var(--studio-line);
-  border-style: solid;
+  inset-inline-start: -8px;
+  inset-block-start: calc(var(--studio-tree-row) / 2);
+  inset-block-end: 0;
+  width: 2px;
+  background: var(--studio-tree-line);
+  box-shadow: 0 0 8px rgb(120 136 232 / 55%);
   content: '';
   pointer-events: none;
 }
 
-.studio-branch > li::before {
-  inset-block: 0;
-  border-inline-start-width: 1px;
-}
-
 .studio-branch > li:last-child::before {
-  height: calc(var(--studio-tree-row) / 2);
+  display: none;
 }
 
+/* Rounded L-shaped elbow: down to the row centre, then right into the row. */
 .studio-branch > li::after {
-  inset-block-start: calc(var(--studio-tree-row) / 2);
-  width: 6px;
-  border-block-start-width: 1px;
+  position: absolute;
+  inset-inline-start: -8px;
+  inset-block-start: 0;
+  width: 8px;
+  height: calc(var(--studio-tree-row) / 2);
+  border-inline-start: 2px solid var(--studio-tree-line);
+  border-block-end: 2px solid var(--studio-tree-line);
+  border-end-start-radius: 6px;
+  filter: drop-shadow(0 0 4px rgb(120 136 232 / 55%));
+  content: '';
+  pointer-events: none;
+}
+
+.studio-branch > li[data-assembly-path="true"]::before {
+  background: var(--studio-tree-line-active);
+  box-shadow: 0 0 10px rgb(131 231 242 / 78%);
+}
+
+.studio-branch > li[data-assembly-path="true"]::after {
+  border-color: var(--studio-tree-line-active);
+  filter: drop-shadow(0 0 5px rgb(131 231 242 / 78%));
 }
 
 .studio-assembly-row {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   width: 100%;
-  min-height: var(--studio-tree-row);
-  border-inline-start: 2px solid transparent;
-  border-radius: 7px;
-  padding: 4px 5px;
+  height: var(--studio-tree-row);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 0 6px 0 4px;
   text-align: start;
   font-size: 13px;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  font-variant-numeric: tabular-nums;
+  color: var(--studio-ink);
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .studio-assembly-row:hover {
-  background: var(--studio-surface);
+  background: rgb(91 104 238 / 14%);
 }
 
 .studio-assembly-row[aria-pressed="true"] {
-  border-inline-start-color: var(--studio-blue);
-  background: var(--studio-selected);
+  border-color: rgb(131 231 242 / 48%);
+  background: rgb(91 104 238 / 24%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), 0 0 16px rgb(91 104 238 / 30%);
   font-weight: 600;
+  color: #fff;
+}
+
+/* Jewel role node dots, aligned with the elbow terminus. */
+.studio-shell .studio-role-dot {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+}
+
+.studio-shell .studio-role-dot[data-role="base"] {
+  border: 2px solid var(--studio-pink);
+  background: rgb(255 114 182 / 38%);
+  box-shadow: 0 0 8px rgb(255 114 182 / 70%);
+}
+
+.studio-shell .studio-role-dot[data-role="connector"],
+.studio-shell .studio-role-dot[data-role="chain"] {
+  border: 2px solid var(--studio-cyan);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgb(131 231 242 / 30%), 0 0 8px rgb(131 231 242 / 45%);
+}
+
+.studio-shell .studio-role-dot[data-role="charm"] {
+  border: 2px solid #a5b4ff;
+  background: linear-gradient(135deg, #6c5ce7, #83e7f2);
+  box-shadow: 0 0 8px rgb(108 92 231 / 70%);
+}
+
+.studio-shell .studio-count-pill {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgb(165 180 255 / 45%);
+  border-radius: 9999px;
+  padding: 1px 8px;
+  background: linear-gradient(135deg, rgb(108 92 231 / 30%), rgb(131 231 242 / 24%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%), 0 0 12px rgb(108 92 231 / 28%);
+  color: #e8ecff;
+  font: 600 11px/1.6 var(--font-sans);
+  letter-spacing: 0;
+  white-space: nowrap;
 }
 
 .studio-port-count {
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid rgb(131 231 242 / 45%);
   border-radius: 9999px;
-  padding: 2px 5px;
-  background: #e7edf9;
-  color: #354477;
+  padding: 1px 6px;
+  background: linear-gradient(135deg, rgb(131 231 242 / 22%), rgb(69 83 230 / 28%));
+  box-shadow: 0 0 10px rgb(131 231 242 / 25%);
+  color: #d9f8fc;
   white-space: nowrap;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-port-count::before {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--studio-cyan);
+  box-shadow: 0 0 6px var(--studio-cyan);
+  content: '';
 }
 
 .studio-total-value {
   font: 700 24px/1.1 var(--font-display);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  color: #fff;
+  text-shadow: 0 0 14px rgb(131 231 242 / 35%);
 }
 
 .studio-info-trigger {
-  color: #414463;
+  color: var(--studio-ink-soft);
   cursor: pointer;
 }
 
 .studio-info-trigger:hover {
-  color: var(--studio-blue);
+  color: #fff;
 }
+
+/* MVP-D06 reference-only micro note. */
+.studio-shell [data-reference-estimate] {
+  color: var(--studio-ink-soft);
+}
+
+/* ── Swatches ─────────────────────────────────────────────────────────── */
+
+/* Multi-tone resin dots: 16px, crisp 1px light rim and a top specular gloss so the dark
+   motifs (Broken Crystal, Mystic Veil, Black Forest, Dark Galaxy) sparkle on dark glass. */
+.studio-shell .studio-motif-dot {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: hidden;
+  inline-size: 16px;
+  block-size: 16px;
+  border: 1px solid rgb(255 255 255 / 45%);
+  background-size: cover;
+  box-shadow:
+    inset 0 1px 2px rgb(255 255 255 / 50%),
+    inset 0 -2px 3px rgb(6 8 20 / 45%),
+    0 0 8px rgb(131 231 242 / 26%);
+}
+
+.studio-shell .studio-motif-dot::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 32% 26%, rgb(255 255 255 / 62%) 0%, rgb(255 255 255 / 14%) 34%, transparent 58%);
+  content: '';
+  pointer-events: none;
+}
+
+.studio-motif-strip {
+  gap: 2px;
+}
+
+.studio-motif-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.studio-motif-strip .studio-motif-dot {
+  width: 16px;
+  height: 16px;
+}
+
+.studio-motif-swatch:hover:not(:disabled) {
+  border-color: rgb(131 231 242 / 55%);
+  background: rgb(91 104 238 / 20%);
+}
+
+.studio-motif-swatch[aria-pressed="true"]:not(:disabled) {
+  border-color: var(--studio-cyan);
+  background: rgb(91 104 238 / 30%);
+  box-shadow: 0 0 0 2px rgb(131 231 242 / 28%), 0 0 12px rgb(131 231 242 / 35%);
+}
+
+.studio-motif-swatch:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
+
+/* Metallic / enamel finish dots inside the Editor colour pills. */
+.studio-shell .studio-finish-dot {
+  flex: 0 0 auto;
+  border: 1px solid rgb(255 255 255 / 34%);
+  background-color: var(--finish-color, #fff);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 22%), 0 0 8px rgb(131 231 242 / 28%);
+}
+
+.studio-shell .studio-finish-dot[data-finish="metal"] {
+  background-image:
+    radial-gradient(circle at 30% 26%, rgb(255 255 255 / 95%) 0 12%, transparent 34%),
+    linear-gradient(135deg, rgb(255 255 255 / 55%) 0%, transparent 42%, rgb(0 0 0 / 28%) 78%, rgb(255 255 255 / 35%) 100%);
+}
+
+.studio-shell .studio-finish-dot[data-finish="enamel"] {
+  background-image:
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 80%) 0 10%, transparent 30%),
+    linear-gradient(160deg, rgb(255 255 255 / 25%) 0%, transparent 55%, rgb(0 0 0 / 16%) 100%);
+}
+
+/* ── Floating 3D overlays ─────────────────────────────────────────────── */
 
 .studio-disclosure {
   position: relative;
@@ -342,8 +1333,11 @@
   inset-inline-end: 0;
   border: 1px solid var(--studio-control-line);
   border-radius: 10px;
-  background: var(--studio-paper);
+  background: rgb(16 20 40 / 96%);
+  color: var(--studio-ink);
   box-shadow: var(--studio-float-shadow);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
 }
 
 .studio-disclosure select {
@@ -351,44 +1345,93 @@
 }
 
 .studio-preview-frame {
+  --studio-dock-inset: 10px;
+  --studio-dock-top: 56px;
   position: relative;
   isolation: isolate;
   min-height: 350px;
+  border-radius: 15px;
+  overflow: clip;
 }
 
-.studio-scene-viewport {
-  border-radius: 0 0 15px 15px;
+/* Mobile / stacked layout keeps the dock tucked under the top edge. */
+@media (min-width: 1024px) {
+  .studio-preview-frame {
+    --studio-dock-inset: 14px;
+  }
+}
+
+/* Layer order inside the frame: WebGL stage 0 < corner brackets 2 < notch 3 < pills 4
+   < capture / disclosure popovers 12-13. */
+.studio-shell .studio-scene-viewport {
+  z-index: 0;
+  border-radius: 15px;
+}
+
+/* 2-layer liquid-chrome bezel with specular rim highlights and an inner portal glow,
+   painted above the canvas so it is never hidden. */
+.studio-shell .studio-scene-viewport::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 14%) 0%, transparent 10%),
+    radial-gradient(120% 90% at 50% 0%, rgb(108 92 231 / 18%), transparent 62%),
+    radial-gradient(120% 90% at 50% 100%, rgb(131 231 242 / 14%), transparent 62%);
+  box-shadow:
+    /* outer chrome layer */
+    inset 0 0 0 1px rgb(248 250 255 / 78%),
+    inset 0 0 0 2px rgb(13 16 33 / 70%),
+    /* inner chrome layer */
+    inset 0 0 0 3px rgb(160 176 226 / 62%),
+    inset 0 0 0 4px rgb(13 16 33 / 62%),
+    inset 0 0 0 5px rgb(131 231 242 / 48%),
+    /* portal glow */
+    inset 0 0 26px rgb(108 92 231 / 28%),
+    inset 0 0 60px rgb(4 6 18 / 55%);
+  content: '';
+  pointer-events: none;
 }
 
 .studio-preview-frame:is(:fullscreen, [data-preview-fullscreen="overlay"]) {
   width: 100%;
   height: 100dvh;
   min-height: 0;
+  border-radius: 0;
 }
 
 .studio-preview-frame:is(:fullscreen, [data-preview-fullscreen="overlay"]) .studio-scene-viewport {
   border-radius: 0;
 }
 
+.studio-preview-frame:is(:fullscreen, [data-preview-fullscreen="overlay"]) .studio-scene-viewport::after {
+  background: none;
+  box-shadow: none;
+}
+
 .studio-preview-frame[data-preview-fullscreen="overlay"] {
   position: fixed;
 }
 
+/* Dark frosted chrome pills. Text >=13:1 and control borders >=4.2:1 on all three
+   locked canvas backgrounds (#232732 / #C9CCD4 / #F6F7FC).
+   z-index 4 keeps them above the corner brackets (2) and the notch (3). */
 .studio-overlay {
   position: absolute;
-  z-index: 1;
+  z-index: 4;
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
   align-items: center;
   justify-content: center;
   padding: 5px;
-  border: 1px solid rgb(37 36 58 / 14%);
+  border: 1px solid var(--studio-control-line);
   border-radius: 9999px;
   color: var(--studio-ink);
-  background: rgb(255 255 255 / 92%);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 4px 12px rgb(37 36 58 / 24%);
+  background: var(--studio-overlay-glass);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 8px 22px rgb(4 6 18 / 55%), inset 0 1px 0 rgb(255 255 255 / 14%);
   pointer-events: none;
 }
 
@@ -396,23 +1439,14 @@
   pointer-events: auto;
 }
 
-.studio-overlay-history {
-  inset-block-start: 10px;
-  inset-inline-start: 10px;
-}
-
-.studio-overlay-view {
-  inset-block-start: 10px;
-  inset-inline-end: 10px;
-  max-width: calc(100% - 172px);
-}
-
-/* Hint above toolbar in one column, so a wrapped toolbar can never cover the hint. */
+/* Hint + bottom-centre navigation pill stack in one centred column, so a wrapped
+   toolbar can never cover the hint. z-index 4 keeps them above the corner brackets (2)
+   and the notch (3); the left dock (6) sits outside the pill's max-width. */
 .studio-overlay-bottom {
   position: absolute;
-  z-index: 1;
-  inset-block-end: 10px;
-  inset-inline: 10px;
+  z-index: 4;
+  inset-block-end: 12px;
+  inset-inline: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -422,17 +1456,66 @@
 
 .studio-overlay-navigation {
   position: static;
-  max-width: 100%;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  flex-wrap: wrap;
+  row-gap: 4px;
+  border-radius: 16px;
+}
+
+/* Desktop: single-row pill, kept clear of both bottom corner brackets. */
+@media (min-width: 1024px) {
+  .studio-overlay-navigation {
+    flex-wrap: nowrap;
+    gap: 2px;
+    padding: 3px;
+    max-width: calc(100% - 2 * var(--studio-corner-size) - 16px);
+    border-radius: 9999px;
+  }
+
+  .studio-shell .studio-overlay-navigation .studio-canvas-control {
+    flex-shrink: 0;
+    gap: 3px;
+    padding: 2px 3px;
+    font-size: clamp(11px, 0.82vw, 12px);
+  }
+
+  .studio-shell .studio-overlay-navigation .studio-canvas-control > svg {
+    inline-size: 14px;
+    block-size: 14px;
+  }
+
+  .studio-shell .studio-overlay-navigation .studio-mode-switch {
+    gap: 1px;
+    padding: 1px;
+  }
+}
+
+.studio-physics-hint,
+.studio-preview-loading-label {
+  padding: 5px 12px;
+  border: 1px solid var(--studio-control-line);
+  border-radius: 9999px;
+  background: var(--studio-overlay-glass);
+  color: var(--studio-ink);
+  box-shadow: 0 8px 22px rgb(4 6 18 / 55%), inset 0 1px 0 rgb(255 255 255 / 14%);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
 }
 
 .studio-physics-hint {
-  padding: 4px 10px;
-  border-radius: 9999px;
-  background: rgb(255 255 255 / 92%);
-  color: var(--studio-ink);
-  font-size: 12px;
-  text-align: center;
-  pointer-events: none;
+  max-width: min(34rem, calc(100% - 24px));
+}
+
+@media (min-width: 1024px) {
+  .studio-physics-hint {
+    max-width: min(34rem, calc(100% - 2 * var(--studio-corner-size) - 16px));
+  }
 }
 
 /* The drag hint steps aside so it does not cover the hanging charm. A failure message stays. */
@@ -444,33 +1527,225 @@
   to { visibility: hidden; }
 }
 
-.studio-canvas-control,
-.studio-canvas-background select {
-  min-height: 28px;
+.studio-overlay-navigation .studio-canvas-control {
   padding: 4px 7px;
+  font-size: 12px;
+}
+
+.studio-canvas-control {
+  min-height: 28px;
+  padding: 4px 9px;
+  border: 1px solid var(--studio-control-line);
   border-radius: 9999px;
+  background: rgb(24 29 54 / 92%);
+  color: var(--studio-ink);
   font-weight: 600;
 }
 
-.studio-canvas-background {
+/* ── Left icon-only tool dock ───────────────────────────────────────────
+   History (Undo / Redo) and Stage & Export (Background / Capture PNG / Fullscreen)
+   stack along the left edge of the stage, so the upper and right areas of the 3D view
+   stay completely open. z-index 6 sits above the corner brackets (2), the notch (3)
+   and the navigation pill (4). 36x36 buttons, #F6F7FC icons on a 90% Midnight fill:
+   >= 13:1 icon contrast on all three locked canvas backgrounds, and the 45% chrome
+   border carries the >= 3:1 control boundary on the dark canvas, where the fill alone
+   would not. */
+.studio-preview-frame .studio-dock {
+  position: absolute;
+  z-index: 6;
+  inset-block-start: var(--studio-dock-top);
+  inset-inline-start: var(--studio-dock-inset);
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding-inline-start: 5px;
-  color: var(--studio-ink);
-  font-size: 12px;
-  font-weight: 600;
+  padding: 3px;
+  border: 1px solid rgb(205 218 248 / 45%);
+  border-radius: 12px;
+  background: var(--studio-overlay-glass);
+  box-shadow: 0 8px 22px rgb(4 6 18 / 55%), inset 0 1px 0 rgb(255 255 255 / 14%);
+  pointer-events: none;
 }
 
+/* Desktop (>= 1024px): the dock sits at the exact vertical midpoint of the left edge,
+   clear of both the top-left and bottom-left chrome corner brackets. The transform
+   lives on the dock itself — never on .studio-shell or .studio-preview. */
+@media (min-width: 1024px) {
+  .studio-preview-frame .studio-dock {
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+  }
+}
+
+.studio-preview-frame .studio-dock-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+/* 1px brushed-metal divider between the two groups. */
+.studio-preview-frame .studio-dock-divider {
+  inline-size: 24px;
+  block-size: 1px;
+  margin-block: 1px;
+  background: linear-gradient(90deg, transparent, rgb(205 218 248 / 75%), transparent);
+}
+
+.studio-preview-frame :is(.studio-dock-button, .studio-dock-background) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 36px;
+  block-size: 36px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgb(205 218 248 / 45%);
+  border-radius: 10px;
+  background: rgb(14 18 36 / 90%);
+  color: #f6f7fc;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms ease;
+}
+
+.studio-preview-frame :is(.studio-dock-button, .studio-dock-background) > svg {
+  flex: 0 0 auto;
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+.studio-preview-frame :is(.studio-dock-button, .studio-dock-background):hover:not(:disabled) {
+  border-color: var(--studio-cyan);
+  background: rgb(24 30 60 / 96%);
+  box-shadow: 0 0 14px rgb(131 231 242 / 45%), inset 0 1px 0 rgb(255 255 255 / 18%);
+}
+
+/* Active / pressed: Candy-Chrome indigo, light end capped at #5B63F0 (4.68:1 on white). */
+.studio-preview-frame :is(.studio-dock-button, .studio-dock-background)[aria-pressed="true"]:not(:disabled),
+.studio-preview-frame .studio-dock-button:active:not(:disabled) {
+  border-color: var(--studio-blue-light);
+  background: linear-gradient(180deg, #5b63f0, #4553e6);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%), 0 0 14px rgb(69 83 230 / 55%);
+}
+
+.studio-preview-frame .studio-dock-button:disabled {
+  border-color: rgb(139 147 181 / 34%);
+  background: rgb(18 22 42 / 62%);
+  color: var(--studio-muted);
+  cursor: not-allowed;
+}
+
+/* The native <select> stays fully accessible and keyboard operable; it is only made
+   invisible and stretched over the 36x36 icon, so one click opens the native picker. */
+.studio-preview-frame .studio-dock-background select {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  font-size: 13px;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+}
+
+/* Dark-frosted tooltip to the RIGHT of the icon. Absolutely positioned, so it never
+   shifts layout, and it never intercepts the pointer. */
+.studio-preview-frame :is(.studio-dock-button, .studio-dock-background)::after {
+  position: absolute;
+  inset-inline-start: calc(100% + 10px);
+  inset-block-start: 50%;
+  z-index: 7;
+  padding: 5px 9px;
+  border: 1px solid rgb(205 218 248 / 45%);
+  border-radius: 8px;
+  background: rgb(14 18 36 / 96%);
+  box-shadow: 0 6px 18px rgb(4 6 18 / 60%);
+  color: #f6f7fc;
+  content: attr(data-tooltip);
+  font: 600 12px/1.2 var(--font-sans);
+  letter-spacing: .01em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 120ms ease;
+  pointer-events: none;
+}
+
+.studio-preview-frame :is(.studio-dock-button, .studio-dock-background):is(:hover, :focus-visible, :focus-within)::after {
+  opacity: 1;
+}
+
+/* Orbit | Geser: tight segmented pill, active = Candy-Chrome + white text (4.68:1). */
+.studio-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid rgb(205 218 248 / 42%);
+  border-radius: 9999px;
+  background: rgb(8 10 22 / 55%);
+}
+
+.studio-shell .studio-mode-switch .studio-canvas-control {
+  border-color: transparent;
+  background: transparent;
+  color: var(--studio-ink);
+}
+
+.studio-shell .studio-mode-switch .studio-canvas-control:hover:not(:disabled) {
+  border-color: rgb(131 231 242 / 55%);
+  background: rgb(34 41 74 / 94%);
+}
+
+.studio-shell .studio-mode-switch .studio-canvas-control[aria-pressed="true"]:not(:disabled) {
+  border-color: var(--studio-blue);
+  background: linear-gradient(180deg, #5b63f0, #4553e6);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%), 0 0 12px rgb(69 83 230 / 45%);
+}
+
+/* Physics toggle in the bottom pill: same Candy-Chrome active state as the mode switch,
+   and a progress cursor while Rapier boots (RakitCharm supplies the spinner). */
+.studio-shell .studio-overlay-navigation .studio-physics-toggle[aria-pressed="true"]:not(:disabled) {
+  border-color: var(--studio-blue-light);
+  background: linear-gradient(180deg, #5b63f0, #4553e6);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%), 0 0 12px rgb(69 83 230 / 45%);
+}
+
+.studio-shell .studio-overlay-navigation .studio-physics-toggle[aria-busy="true"]:not(:disabled) {
+  cursor: progress;
+}
+
+/* Anchored beside the dock, level with the Stage & Export group, so the capture result
+   reads as the outcome of the button it belongs to. */
 .studio-capture {
   display: grid;
   justify-items: stretch;
   gap: 6px;
-  inset-inline-end: 10px;
-  inset-block-end: 100px;
-  max-width: min(12rem, calc(100% - 20px));
+  inset-inline-end: auto;
+  inset-inline-start: calc(var(--studio-dock-inset) + 52px);
+  inset-block-end: auto;
+  inset-block-start: calc(var(--studio-dock-top) + 96px);
+  max-width: min(12rem, calc(100% - 76px));
   padding: 8px;
   font-size: 13px;
+}
+
+/* Desktop: the dock is vertically centred, so the popover follows it. */
+@media (min-width: 1024px) {
+  .studio-preview-frame .studio-capture {
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+  }
 }
 
 .studio-capture img {
@@ -481,23 +1756,353 @@
   background: var(--studio-surface);
 }
 
-@media (max-width: 460px) {
-  .studio-overlay-history,
-  .studio-overlay-view,
+/* ── In-shell notices ─────────────────────────────────────────────────── */
+
+.studio-shell [data-notice-category] {
+  border-color: rgb(131 231 242 / 45%);
+  background: rgb(14 18 36 / 94%);
+  color: var(--studio-ink);
+  box-shadow: 0 14px 34px rgb(4 6 18 / 60%), 0 0 18px rgb(131 231 242 / 22%);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.studio-shell [data-notice-category][role="alert"] {
+  border-color: rgb(255 143 177 / 55%);
+  background: rgb(46 14 30 / 94%);
+  color: #ffd3e0;
+  box-shadow: 0 14px 34px rgb(4 6 18 / 60%), 0 0 18px rgb(255 72 128 / 25%);
+}
+
+.studio-shell [data-catalog-notice] {
+  border-color: rgb(241 213 130 / 55%);
+  background: rgb(40 32 14 / 92%);
+  color: #ffe9b0;
+  box-shadow: 0 10px 26px rgb(4 6 18 / 50%);
+}
+
+.studio-shell [data-archived-parts] {
+  border-color: rgb(241 213 130 / 50%);
+  background: rgb(40 32 14 / 88%);
+  color: #ffe9b0;
+}
+
+.studio-shell [data-stock] {
+  border-color: rgb(195 208 240 / 30%);
+  background: rgb(20 25 48 / 85%);
+  color: #dfe6f8;
+}
+
+.studio-shell [data-stock="empty"] {
+  border-color: rgb(255 143 177 / 55%);
+  background: rgb(58 16 32 / 88%);
+  color: #ffc2d4;
+}
+
+.studio-shell [data-catalog-notice] button,
+.studio-shell [data-order-readiness] button {
+  border-color: rgb(205 218 248 / 45%);
+  background: rgb(24 29 54 / 92%);
+  color: var(--studio-ink);
+}
+
+.studio-shell [data-catalog-notice] button:hover:not(:disabled),
+.studio-shell [data-order-readiness] button:hover:not(:disabled) {
+  border-color: var(--studio-cyan);
+  background: rgb(34 41 74 / 95%);
+}
+
+/* ── In-shell order dialog warnings ───────────────────────────────────── */
+
+body:has(.studio-shell) dialog[data-order-summary-dialog] [data-price-changed],
+body:has(.studio-shell) dialog[data-order-summary-dialog] [data-stock-shortage],
+body:has(.studio-shell) dialog[data-order-summary-dialog] [data-archived-parts] {
+  border-color: rgb(241 213 130 / 50%);
+  background: rgb(40 32 14 / 88%);
+  color: #ffe9b0;
+}
+
+/* ── Route-scoped dark Navbar (no TSX change) ─────────────────────────── */
+
+.studio-shell header:not(.studio-workspace-bar) {
+  border-color: transparent;
+  border-bottom-color: rgb(195 208 240 / 28%);
+  background: rgb(14 18 36 / 86%);
+  box-shadow: inset 0 -1px 0 rgb(131 231 242 / 16%), 0 10px 28px rgb(4 6 18 / 45%);
+  color: var(--studio-ink);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.studio-shell header:not(.studio-workspace-bar) img {
+  filter: drop-shadow(0 0 8px rgb(131 231 242 / 40%));
+}
+
+.studio-shell header:not(.studio-workspace-bar) nav {
+  border-color: rgb(195 208 240 / 24%);
+  background: rgb(255 255 255 / 6%);
+}
+
+.studio-shell header:not(.studio-workspace-bar) nav a {
+  border-color: transparent;
+  color: rgb(246 247 252 / 86%);
+}
+
+.studio-shell header:not(.studio-workspace-bar) nav a:hover {
+  background: rgb(255 255 255 / 10%);
+  color: #fff;
+}
+
+.studio-shell header:not(.studio-workspace-bar) nav a[aria-current="page"] {
+  border-color: var(--studio-pink);
+  background: linear-gradient(135deg, rgb(255 114 182 / 30%), rgb(108 92 231 / 34%));
+  box-shadow: 0 0 18px rgb(255 114 182 / 35%);
+  color: #fff;
+}
+
+.studio-shell header:not(.studio-workspace-bar) [role="group"] {
+  border-color: rgb(195 208 240 / 24%);
+  background: rgb(255 255 255 / 6%);
+}
+
+.studio-shell header:not(.studio-workspace-bar) [role="group"] button {
+  border-color: transparent;
+  color: rgb(246 247 252 / 86%);
+}
+
+.studio-shell header:not(.studio-workspace-bar) [role="group"] button:hover {
+  color: #fff;
+}
+
+.studio-shell header:not(.studio-workspace-bar) [role="group"] button[aria-pressed="true"] {
+  border-color: var(--studio-pink);
+  background: linear-gradient(135deg, rgb(255 114 182 / 32%), rgb(108 92 231 / 34%));
+  color: #fff;
+}
+
+.studio-shell header:not(.studio-workspace-bar) [data-account],
+.studio-shell header:not(.studio-workspace-bar) button[aria-expanded] {
+  border-color: rgb(195 208 240 / 34%);
+  background: rgb(24 29 54 / 88%);
+  color: var(--studio-ink);
+}
+
+.studio-shell header:not(.studio-workspace-bar) [data-account]:hover,
+.studio-shell header:not(.studio-workspace-bar) button[aria-expanded]:hover {
+  background: rgb(34 41 74 / 95%);
+}
+
+.studio-shell header:not(.studio-workspace-bar) + div > div > div {
+  border-color: rgb(195 208 240 / 26%);
+  background: rgb(14 18 36 / 94%);
+  box-shadow: 0 14px 34px rgb(4 6 18 / 60%);
+  color: var(--studio-ink);
+}
+
+/* ── Out-of-shell dialog details, scoped to /studio only ──────────────── */
+
+body:has(.studio-shell) dialog form {
+  border-top-color: rgba(195, 208, 240, 0.28);
+}
+
+body:has(.studio-shell) dialog [data-migration-result] {
+  border-color: rgba(195, 208, 240, 0.28);
+  background: rgba(255, 255, 255, 0.05);
+  color: #D6DEF0;
+}
+
+body:has(.studio-shell) [data-account-banner] > div {
+  border-color: rgb(165 180 255 / 45%);
+  background: rgb(16 20 40 / 94%);
+  box-shadow: 0 14px 34px rgb(4 6 18 / 60%);
+  color: var(--studio-ink);
+}
+
+body:has(.studio-shell) [data-account-banner] button {
+  border-color: rgb(205 218 248 / 45%);
+  background: rgb(24 29 54 / 92%);
+  color: var(--studio-ink);
+}
+
+/* ── Decorative artwork ─────────────────────────────────────────────────
+   The mounts carry no HTML `hidden` attribute (Tailwind v4 preflight forces
+   `[hidden] { display: none !important }`, which no author rule can outrank), so their
+   visibility lives here: hidden by default (declared above), revealed from 1024px up,
+   and removed again in the fullscreen fallback. Nothing here is ever interactive. */
+
+@media (min-width: 1024px) {
+  /* Hanging chrome chains: above the shell cosmos (z-index 0), behind the glass panels
+     (z-index 2), so they peek along the outer edges and glow through the frosted glass. */
+  .studio-shell .studio-chain-mount {
+    display: block;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: 0;
+    block-size: 0;
+    pointer-events: none;
+  }
+
+  .studio-shell .studio-chain-rail {
+    position: absolute;
+    inset-block-start: 0;
+    inline-size: var(--studio-chain-width);
+    block-size: calc(var(--studio-chain-width) * 2195 / 944);
+    transform-origin: top center;
+    /* Hangs from the original top anchor behind the navbar / upper workspace edge; the
+       short top blend only softens the cut edge, it never detaches or drops the chains. */
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 56px);
+    mask-image: linear-gradient(180deg, transparent 0, #000 56px);
+  }
+
+  .studio-shell .studio-chain-rail--left {
+    inset-inline-start: 0;
+  }
+
+  .studio-shell .studio-chain-rail--right {
+    inset-inline-end: 0;
+    transform: scaleX(-1);
+  }
+
+  /* Livelier pendulum: 3.6s, +/- 2.8deg, with a phase offset on the right rail so the
+     two sides never swing in lockstep. Frozen under prefers-reduced-motion. */
+  .studio-shell .studio-chain {
+    position: absolute;
+    inset: 0;
+    transform-origin: top center;
+    animation: studio-chain-sway 3.6s ease-in-out infinite alternate;
+  }
+
+  .studio-shell .studio-chain-rail--right .studio-chain {
+    animation-delay: -1.8s;
+  }
+
+  /* Locked crop geometry: the box edge is the alpha bounding box of the artwork. */
+  .studio-shell .studio-chain-crop {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+  }
+
+  .studio-shell .studio-chain-crop > img {
+    position: absolute;
+    top: 0;
+    left: calc(-100% * 406 / 944);
+    width: calc(100% * 1728 / 944);
+    height: auto;
+    max-width: none;
+    filter: drop-shadow(0 6px 18px rgb(131 231 242 / 22%));
+  }
+
+  /* Top-centre trapezium notch label (decorative twin of the sr-only heading).
+     z-index 3: above the WebGL stage (0) and the corner brackets (2), below the pills (4).
+     Brushed dark-silver liquid chrome so it matches the corner brackets and headers. */
+  .studio-preview-frame .studio-portal-notch {
+    display: block;
+    position: absolute;
+    inset-block-start: 0;
+    left: 50%;
+    z-index: 3;
+    padding: 6px 26px 7px;
+    transform: translateX(-50%);
+    background:
+      linear-gradient(108deg, transparent 0%, rgb(255 255 255 / 26%) 30%, transparent 52%),
+      repeating-linear-gradient(90deg, rgb(255 255 255 / 6%) 0 1px, transparent 1px 4px),
+      linear-gradient(180deg, #e8eeff 0%, #9aa8cc 12%, #3a4374 46%, #1b2040 78%, #2c3463 100%);
+    box-shadow: 0 4px 14px rgb(4 6 18 / 60%), inset 0 -1px 0 rgb(131 231 242 / 55%);
+    color: #f6f7fc;
+    font: 700 10px/1 var(--font-display);
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgb(4 6 18 / 70%);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 14px 100%);
+    pointer-events: none;
+  }
+
+  /* Four mirrored chrome corner brackets: z-index 2, above the stage, below the pills. */
+  .studio-preview-frame .studio-portal-ornaments {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .studio-preview-frame .studio-portal-corner {
+    position: absolute;
+    inline-size: var(--studio-corner-size);
+    block-size: calc(var(--studio-corner-size) * 1639 / 1621);
+  }
+
+  .studio-preview-frame .studio-portal-corner--top-left {
+    inset-block-start: 0;
+    inset-inline-start: 0;
+  }
+
+  .studio-preview-frame .studio-portal-corner--top-right {
+    inset-block-start: 0;
+    inset-inline-end: 0;
+  }
+
+  .studio-preview-frame .studio-portal-corner--bottom-left {
+    inset-block-end: 0;
+    inset-inline-start: 0;
+  }
+
+  .studio-preview-frame .studio-portal-corner--bottom-right {
+    inset-block-end: 0;
+    inset-inline-end: 0;
+  }
+
+  .studio-preview-frame .studio-portal-corner-crop {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+  }
+
+  .studio-preview-frame .studio-portal-corner-crop > img {
+    position: absolute;
+    top: calc(-100% * 204 / 1639);
+    left: calc(-100% * 212 / 1621);
+    width: calc(100% * 2048 / 1621);
+    height: auto;
+    max-width: none;
+  }
+
+  .studio-preview-frame .studio-portal-corner--top-right .studio-portal-corner-crop {
+    transform: scaleX(-1);
+  }
+
+  .studio-preview-frame .studio-portal-corner--bottom-left .studio-portal-corner-crop {
+    transform: scaleY(-1);
+  }
+
+  .studio-preview-frame .studio-portal-corner--bottom-right .studio-portal-corner-crop {
+    transform: scale(-1, -1);
+  }
+}
+
+.studio-preview-frame:is(:fullscreen, [data-preview-fullscreen="overlay"]) .studio-portal-ornaments,
+.studio-preview-frame:is(:fullscreen, [data-preview-fullscreen="overlay"]) .studio-portal-notch {
+  display: none;
+}
+
+@keyframes studio-chain-sway {
+  from {
+    transform: rotate(-2.8deg);
+  }
+
+  to {
+    transform: rotate(2.8deg);
+  }
+}
+
+/* ── Responsive ───────────────────────────────────────────────────────── */
+
+@media (max-width: 1023px) {
   .studio-overlay-navigation {
     border-radius: 16px;
-  }
-
-  .studio-overlay-view {
-    max-width: calc(100% - 150px);
-  }
-
-  .studio-canvas-background > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 }
 
@@ -527,10 +2132,23 @@
   }
 }
 
+/* ── Motion safety ────────────────────────────────────────────────────── */
+
 @media (prefers-reduced-motion: reduce) {
   .studio-shell *,
   .studio-shell *::before,
-  .studio-shell *::after {
+  .studio-shell *::after,
+  body:has(.studio-shell) dialog,
+  body:has(.studio-shell) dialog *,
+  body:has(.studio-shell) [data-account-banner],
+  body:has(.studio-shell) [data-account-banner] * {
     transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  /* The mirror lives on the rail, so removing the sway keeps both chains aligned. */
+  .studio-shell .studio-chain {
+    animation: none !important;
   }
 }

@@ -15,9 +15,9 @@ export default function CatalogConnectorSpotlight({ catalog }: { readonly catalo
     .replaceAll('{splitRing}', () => name('connector-03-split-ring'))
     .replaceAll('{figure8}', () => name('connector-02-figure-8'));
   return (
-    <section data-aos="up" aria-labelledby="connector-guide-title" className="rounded-panel border border-lilac bg-frost-white p-6">
-      <h2 id="connector-guide-title" className="font-display text-xl font-bold text-deep-ink">{copy.connectors}</h2>
-      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-deep-ink/80">{guide}</p>
+    <section data-aos="up" aria-labelledby="connector-guide-title" className="catalog-glass mt-4 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 rounded-2xl px-4 py-3">
+      <h3 id="connector-guide-title" className="text-sm font-bold text-deep-ink">{copy.connectors}</h3>
+      <p className="min-w-[min(100%,22rem)] flex-1 text-sm leading-relaxed text-[#44485E]">{guide}</p>
     </section>
   );
 }

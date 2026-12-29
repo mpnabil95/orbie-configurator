@@ -1,7 +1,7 @@
 import { createRef } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { App } from '../app/App';
 import type { ReadyCatalog } from '../application/catalogStore';
 import { decodeCatalog } from '../data/catalogSource';
@@ -11,10 +11,11 @@ import { wp5Context } from '../test/wp5Reference';
 import { AppRoutes } from './AppShell';
 import CatalogLoading from './catalog/CatalogLoading';
 import CatalogProvider from './catalog/CatalogProvider';
+import { formatCatalogMaterial } from './components/catalog/catalogView';
 import CatalogInspectDialog from './components/catalog/CatalogInspectDialog';
-import { licheraGallery, productGallery } from './components/catalog/gallery';
+import * as photoRegistry from './components/catalog/catalogPhotoRegistry';
 import LicheraInspectDialog from './components/catalog/LicheraInspectDialog';
-import { LICHERA_DESIGNS } from './components/catalog/licheraPhotos';
+import { LICHERA_DESIGNS, resinPhotos, resolvePublicCatalogPhotos } from './components/catalog/catalogPhotoRegistry';
 import OrderSummaryDialog from './components/order/OrderSummaryDialog';
 import { formatSimulatedIdr } from './format/display';
 import { LocaleProvider } from './i18n/LocaleProvider';
@@ -162,23 +163,15 @@ it('warns about a quantity above the stock in the dialog and in the message', ()
 });
 
 
-it('groups active letters and displays the selected live price and preorder lead time', () => {
+it('counts available artisan motifs and letters and uses the lowest live resin price', () => {
   const live = fromApi(editedCatalog((data, product) => {
     data.products['charm-lichera-letter-w'].status = 'archived';
-    Object.assign(data.products['charm-lichera-letter-a'], {
-      fulfillmentType: 'preorder_resin', poLeadTimeDays: 23, archivedColorIds: ['lichera-frozen'],
-    });
-    product('charm-lichera-letter-a').unitPriceIdr = 12700;
+    for (const letter of 'abcdefghijklmnopqrstuvwxyz') product(`charm-lichera-letter-${letter}`).unitPriceIdr = letter === 'a' ? 12700 : 6200;
   }));
   const html = page('/katalog#charm', live);
-  const card = html.split('data-lichera-card')[1].split('</article>')[0];
-  expect(card).toContain('Charm Inisial Resin A–Z');
-  expect(card).toContain('Pre-order 23 hari');
-  expect(card).toContain('Rp 12.700');
-  expect(card.match(/data-lichera-letter=/g)).toHaveLength(25);
-  expect(card.match(/data-color-id=/g)).toHaveLength(10);
-  expect(card).not.toContain('data-lichera-letter="W"');
-  expect(card).toContain('Tambah di Studio');
+  expect(html).not.toMatch(/data-lichera-card|data-lichera-letter=|Charm Inisial Resin A–Z/);
+  expect(html).toContain('11 Motif Artisan · Tersedia 25 Huruf · Mulai Rp 6.200');
+  expect(html).toMatch(/href="\/studio"[^>]*>.*Coba 25 Huruf di Studio 3D ↗/);
 });
 
 it('shows each LICHÉRA design with the live price, lead time and letters on sale', () => {
@@ -199,9 +192,8 @@ it('shows each LICHÉRA design with the live price, lead time and letters on sal
   expect(card('frozen')).toContain('alt="Foto charm Frozen huruf N"');
   // Off sale in every letter.
   expect(html).not.toContain('data-lichera-design="mystic-veil"');
-  // Not in the catalog yet: a photo only.
-  expect(card('blank')).toContain('Blank (Putih Kosong)');
-  expect(card('blank')).not.toContain('Rp');
+  expect(html).not.toContain('data-lichera-design="blank"');
+  expect(card('jasmine-lumire')).toContain('Jasmine Lumire');
 
   const inspect = (slug: string) => {
     const design = LICHERA_DESIGNS.find(entry => entry.slug === slug)!;
@@ -211,62 +203,80 @@ it('shows each LICHÉRA design with the live price, lead time and letters on sal
   };
   const shown = page('/katalog', fromApi());
   expect([...shown.matchAll(/data-lichera-design="([^"]+)"/g)].map(match => match[1])).toEqual([
-    'black-forest', 'blank', 'broken-crystal', 'dark-galaxy', 'dreamy-cloud', 'frozen',
-    'golden-crystal', 'golden-flower', 'mystic-smoke', 'mystic-veil', 'violet-allure',
+    'black-forest', 'broken-crystal', 'dark-galaxy', 'dreamy-cloud', 'frozen',
+    'golden-crystal', 'golden-flower', 'jasmine-lumire', 'mystic-smoke', 'mystic-veil', 'violet-allure',
   ]);
-  // Photo, name and price only; the gallery and 3D wait behind Inspeksi.
+  // Cards defer 3D and the gallery to the inspector.
   const compact = shown.split('data-lichera-design="dark-galaxy"')[1].split('</article>')[0];
-  expect(compact).toContain('Inspeksi →<span class="sr-only"> Dark Galaxy</span>');
+  expect(compact).toContain('Rincian<span class="sr-only"> Dark Galaxy</span>');
   for (const inside of ['Tampilkan 3D', 'Tambah di Studio', 'type="range"']) expect(compact).not.toContain(inside);
 
   const popup = inspect('dark-galaxy');
-  for (const part of ['Rp 12.700', 'Pre-order 23 hari', 'Tampilkan 3D', 'alt="Foto charm Dark Galaxy huruf G"']) {
+  for (const part of ['Rp 12.700', 'Pre-order 23 hari', 'Tampilkan 3D', 'alt="Foto charm Dark Galaxy huruf G"', 'Material: Resin']) {
     expect(popup).toContain(part);
   }
-  for (const gone of ['Tambah di Studio', 'type="range"', 'data-anatomy-preview']) expect(popup).not.toContain(gone);
-  expect(inspect('blank')).toContain('belum tersedia');
-  for (const absent of ['Tampilkan 3D', 'Rp']) expect(inspect('blank')).not.toContain(absent);
-
-  const cloud = inspect('dreamy-cloud');
-  expect(cloud.match(/data-photo-place=/g)).toHaveLength(5);
-  expect([...cloud.matchAll(/data-photo-pending="(\d)"/g)].map(match => match[1])).toEqual(['4', '5']);
+  for (const gone of ['Tambah di Studio', 'type="range"', 'data-anatomy-preview', 'Geser untuk memutar 360°']) expect(popup).not.toContain(gone);
+  const jasmine = inspect('jasmine-lumire');
+  expect(jasmine).toContain('Jasmine Lumire');
+  expect(jasmine).toContain('data-photo-pending');
+  expect(jasmine).toContain('Tampilkan 3D');
+  expect(jasmine).not.toContain('Geser untuk memutar 360°');
+  expect(jasmine).not.toContain('Tampilkan Foto');
 });
 
-it('orders gallery photos: cover, numbered, then other letters on sale, five at most', () => {
-  const photos = { A: 'a', B: 'b', C: 'c', D: 'd', G: 'g' };
-  const sources = (numberedPhotos: string[], letters: string, cover: string) =>
-    licheraGallery({ photos, numberedPhotos }, [...letters], cover).map(photo => photo.src);
-  expect(sources([], 'ABCDEFG', 'G')).toEqual(['g', 'a', 'b', 'c', 'd']);
-  expect(sources(['1', '2'], 'ABCDEFG', 'G')).toEqual(['g', '1', '2', 'a', 'b']);
-  expect(sources(['1'], 'BDG', 'B')).toEqual(['b', '1', 'd', 'g']);
-  expect(sources(['1'], 'EF', 'E')).toEqual(['1']);
-
-  const order = Object.fromEntries(LICHERA_DESIGNS.map(design => [design.slug,
-    licheraGallery(design, [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], design.coverLetter).flatMap(photo => photo.letter ?? []).join('')]));
-  expect(order).toMatchObject({ 'dark-galaxy': 'GCINO', 'dreamy-cloud': 'CBO', 'golden-flower': 'AKLM', 'mystic-smoke': 'SH' });
-
-  expect(productGallery([], 'drawing')).toEqual([{ src: 'drawing', illustration: true }]);
-  expect(productGallery(['1', '2'], 'drawing')).toEqual([{ src: '1' }, { src: '2' }]);
+it('keeps the cover and gallery order while filtering unavailable resin letters', () => {
+  const dark = resinPhotos('lichera-dark-galaxy', [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']);
+  expect(dark[0].letter).toBe('G');
+  expect(dark.flatMap(photo => photo.letter ?? []).join('')).toBe('GCINOSUXY');
+  expect(resinPhotos('lichera-frozen', ['N'])[0].letter).toBe('N');
+  expect(resinPhotos('lichera-jasmine-lumire', ['A'])).toEqual([]);
 });
 
-it('opens a regular product with its drawing, empty photo places and no 3D yet', () => {
+it('opens a regular product without photos in Photo mode with a 3D action', () => {
   const { catalog } = wp5Context;
   const html = provide(fallback, <CatalogInspectDialog catalog={catalog} onClose={() => {}}
-    product={catalog.productById['charm-02-crescent-moon-star']} />);
-  expect(html).toContain('image/components/charm-02-crescent-moon-star.svg');
-  expect(html.match(/data-photo-pending=/g)).toHaveLength(4);
+    product={catalog.productById['base-02-round-spring-ring']} />);
+  expect(html).toContain('data-photo-mode="photo"');
+  expect(html).toContain('Foto produk asli segera hadir');
   expect(html).toContain('Tampilkan 3D');
+  expect(html).toContain('/image/components/base-02-round-spring-ring.svg');
   expect(html).toContain('Pilihan warna: ');
-  for (const absent of ['<select', 'data-anatomy-preview', 'Tambah di Studio']) expect(html).not.toContain(absent);
+  for (const absent of ['data-anatomy-preview', 'Geser untuk memutar 360°', 'data-photo-place', 'Tampilkan Foto']) {
+    expect(html).not.toContain(absent);
+  }
 });
 
-it('keeps the 3D preview of the A–Z panel with its design choices', () => {
-  const { catalog } = wp5Context;
-  const html = provide(fallback, <CatalogInspectDialog catalog={catalog} onClose={() => {}}
-    product={catalog.productById['charm-lichera-letter-a']} />);
-  expect(html).toContain('data-anatomy-preview');
-  expect(html.match(/data-color-id=/g)!.length).toBeGreaterThan(1);
-  for (const absent of ['data-inspect-popup', 'data-photo-place', '<select']) expect(html).not.toContain(absent);
+it('uses the same verified registered photo for a regular card and its detail gallery', () => {
+  const file = 'base-02-round-spring-ring-hitam.webp';
+  const entries = [
+    { file, badgeId: 'Warna Hitam', badgeEn: 'Black', altId: '{name} hitam' },
+    { file: 'absent.webp', badgeId: 'Putih', badgeEn: 'White' },
+  ];
+  const photos = resolvePublicCatalogPhotos(entries, new Set([file]));
+  expect(photos).toHaveLength(1);
+  expect(photos[0].src).toBe(`/image/catalog/${file}`);
+  const lookup = vi.spyOn(photoRegistry, 'catalogPhotos');
+  lookup.mockImplementation(id => id === 'base-02-round-spring-ring' ? photos : []);
+  try {
+    const html = page('/katalog#base', fallback);
+    expect(html).toContain(`src="${photos[0].src}"`);
+    const { catalog } = wp5Context;
+    const detail = provide(fallback, <CatalogInspectDialog catalog={catalog} onClose={() => {}}
+      product={catalog.productById['base-02-round-spring-ring']} />);
+    expect(detail).toContain(`src="${photos[0].src}"`);
+    expect(detail).toContain('Warna Hitam');
+    expect(detail).toContain('Tampilkan 3D');
+    expect(detail).not.toContain('Foto berikutnya');
+    expect(detail).not.toContain('absent.webp');
+  } finally {
+    lookup.mockRestore();
+  }
+});
+
+it('capitalizes material labels without changing existing descriptors', () => {
+  expect(formatCatalogMaterial('resin', 'id')).toBe('Resin');
+  expect(formatCatalogMaterial('metal', 'en')).toBe('Metal');
+  expect(formatCatalogMaterial('Besi / Zinc Alloy', 'id')).toBe('Besi / Zinc Alloy');
 });
 
 it('assembles a charm above the unchanged opening text', () => {

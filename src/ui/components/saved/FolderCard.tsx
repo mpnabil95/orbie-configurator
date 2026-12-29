@@ -42,7 +42,7 @@ export default function FolderCard({
       >
         <path
           d="M0 0.5H3C8 0.5 10.5 2.5 13 6L18 13C20.5 16.5 23 18.5 28 18.5H30V19H0Z"
-          fill="#FFFFFF"
+          fill="var(--folder-tab-fill, #FFFFFF)"
         />
         <path
           d="M0 0.5H3C8 0.5 10.5 2.5 13 6L18 13C20.5 16.5 23 18.5 28 18.5H30"
@@ -62,7 +62,7 @@ export function SlotPreview({ thumbnail, label, alt, loading = false }: {
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   return (
-    <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-dashed border-chrome-silver bg-frost-white p-2">
+    <div className="vault-preview flex aspect-square items-center justify-center overflow-hidden rounded-xl p-2">
       {thumbnail && thumbnail !== failed
         ? <img src={thumbnail} alt={alt} className="max-h-full max-w-full object-contain" onError={() => setFailed(thumbnail)} />
         : loading ? <div className="rakit-tunda"><RakitCharm className="h-20 w-20" /></div>

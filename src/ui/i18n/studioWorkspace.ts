@@ -1,8 +1,8 @@
 export const studioWorkspace = {
   id: {
     draft: 'Desain Bag Charm Saya', save: 'Simpan', saveNew: 'Simpan sebagai Baru', saveOptions: 'Opsi simpan',
-    more: 'Opsi desain', reset: 'Reset ke Starter', share: 'Bagikan desain tersimpan',
-    assembly: 'Susunan Rakitan', estimate: 'Total Estimasi', reference: 'Estimasi referensi komponen simulasi',
+    more: 'Opsi desain', reset: 'Reset Desain', share: 'Bagikan desain tersimpan',
+    assembly: 'Susunan Rakitan', components: '{count} komponen', estimate: 'Total Estimasi', reference: 'Estimasi harga komponen · Pratinjau ilustratif',
     info: 'Tentang estimasi referensi', target: 'Target pasang', change: 'Ubah', automatic: 'Pilih otomatis',
     resin: 'Resin A–Z (LICHÉRA)', metal: 'Charm Logam', add: '+ Tambah ke Desain', addNew: '+ Tambah sebagai Baru',
     choose: 'Pilih komponen untuk mencari titik sambung.',
@@ -19,8 +19,8 @@ export const studioWorkspace = {
   },
   en: {
     draft: 'My Bag Charm Design', save: 'Save', saveNew: 'Save as New', saveOptions: 'Save options',
-    more: 'Design options', reset: 'Reset to Starter', share: 'Share saved design',
-    assembly: 'Assembly', estimate: 'Estimated Total', reference: 'Simulated component reference estimate',
+    more: 'Design options', reset: 'Reset Design', share: 'Share saved design',
+    assembly: 'Assembly', components: '{count} components', estimate: 'Estimated Total', reference: 'Component price estimate · Illustrative preview',
     info: 'About this reference estimate', target: 'Attachment target', change: 'Change', automatic: 'Choose automatically',
     resin: 'Resin A–Z (LICHÉRA)', metal: 'Metal Charms', add: '+ Add to Design', addNew: '+ Add as New',
     choose: 'Choose a component to find an attachment point.',

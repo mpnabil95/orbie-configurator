@@ -2,9 +2,9 @@ import { licheraRecipe } from '../../../data/licheraHybridData';
 import type { CatalogProjection } from '../../../domain/controlledData';
 import { localizeColorLabel, replaceTemplate } from '../../format/display';
 import { useLocale } from '../../i18n/localeContext';
-import { licheraGallery } from './gallery';
+import { resinPhotos } from './catalogPhotoRegistry';
 import InspectPopup, { InspectContent } from './InspectPopup';
-import { designColor, letterIndex, letterOf, type OfferedDesign } from './LicheraDesignCard';
+import { designColor, letterOf, ResinLetterPreview, type OfferedDesign } from './LicheraDesignCard';
 
 interface InspectProps {
   readonly catalog: CatalogProjection;
@@ -26,21 +26,19 @@ function InspectDesign({ catalog, offered, titleId, onClose }: InspectProps & {
 }) {
   const { locale, copy } = useLocale();
   const { design, letters } = offered;
-  const cover = letters[letterIndex(offered, design.coverLetter)];
+  const photos = resinPhotos(design.colorId, letters.map(letterOf));
+  const cover = letters.find(product => letterOf(product) === photos[0]?.letter) ?? letters[0];
   const color = designColor(design, cover);
-  const name = color ? localizeColorLabel(color, locale) : copy.lichera.blankName;
+  const name = color ? localizeColorLabel(color, locale) : design.slug;
 
   return (
     <InspectContent titleId={titleId} catalog={catalog} name={name} color={color} onClose={onClose}
-      photos={licheraGallery(design, letters.map(letterOf), letterOf(cover))}
+      photos={photos} fallback={<ResinLetterPreview letter={letterOf(cover)} color={color} />}
       productFor={photo => letters.find(product => letterOf(product) === photo?.letter) ?? cover}
       modelAria={product => replaceTemplate(copy.lichera.modelAria, { design: name, letter: letterOf(product) })}
-      description={color ? <>
+      description={<>
         <p>{replaceTemplate(copy.inspectPopup.licheraDescription, { design: name, count: letters.length })}</p>
-        {licheraRecipe(color.colorId)?.multiColorNote && <p>{copy.lichera.multiColorRequestNote}</p>}
-      </> : <>
-        <p>{replaceTemplate(copy.inspectPopup.blankDescription, { design: name })}</p>
-        <p>{copy.lichera.no3dYet}</p>
+        {color && licheraRecipe(color.colorId)?.multiColorNote && <p>{copy.lichera.multiColorRequestNote}</p>}
       </>} />
   );
 }

@@ -1,3 +1,4 @@
+import { type CSSProperties } from 'react';
 import { isArchived, isColorArchived, offeredColors, offeredDesignId } from '../../../application/catalogAvailability';
 import { LICHERA_PRODUCT_PREFIX, type CatalogProjection } from '../../../domain/controlledData';
 import type { SemanticInstance } from '../../../domain/semanticState';
@@ -6,6 +7,9 @@ import { formatSimulatedIdr, localizeColorLabel, localizeProductName } from '../
 import { useLocale } from '../../i18n/localeContext';
 import { studioWorkspace } from '../../i18n/studioWorkspace';
 import { workspaceCopy } from '../../i18n/workspace';
+import { motifSwatch } from '../beranda/motifSwatches';
+import { TrashIcon } from './StudioIcons';
+import { StudioPanelHeaderMarks } from './StudioOrnaments';
 
 export interface InspectorPanelProps {
   readonly selectedInstance: SemanticInstance | null;
@@ -38,7 +42,7 @@ export default function InspectorPanel({
     !isArchived(availability, item.id) && offeredDesignId(item, availability, selectedInstance?.colorId)) : [];
 
   return <section aria-labelledby="studio-inspector-title" className="studio-inspector min-w-0 px-3 py-2">
-    <h2 id="studio-inspector-title" className="studio-panel-title">{inspector.title}</h2>
+    <h2 id="studio-inspector-title" className="studio-panel-title"><StudioPanelHeaderMarks index="02" />{inspector.title}</h2>
     {!selectedInstance || !product ? <p className="text-sm">{inspector.noSelection}</p> : <>
       <div className="my-1 flex items-start justify-between gap-2 text-sm font-semibold">
         <h3 className="min-w-0 truncate" title={localizeProductName(product, locale)}>{localizeProductName(product, locale)}</h3>
@@ -69,12 +73,28 @@ export default function InspectorPanel({
               disabled={isColorArchived(availability, product.id, color.colorId)}>{localizeColorLabel(color, locale)}</option>)}
           </select>
         </label>
+        <div role="group" aria-label={labels.motif} className="studio-motif-strip flex flex-wrap gap-1">
+          {product.allowedColors.map(color => <button key={color.colorId} type="button"
+            className="studio-motif-swatch" data-motif-swatch={color.colorId}
+            aria-pressed={selectedInstance.colorId === color.colorId}
+            aria-label={localizeColorLabel(color, locale)}
+            disabled={locked || isArchived(availability, product.id) || isColorArchived(availability, product.id, color.colorId)}
+            onClick={() => onSwapCharm({ productId: product.id, colorId: color.colorId })}>
+            <span aria-hidden="true" className="studio-motif-dot size-[18px] shrink-0 rounded-full border border-chrome-silver"
+              style={{ backgroundColor: color.hex, backgroundImage: motifSwatch(color.colorId) }} />
+          </button>)}
+        </div>
       </div> : <div role="group" aria-label={inspector.colorGroup} className="flex flex-wrap gap-1">
         {offeredColors(product, availability, selectedInstance.colorId).map(color => <button key={color.colorId}
           type="button" className={button} data-color-id={color.colorId}
           aria-pressed={selectedInstance.colorId === color.colorId}
           disabled={locked || isColorArchived(availability, product.id, color.colorId)}
-          onClick={() => onColorChange(color.colorId)}>{localizeColorLabel(color, locale)}</button>)}
+          onClick={() => onColorChange(color.colorId)}>
+          <span aria-hidden="true" className="studio-finish-dot size-3.5 shrink-0 rounded-full border border-chrome-silver"
+            data-finish={color.metalness >= 0.5 ? 'metal' : 'enamel'}
+            style={{ '--finish-color': color.hex } as CSSProperties} />
+          {localizeColorLabel(color, locale)}
+        </button>)}
       </div>}
       {otherCharms.length > 0 && <details className="studio-disclosure mt-1 text-xs">
         <summary className="studio-info-trigger py-1">{labels.otherCharms}</summary>
@@ -97,7 +117,7 @@ export default function InspectorPanel({
           {onAttachHere && <button type="button" className={button} disabled={locked} onClick={onAttachHere}>{labels.here}</button>}
           {onParent && <button type="button" className={button} disabled={locked} onClick={onParent}>{labels.parent}</button>}
           <button type="button" data-persistence-trigger className="studio-button studio-danger" disabled={!canRemove} onClick={onRemove}>
-            {inspector.deleteComponent}
+            <TrashIcon />{inspector.deleteComponent}
           </button>
         </>}
       </div>

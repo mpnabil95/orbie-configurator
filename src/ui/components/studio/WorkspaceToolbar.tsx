@@ -3,6 +3,7 @@ import { validName } from '../../../persistence/designRepository';
 import type { StudioControllerHandle } from '../../studio/useStudioController';
 import { useLocale } from '../../i18n/localeContext';
 import { studioWorkspace } from '../../i18n/studioWorkspace';
+import { PencilIcon } from './StudioIcons';
 
 const button = 'studio-button';
 const menu = 'grid gap-1 rounded-card border border-chrome-silver bg-paper-white p-2';
@@ -34,6 +35,7 @@ export default function WorkspaceToolbar({ onOpen, onSave, session, onName, onRe
       <h1 className="sr-only">{copy.studio.toolbar.title}</h1>
       <label>
         <span className="sr-only">{copy.persistence.name}</span>
+        <span aria-hidden="true" className="studio-design-name-icon"><PencilIcon /></span>
         <input className="studio-button studio-design-name w-56 min-w-0 font-semibold"
           placeholder={labels.draft} value={draft ?? session.displayName} readOnly={locked} aria-invalid={!nameValid}
           aria-describedby={!nameValid ? 'design-name-error' : undefined}
@@ -51,6 +53,8 @@ export default function WorkspaceToolbar({ onOpen, onSave, session, onName, onRe
     </div>
     <div className="flex flex-wrap items-center gap-1">
       <button type="button" className={button} disabled={locked} onClick={onOpen}>{copy.studio.toolbar.openDesign}</button>
+      <button type="button" className={button + ' studio-reset'} data-persistence-trigger disabled={locked}
+        onClick={onReset}>{labels.reset}</button>
       <button type="button" className={button + ' studio-primary'} data-persistence-trigger
         disabled={locked || !nameValid || (bound && !session.isDirty && draft === null)}
         onClick={() => { finish(); onSave(bound ? 'update' : 'new'); }}>{labels.save}</button>
@@ -62,13 +66,12 @@ export default function WorkspaceToolbar({ onOpen, onSave, session, onName, onRe
             onSave('new');
           }}>{labels.saveNew}</button></div>
       </details>}
-      <details className="studio-disclosure">
+      {onShare && <details className="studio-disclosure">
         <summary className={button + ' cursor-pointer list-none'} aria-label={labels.more}>⋯</summary>
         <div className={menu}>
-          <button type="button" className={button} data-persistence-trigger disabled={locked} onClick={onReset}>{labels.reset}</button>
-          {onShare && <button type="button" className={button} disabled={locked} onClick={onShare}>{labels.share}</button>}
+          <button type="button" className={button} disabled={locked} onClick={onShare}>{labels.share}</button>
         </div>
-      </details>
+      </details>}
     </div>
   </header>;
 }
