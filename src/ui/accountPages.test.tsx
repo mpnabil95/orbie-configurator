@@ -9,6 +9,8 @@ import { wp5Context as context } from '../test/wp5Reference';
 import { AppRoutes } from './AppShell';
 import AccountBanner from './components/account/AccountBanner';
 import AccountMenu from './components/account/AccountMenu';
+import { SubmitButton } from './components/account/AuthParts';
+import { SlotPreview } from './components/saved/FolderCard';
 import {
   checkLogin, checkPassword, checkProfile, checkRegister, initials, returnPath, verificationParams,
 } from './components/account/authFlow';
@@ -229,4 +231,17 @@ it('keeps account copy in ID/EN parity', () => {
   const keys = (value: object): string[] => Object.entries(value).flatMap(([key, entry]) =>
     typeof entry === 'object' ? keys(entry).map(child => `${key}.${child}`) : [key]);
   expect(keys(accountCopy.en)).toEqual(keys(accountCopy.id));
+});
+
+it('swings the small charm on a submit button only while busy', () => {
+  expect(render(<SubmitButton busy>Masuk</SubmitButton>)).toContain('rakit-mini');
+  expect(render(<SubmitButton busy={false}>Masuk</SubmitButton>)).not.toContain('rakit-mini');
+});
+
+it('shows the charm instead of the missing preview note while a slot loads', () => {
+  const slot = (loading: boolean) => render(<SlotPreview thumbnail={null} loading={loading} label="Pratinjau tidak tersedia" alt="" />);
+  expect(slot(true)).toContain('rakit-charm');
+  expect(slot(true)).not.toContain('Pratinjau tidak tersedia');
+  expect(slot(false)).toContain('Pratinjau tidak tersedia');
+  expect(slot(false)).not.toContain('rakit-');
 });

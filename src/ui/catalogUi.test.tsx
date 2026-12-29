@@ -9,6 +9,7 @@ import type { SemanticDesignState } from '../domain/semanticState';
 import { catalogBody, editedCatalog, type CatalogBody } from '../test/catalogApi';
 import { wp5Context } from '../test/wp5Reference';
 import { AppRoutes } from './AppShell';
+import CatalogLoading from './catalog/CatalogLoading';
 import CatalogProvider from './catalog/CatalogProvider';
 import CatalogInspectDialog from './components/catalog/CatalogInspectDialog';
 import { licheraGallery, productGallery } from './components/catalog/gallery';
@@ -266,4 +267,12 @@ it('keeps the 3D preview of the A–Z panel with its design choices', () => {
   expect(html).toContain('data-anatomy-preview');
   expect(html.match(/data-color-id=/g)!.length).toBeGreaterThan(1);
   for (const absent of ['data-inspect-popup', 'data-photo-place', '<select']) expect(html).not.toContain(absent);
+});
+
+it('assembles a charm above the unchanged opening text', () => {
+  const html = renderToStaticMarkup(<LocaleProvider><CatalogLoading /></LocaleProvider>);
+  expect(html).toContain('rakit-charm');
+  expect(html).toContain('aria-hidden="true"');
+  expect(html).not.toContain('rakit-tunda');
+  expect(html).toMatch(/<p role="status"[^>]*>Menyiapkan katalog/);
 });

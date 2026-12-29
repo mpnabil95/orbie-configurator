@@ -1,0 +1,59 @@
+/* Animasi loading "Rakit Charm". Durasi 2400ms harus sama dengan CYCLE_MS di RakitCharm.tsx. */
+.rakit-part {
+  animation: 2400ms ease-out var(--rakit-delay, 0ms) infinite both;
+}
+.rakit-ring { animation-name: rakit-ring; }
+.rakit-chain { animation-name: rakit-chain; }
+.rakit-charm { animation-name: rakit-charm; }
+
+.rakit-swing {
+  transform-origin: 60px 12px;
+  animation: rakit-swing 2400ms ease-in-out var(--rakit-delay, 0ms) infinite both;
+}
+.rakit-mini {
+  transform-origin: 24px 3px;
+  animation: rakit-mini 1200ms ease-in-out var(--rakit-delay, 0ms) infinite both;
+}
+
+/* Muncul hanya kalau menunggu lebih dari 300ms, supaya loading singkat tidak berkedip. */
+.rakit-tunda { animation: rakit-tunda 160ms ease-out 300ms both; }
+
+@keyframes rakit-ring {
+  0%, 3% { opacity: 0; transform: translateY(-14px); }
+  10% { opacity: 1; transform: translateY(2px); }
+  13%, 91% { opacity: 1; transform: none; }
+  98%, 100% { opacity: 0; transform: none; }
+}
+@keyframes rakit-chain {
+  0%, 14% { opacity: 0; transform: translateY(-14px); }
+  21% { opacity: 1; transform: translateY(2px); }
+  24%, 91% { opacity: 1; transform: none; }
+  98%, 100% { opacity: 0; transform: none; }
+}
+@keyframes rakit-charm {
+  0%, 25% { opacity: 0; transform: translateY(-14px); }
+  32% { opacity: 1; transform: translateY(3px); }
+  36%, 91% { opacity: 1; transform: none; }
+  98%, 100% { opacity: 0; transform: none; }
+}
+@keyframes rakit-swing {
+  0%, 33% { transform: rotate(0deg); }
+  43% { transform: rotate(10deg); }
+  55% { transform: rotate(-8deg); }
+  67% { transform: rotate(5deg); }
+  78% { transform: rotate(-2.5deg); }
+  88%, 100% { transform: rotate(0deg); }
+}
+@keyframes rakit-mini {
+  0%, 100% { transform: rotate(-18deg); }
+  50% { transform: rotate(18deg); }
+}
+@keyframes rakit-tunda {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Gerakan dimatikan di perangkat: tampilkan charm yang sudah lengkap dan diam. */
+@media (prefers-reduced-motion: reduce) {
+  .rakit-part, .rakit-swing, .rakit-mini { animation: none; }
+}

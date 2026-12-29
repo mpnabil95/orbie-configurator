@@ -15,6 +15,7 @@ import { accountCopy } from '../i18n/account';
 import { cloudCopy } from '../i18n/cloud';
 import { useLocale } from '../i18n/localeContext';
 import type { AccountHandle } from '../studio/accountContext';
+import RakitCharm from '../components/shared/RakitCharm';
 
 const outline = 'inline-flex h-[42px] items-center justify-center whitespace-nowrap rounded-pill border border-chrome-silver bg-paper-white px-5 text-sm font-semibold text-deep-ink transition-colors hover:bg-frost-white disabled:cursor-not-allowed disabled:opacity-50';
 const blue = 'orbie-btn orbie-btn--blue h-[42px] px-5 text-sm';
@@ -35,7 +36,9 @@ export default function Akun({ account }: { readonly account: AccountHandle }) {
           <div className="mt-2.5"><AccountTitle lead={labels.lead} accent={labels.accent} /></div>
           <p className="mt-1.5 text-[15px] leading-6 text-ink-muted">{labels.body}</p>
         </header>
-        {pending ? <p role="status" className={`${card} text-sm font-medium`}>{cloudLabels.checking}</p>
+        {pending ? <p role="status" className={`${card} inline-flex items-center gap-2 text-sm font-medium`}>
+          <RakitCharm mini className="h-5 w-5" />{cloudLabels.checking}
+        </p>
           : status === 'signed-in' && user ? <Settings key={user.id} account={account} user={user} />
             : <section className={`${card} grid justify-items-start gap-4`}>
               <Notice kind="error">{status === 'expired' ? cloudLabels.expired : cloudLabels.unreachable}</Notice>

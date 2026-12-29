@@ -210,7 +210,8 @@ export default function DesainTersimpan({ studio, catalog, onOpen }: {
                     <h3 className="mb-2.5 text-xs font-bold">
                       {label}
                     </h3>
-                    <SlotPreview thumbnail={metadata?.thumbnail ?? null} label={page.slotPreview} alt={labels.previewAlt} />
+                    <SlotPreview thumbnail={metadata?.thumbnail ?? null} label={page.slotPreview} alt={labels.previewAlt}
+                      loading={status === 'loading'} />
                     <p className="my-2 text-sm font-medium break-all">{metadata?.displayName ?? labels[status]}</p>
                     {metadata && slot?.kind === 'occupied' && <>
                       <time className="text-xs" dateTime={metadata.lastSavedAt}>{new Intl.DateTimeFormat(

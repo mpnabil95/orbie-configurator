@@ -9,6 +9,7 @@ import { useLocale } from '../../i18n/localeContext';
 import { workspaceCopy } from '../../i18n/workspace';
 import { studioWorkspace } from '../../i18n/studioWorkspace';
 import { samePort } from '../../studio/placement';
+import RakitCharm from '../shared/RakitCharm';
 import { usePreviewFullscreen } from '../shared/usePreviewFullscreen';
 
 const control = 'studio-canvas-control';
@@ -69,6 +70,10 @@ export default function PreviewPanel({ scene, catalog, state, ports, target, onS
             background={background} cameraInteractionMode={mode} selectedInstanceId={state.selectedInstanceId}
             onSelectInstance={onSelectInstance} availableAnchors={physics ? [] : visible} selectedAnchor={target}
             physics={physics} onPhysicsStatus={reportPhysics}
+            loading={<div className="rakit-tunda absolute inset-0 grid place-content-center justify-items-center gap-3 p-4 text-center">
+              <RakitCharm className="h-32 w-32" />
+              <p role="status" className="rounded-pill bg-paper-white/90 px-4 py-2 text-xs text-deep-ink">{labels.previewLoading}</p>
+            </div>}
             onSelectAnchor={(instanceId, anchorId) => onSelectPort({ instanceId, anchorId })} />
         </div>
       </div>
@@ -113,11 +118,11 @@ export default function PreviewPanel({ scene, catalog, state, ports, target, onS
             : <button type="button" className={control} aria-pressed={allDots} onClick={() => setAllDots(value => !value)}>
               {allDots ? studio.allDots : studio.selectedDots}
             </button>}
-          <button type="button" className={control} data-action="toggle-physics" disabled={locked}
+          <button type="button" className={`${control} inline-flex items-center gap-1.5`} data-action="toggle-physics" disabled={locked}
             aria-pressed={physics} aria-busy={loadingPhysics} onClick={() => {
               setPhysicsStatus('stopped');
               setPhysicsFor(physics ? null : state.history.present);
-            }}>{loadingPhysics ? studio.physicsLoading : studio.physics}</button>
+            }}>{loadingPhysics && <RakitCharm mini className="h-4 w-4" />}{loadingPhysics ? studio.physicsLoading : studio.physics}</button>
         </div>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
+import RakitCharm from '../shared/RakitCharm';
 import { PreviewSparkleIcon } from './icons';
 
 export interface FolderCardProps {
@@ -53,7 +54,8 @@ export default function FolderCard({
   );
 }
 
-export function SlotPreview({ thumbnail, label, alt }: {
+export function SlotPreview({ thumbnail, label, alt, loading = false }: {
+  readonly loading?: boolean;
   readonly thumbnail: string | null;
   readonly label: string;
   readonly alt: string;
@@ -63,6 +65,7 @@ export function SlotPreview({ thumbnail, label, alt }: {
     <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-dashed border-chrome-silver bg-frost-white p-2">
       {thumbnail && thumbnail !== failed
         ? <img src={thumbnail} alt={alt} className="max-h-full max-w-full object-contain" onError={() => setFailed(thumbnail)} />
+        : loading ? <div className="rakit-tunda"><RakitCharm className="h-20 w-20" /></div>
         : <div className="grid place-items-center gap-2 text-center text-xs">
           <PreviewSparkleIcon className="h-8 w-8" />{label}
         </div>}

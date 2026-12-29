@@ -38,6 +38,8 @@ export interface SceneAdapterProps {
   /** View-only physics. It never changes the design; capture always ends it first. */
   readonly physics?: boolean;
   readonly onPhysicsStatus?: (status: PhysicsStatus) => void;
+  /** Shown until the first models are ready. */
+  readonly loading?: ReactNode;
 }
 export interface CameraViewController { resetView(): void }
 export interface PreviewCaptureOptions { readonly useDefaultView?: boolean }
@@ -355,7 +357,7 @@ export function SceneAdapter({ ref, ...props }: SceneAdapterProps & { ref?: Ref<
 
   if (!result.ok) return <p role="alert">{result.diagnostics[0].code}</p>;
   if (!assets) return failed === designState ? <p role="alert">3D assets unavailable</p>
-    : <p role="status">Loading 3D assets…</p>;
+    : props.loading ?? <p role="status">Loading 3D assets…</p>;
   const physics = !!props.physics && ready;
   function physicsStatus(status: PhysicsStatus) {
     setSimulating(status === 'running');

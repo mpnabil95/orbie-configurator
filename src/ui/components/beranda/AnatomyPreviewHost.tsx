@@ -3,6 +3,7 @@ import type { AllowedColor, CatalogProjection, Product, ProductRole } from '../.
 import { useSceneCatalog } from '../../catalog/catalogContext';
 import CatalogProductVisual from '../catalog/CatalogProductVisual';
 import PartGlyph from '../shared/PartGlyph';
+import RakitCharm from '../shared/RakitCharm';
 
 const AnatomyGlbPreview = lazy(() => import('./AnatomyGlbPreview'));
 
@@ -28,7 +29,9 @@ export default function AnatomyPreviewHost({ catalog, product, color, role, prev
   const placeholder = (label: string, failed = false) => (
     <div data-anatomy-preview={failed ? 'fallback' : 'placeholder'} className="absolute inset-0 grid content-center justify-items-center gap-3 p-4 text-center">
       {visual ?? <PartGlyph kind={role} className="h-28 w-28" />}
-      <p className="rounded-pill bg-paper-white/90 px-4 py-2 text-xs text-deep-ink" role="status">{label}</p>
+      <p className="inline-flex items-center gap-2 rounded-pill bg-paper-white/90 px-4 py-2 text-xs text-deep-ink" role="status">
+        {!failed && <RakitCharm mini className="h-5 w-5" />}{label}
+      </p>
     </div>
   );
 
