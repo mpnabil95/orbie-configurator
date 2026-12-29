@@ -101,12 +101,12 @@ export default function Interactive3DStage({ context, motifInstanceId, motifColo
       <Sparkle className="pointer-events-none absolute -right-2 -top-2 z-10 h-4 w-4 text-bubblegum-pink" />
       <Sparkle className="pointer-events-none absolute -bottom-2 -left-2 z-10 h-4 w-4 text-ice-cyan" />
       <Sparkle className="pointer-events-none absolute -bottom-2 -right-2 z-10 h-5 w-5 text-lilac" />
-      <div className="hero-capsule-content flex flex-wrap items-center justify-between gap-2">
+      <div className="hero-capsule-content hero-capsule-rail hero-stage-badges flex flex-wrap items-center justify-between gap-2">
         <Pill tone="soft" className="hero-stage-pick">
           <span aria-hidden="true" className="h-2 w-2 rounded-full bg-bubblegum-pink" />
           {stage.title}
         </Pill>
-        <Pill tone="co-brand" className="hero-stage-pick font-display">
+        <Pill tone="co-brand" className="hero-stage-pick ms-auto font-display">
           {stage.badge}
         </Pill>
       </div>
@@ -128,6 +128,10 @@ export default function Interactive3DStage({ context, motifInstanceId, motifColo
         )}
         <Sparkle className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-lilac" />
         <Sparkle className="pointer-events-none absolute bottom-3 right-3 h-5 w-5 text-ice-cyan" />
+        <p aria-hidden="true" className="hero-capsule-hint hero-capsule-drag-hint text-center text-xs leading-relaxed">
+          {stage.hint}
+        </p>
+        <p id={hintId} className="sr-only">{stage.keyboardHint}</p>
       </div>
 
       {engine === 'svg' && <p className="hero-capsule-content hero-capsule-hint mt-2 text-center text-xs">{stage.illustration}</p>}
@@ -135,11 +139,7 @@ export default function Interactive3DStage({ context, motifInstanceId, motifColo
         {roles.map(role => <li key={role}>{callouts[role]}</li>)}
       </ul>
 
-      <p id={hintId} className="hero-capsule-content hero-capsule-hint mt-3 text-center text-xs leading-relaxed text-ink-muted">
-        {stage.hint}
-      </p>
-
-      <div className="hero-capsule-content hero-stage-controls mt-3 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+      <div className="hero-capsule-content hero-capsule-rail hero-stage-controls mt-3 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div
           role="group"
           aria-label={stage.actionGroup}
@@ -159,7 +159,7 @@ export default function Interactive3DStage({ context, motifInstanceId, motifColo
         <div
           role="group"
           aria-label={stage.cameraGroup}
-          className="flex flex-wrap items-center justify-center gap-2 sm:justify-end"
+          className="flex flex-wrap items-center justify-center gap-2 sm:ms-auto sm:justify-end"
         >
           <CapsuleButton
             variant="secondary"

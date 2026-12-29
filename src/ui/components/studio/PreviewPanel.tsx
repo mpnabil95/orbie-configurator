@@ -9,6 +9,10 @@ import { workspaceCopy } from '../../i18n/workspace';
 import { studioWorkspace } from '../../i18n/studioWorkspace';
 import { samePort } from '../../studio/placement';
 import { usePreviewFullscreen } from '../shared/usePreviewFullscreen';
+import {
+  BackgroundIcon, CaptureIcon, FullscreenIcon, OrbitIcon, PanIcon, RedoIcon, ResetViewIcon, SnapDotsIcon, UndoIcon,
+} from './StudioIcons';
+import { StudioPortalNotch, StudioPortalOrnaments } from './StudioOrnaments';
 
 const control = 'studio-canvas-control';
 
@@ -39,9 +43,11 @@ export default function PreviewPanel({ scene, catalog, state, ports, target, onS
   const { wrapper, fullscreenButton, entering, fullscreen, toggleFullscreen } = usePreviewFullscreen();
   const visible = ports.filter(port => allDots || port.instanceId === state.selectedInstanceId || samePort(port, target));
   const backgrounds = { Dark: labels.dark, Neutral: labels.neutral, Light: labels.light };
+  const backgroundLabel = `${labels.background}: ${backgrounds[background]}`;
+  const fullscreenLabel = fullscreen ? copy.studio.preview.exitFullscreen : copy.studio.preview.fullscreen;
 
   return <section aria-labelledby="studio-preview-title" className="studio-panel studio-preview flex min-h-0 min-w-0 flex-col">
-    <h2 id="studio-preview-title" className="studio-panel-title">{copy.studio.preview.title}</h2>
+    <h2 id="studio-preview-title" className="sr-only">{copy.studio.preview.title}</h2>
     <div ref={wrapper} className={`studio-preview-frame flex-1 ${fullscreen === 'overlay' ? 'fixed inset-0 z-[70]' : ''}`}
       data-preview-fullscreen={fullscreen ?? (entering ? 'entering' : undefined)}
       role={fullscreen === 'overlay' ? 'dialog' : undefined} aria-modal={fullscreen === 'overlay' ? true : undefined}
@@ -60,26 +66,39 @@ export default function PreviewPanel({ scene, catalog, state, ports, target, onS
             onSelectAnchor={(instanceId, anchorId) => onSelectPort({ instanceId, anchorId })} />
         </div>
       </div>
-      <div className="studio-overlay studio-overlay-history" role="group" aria-label={studio.historyControls}>
-        <button type="button" className={control} disabled={locked || !state.history.past.length}
-          aria-keyshortcuts="Control+Z Meta+Z" onClick={() => onHistory('UNDO')}>{labels.undo}</button>
-        <button type="button" className={control} disabled={locked || !state.history.future.length}
-          onClick={() => onHistory('REDO')}>{labels.redo}</button>
-      </div>
-      <div className="studio-overlay studio-overlay-view" role="group" aria-label={studio.previewControls}>
-        <label className="studio-canvas-background"><span>{labels.background}</span>{' '}
-          <select value={background} onChange={event => setBackground(event.target.value as keyof typeof previewBackgrounds)}>
-            {(Object.keys(previewBackgrounds) as (keyof typeof previewBackgrounds)[]).map(key =>
-              <option key={key} value={key}>{backgrounds[key]}</option>)}
-          </select>
-        </label>
-        <button ref={captureButton} type="button" className={control} aria-expanded={capture !== undefined}
-          aria-controls={capture !== undefined ? 'studio-capture' : undefined} onClick={() => {
-            if (capture !== undefined) dismissCapture();
-            else setCapture(scene.current?.capturePreview() ?? null);
-          }}>{labels.capture}</button>
-        <button ref={fullscreenButton} type="button" className={control} aria-pressed={!!fullscreen} disabled={entering}
-          onClick={() => void toggleFullscreen()}>{fullscreen ? copy.studio.preview.exitFullscreen : copy.studio.preview.fullscreen}</button>
+      <StudioPortalNotch label={copy.studio.preview.title} />
+      <StudioPortalOrnaments />
+      {/* Icon-only vertical tool dock on the left edge of the stage: history, then stage & export.
+          Every button keeps its accessible name (aria-label + sr-only text) and adds a
+          right-hand CSS tooltip, so nothing is lost for assistive tech or keyboard users. */}
+      <div className="studio-dock">
+        <div className="studio-dock-group" role="group" aria-label={studio.historyControls}>
+          <button type="button" className="studio-dock-button" disabled={locked || !state.history.past.length}
+            aria-keyshortcuts="Control+Z Meta+Z" aria-label={labels.undo} title={labels.undo} data-tooltip={labels.undo}
+            onClick={() => onHistory('UNDO')}><UndoIcon /><span className="sr-only">{labels.undo}</span></button>
+          <button type="button" className="studio-dock-button" disabled={locked || !state.history.future.length}
+            aria-label={labels.redo} title={labels.redo} data-tooltip={labels.redo}
+            onClick={() => onHistory('REDO')}><RedoIcon /><span className="sr-only">{labels.redo}</span></button>
+        </div>
+        <span className="studio-dock-divider" aria-hidden="true" />
+        <div className="studio-dock-group" role="group" aria-label={studio.previewControls}>
+          <label className="studio-dock-background" title={backgroundLabel} data-tooltip={backgroundLabel}>
+            <BackgroundIcon /><span className="sr-only">{labels.background}</span>
+            <select value={background} onChange={event => setBackground(event.target.value as keyof typeof previewBackgrounds)}>
+              {(Object.keys(previewBackgrounds) as (keyof typeof previewBackgrounds)[]).map(key =>
+                <option key={key} value={key}>{backgrounds[key]}</option>)}
+            </select>
+          </label>
+          <button ref={captureButton} type="button" className="studio-dock-button" aria-expanded={capture !== undefined}
+            aria-controls={capture !== undefined ? 'studio-capture' : undefined}
+            aria-label={labels.capture} title={labels.capture} data-tooltip={labels.capture} onClick={() => {
+              if (capture !== undefined) dismissCapture();
+              else setCapture(scene.current?.capturePreview() ?? null);
+            }}><CaptureIcon /><span className="sr-only">{labels.capture}</span></button>
+          <button ref={fullscreenButton} type="button" className="studio-dock-button" aria-pressed={!!fullscreen} disabled={entering}
+            aria-label={fullscreenLabel} title={fullscreenLabel} data-tooltip={fullscreenLabel}
+            onClick={() => void toggleFullscreen()}><FullscreenIcon /><span className="sr-only">{fullscreenLabel}</span></button>
+        </div>
       </div>
       {capture !== undefined && <div id="studio-capture" className="studio-capture" aria-label={labels.captureAlt} role="region">
         {capture ? <><img src={capture} alt={labels.captureAlt} />
@@ -88,11 +107,13 @@ export default function PreviewPanel({ scene, catalog, state, ports, target, onS
         <button type="button" className="studio-button" onClick={dismissCapture}>{copy.order.close}</button>
       </div>}
       <div className="studio-overlay studio-overlay-navigation" role="group" aria-label={studio.cameraControls}>
-        <button type="button" className={control} aria-pressed={mode === 'orbit'} onClick={() => setMode('orbit')}>{labels.orbit}</button>
-        <button type="button" className={control} aria-pressed={mode === 'pan'} onClick={() => setMode('pan')}>{labels.pan}</button>
-        <button type="button" className={control} onClick={() => scene.current?.resetView()}>{labels.reset}</button>
+        <span className="studio-mode-switch inline-flex items-center gap-1">
+          <button type="button" className={control} aria-pressed={mode === 'orbit'} onClick={() => setMode('orbit')}><OrbitIcon />{labels.orbit}</button>
+          <button type="button" className={control} aria-pressed={mode === 'pan'} onClick={() => setMode('pan')}><PanIcon />{labels.pan}</button>
+        </span>
+        <button type="button" className={control} onClick={() => scene.current?.resetView()}><ResetViewIcon />{labels.reset}</button>
         <button type="button" className={control} aria-pressed={allDots} onClick={() => setAllDots(value => !value)}>
-          {allDots ? studio.allDots : studio.selectedDots}
+          <SnapDotsIcon />{allDots ? studio.allDots : studio.selectedDots}
         </button>
       </div>
     </div>

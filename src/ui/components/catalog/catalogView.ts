@@ -11,3 +11,8 @@ export const VISIBLE_SWATCH_LIMIT = 5;
 export function productVisualPath(product: Product): string {
   return `${import.meta.env.BASE_URL}image/components/${product.id}.svg`;
 }
+
+/** Capitalize display words while preserving the catalog's spelling and acronyms. */
+export function formatCatalogMaterial(material: string, locale: string): string {
+  return material.replace(/\p{L}+/gu, word => word[0].toLocaleUpperCase(locale) + word.slice(1));
+}

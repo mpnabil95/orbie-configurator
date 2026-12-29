@@ -94,3 +94,11 @@ export function LockIcon({ className }: IconProps) {
     </LineIcon>
   );
 }
+
+export function ReceiptIcon({ className }: IconProps) {
+  return (
+    <LineIcon className={className}>
+      <path d="M6 3L8 5L10 3L12 5L14 3L16 5L18 3V21L16 19L14 21L12 19L10 21L8 19L6 21ZM9 9H15M9 13H15" />
+    </LineIcon>
+  );
+}

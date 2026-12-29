@@ -5,7 +5,7 @@ import { slotTarget, type SlotSummary } from '../../../application/studioPersist
 import type { CatalogProjection } from '../../../domain/controlledData';
 import type { DesignId, SlotTarget } from '../../../persistence/designRepository';
 import { ROUTE_PATHS, shareLink } from '../../config/routes';
-import { formatSimulatedIdr, replaceTemplate } from '../../format/display';
+import { replaceTemplate } from '../../format/display';
 import { cloudCopy } from '../../i18n/cloud';
 import { useLocale } from '../../i18n/localeContext';
 import type { AccountHandle } from '../../studio/accountContext';
@@ -13,8 +13,10 @@ import { copyText } from '../../studio/copyText';
 import type { StudioControllerHandle } from '../../studio/useStudioController';
 import OrderSummaryDialog from '../order/OrderSummaryDialog';
 import FolderCard, { SlotPreview } from './FolderCard';
+import SavedVault, { SavedDesignDetails, vaultActions } from './SavedVault';
+import { VaultGridOrnaments } from './VaultOrnaments';
 
-const ACTION = 'inline-flex items-center justify-center rounded-lg border border-chrome-silver px-2 py-1.5 text-xs font-medium disabled:opacity-50';
+const ACTION = vaultActions.secondary;
 type Occupied = Extract<SlotSummary, { kind: 'occupied' }>;
 
 /** Saved designs of the signed-in account. Guests see the five browser slots instead. */
@@ -54,13 +56,7 @@ export default function CloudDesigns({ studio, account, catalog, onOpen }: {
   }
 
   return (
-    <div data-cloud-designs="" className="mx-auto max-w-[1140px] px-5 pb-12 pt-8 text-deep-ink sm:px-6 lg:px-8">
-      <header data-aos="up" className="mb-6">
-        <p className="mb-3 inline-flex rounded-full border border-lilac bg-frost-white px-3 py-1 text-[11px] font-bold uppercase tracking-[0.06em]">{labels.pageEyebrow}</p>
-        <h1 className="font-display text-[36px] font-bold leading-[1.1] tracking-[-0.025em] sm:text-[42px]">{labels.pageTitle}</h1>
-        <p className="mt-2 text-[15px] text-deep-ink/75">{labels.pageBody}</p>
-      </header>
-
+    <SavedVault mode="cloud">
       {migration.state.count > 0 && <aside data-local-designs="" className="mb-6 flex flex-wrap items-center gap-3 rounded-card border border-lilac bg-paper-white px-4 py-3 text-sm">
         <p className="flex-1 basis-48">{replaceTemplate(labels.localTitle, { count: migration.state.count })}</p>
         <button type="button" className={`${ACTION} px-4 py-2`} disabled={locked} onClick={migration.offer}>{labels.localOpen}</button>
@@ -73,58 +69,60 @@ export default function CloudDesigns({ studio, account, catalog, onOpen }: {
       {!session.slots && !session.loadError && <p role="status">{labels.loading}</p>}
       {session.slots?.length === 0 && <div className="grid justify-items-start gap-4">
         <p>{labels.empty}</p>
-        <Link to={ROUTE_PATHS.studio} className="orbie-btn orbie-btn--pink px-5 py-2.5 text-sm">{labels.toStudio}</Link>
+        <Link to={ROUTE_PATHS.studio} className={vaultActions.secondary + ' vault-action--studio px-5 text-sm'}>{labels.toStudio}</Link>
       </div>}
 
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-        {session.slots?.map(slot => {
-          if (slot.kind === 'empty') return null;
-          const target = slotTarget(slot);
-          const metadata = slot.kind === 'occupied' ? slot.metadata : null;
-          const name = metadata?.displayName ?? copy.persistence[slot.kind];
-          const shareCode = metadata?.shareCode;
-          return (
-            <li data-aos="up" key={slot.slotId} data-cloud-design={slot.kind}>
-              <FolderCard variant="slot" tabWidth="38%" className="h-full">
-                <div className="flex flex-1 flex-col p-3.5 pt-4">
-                  <SlotPreview thumbnail={metadata?.thumbnail ?? null} label={copy.savedPage.slotPreview} alt={copy.persistence.previewAlt} />
-                  <h2 className="my-2 text-sm font-semibold [overflow-wrap:anywhere]">{name}</h2>
-                  {slot.kind === 'occupied' && <>
-                    <time className="text-xs" dateTime={slot.metadata.lastSavedAt}>{new Intl.DateTimeFormat(
-                      locale === 'id' ? 'id-ID' : 'en', { dateStyle: 'medium', timeStyle: 'short' },
-                    ).format(new Date(slot.metadata.lastSavedAt))}</time>
-                    <p className="mb-2 text-xs">{copy.persistence.simulatedPrice} · {formatSimulatedIdr(slot.price)}</p>
-                  </>}
-                  <div className="mt-auto grid grid-cols-2 gap-2">
-                    <button type="button" className={ACTION} disabled={locked || slot.kind !== 'occupied'} data-persistence-trigger
-                      aria-label={replaceTemplate(labels.openAria, { name })} onClick={() => onOpen(target)}>{labels.open}</button>
-                    <button type="button" className={ACTION} disabled={locked || !target.expectedRevision} data-persistence-trigger
-                      aria-label={replaceTemplate(labels.deleteAria, { name })} onClick={() => controller.askDelete(target)}>{labels.delete}</button>
-                    {slot.kind === 'occupied' && <>
-                      <button type="button" className={`${ACTION} col-span-2`} disabled={locked} data-order-trigger=""
-                        aria-label={replaceTemplate(labels.orderAria, { name })}
-                        onClick={event => { orderTrigger.current = event.currentTarget; setOrder(slot); setOrderOpen(true); }}>{copy.order.slotAction}</button>
-                      {shareCode ? <>
-                        <button type="button" className={ACTION} onClick={() => void copyLink(shareCode)}>{labels.copyLink}</button>
-                        <button type="button" className={ACTION} disabled={locked}
-                          onClick={() => void changeSharing(slot.slotId, cloud.unshare(String(slot.slotId)),
-                            () => setMessage({ error: false, text: labels.unshared }))}>{labels.unshare}</button>
-                        <p className="col-span-2 text-[11px] text-deep-ink/70">{labels.shareOn}</p>
-                      </> : <button type="button" className={`${ACTION} col-span-2`} disabled={locked}
-                        aria-label={replaceTemplate(labels.shareAria, { name })}
-                        onClick={() => void changeSharing(slot.slotId, cloud.share(String(slot.slotId)), copyLink)}>{labels.share}</button>}
-                    </>}
+      <div className="vault-grid">
+        {session.slots?.some(slot => slot.kind !== 'empty') && <VaultGridOrnaments />}
+        <ul aria-label={copy.savedPage.cloud.title} className="grid grid-cols-1 gap-4 min-[560px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {session.slots?.map(slot => {
+            if (slot.kind === 'empty') return null;
+            const target = slotTarget(slot);
+            const metadata = slot.kind === 'occupied' ? slot.metadata : null;
+            const name = metadata?.displayName ?? copy.persistence[slot.kind];
+            const shareCode = metadata?.shareCode;
+            return (
+              <li data-aos="up" key={slot.slotId} data-cloud-design={slot.kind}>
+                <FolderCard variant="slot" tabWidth="38%" className="h-full">
+                  <div className="flex flex-1 flex-col p-3.5 pt-4">
+                    {metadata && <SlotPreview thumbnail={metadata.thumbnail}
+                      label={copy.savedPage.slotPreview} alt={copy.persistence.previewAlt} />}
+                    <h2 className="my-2 text-sm font-semibold [overflow-wrap:anywhere]">{name}</h2>
+                    {slot.kind === 'occupied' && <SavedDesignDetails slot={slot} />}
+                    <div className="mt-auto grid grid-cols-2 gap-2">
+                      {slot.kind === 'occupied' && (
+                        <button type="button" className={vaultActions.open} disabled={locked} data-persistence-trigger
+                          aria-label={replaceTemplate(labels.openAria, { name })} onClick={() => onOpen(target)}>{labels.open}</button>
+                      )}
+                      <button type="button" className={vaultActions.delete + (slot.kind === 'occupied' ? '' : ' col-span-2')}
+                        disabled={locked || !target.expectedRevision} data-persistence-trigger
+                        aria-label={replaceTemplate(labels.deleteAria, { name })} onClick={() => controller.askDelete(target)}>{labels.delete}</button>
+                      {slot.kind === 'occupied' && <>
+                        <button type="button" className={vaultActions.order + ' col-span-2'} disabled={locked} data-order-trigger=""
+                          aria-label={replaceTemplate(labels.orderAria, { name })}
+                          onClick={event => { orderTrigger.current = event.currentTarget; setOrder(slot); setOrderOpen(true); }}>{copy.order.slotAction}</button>
+                        {shareCode ? <>
+                          <button type="button" className={ACTION} onClick={() => void copyLink(shareCode)}>{labels.copyLink}</button>
+                          <button type="button" className={ACTION} disabled={locked}
+                            onClick={() => void changeSharing(slot.slotId, cloud.unshare(String(slot.slotId)),
+                              () => setMessage({ error: false, text: labels.unshared }))}>{labels.unshare}</button>
+                          <p className="col-span-2 text-[11px] text-deep-ink/70">{labels.shareOn}</p>
+                        </> : <button type="button" className={`${ACTION} col-span-2`} disabled={locked}
+                          aria-label={replaceTemplate(labels.shareAria, { name })}
+                          onClick={() => void changeSharing(slot.slotId, cloud.share(String(slot.slotId)), copyLink)}>{labels.share}</button>}
+                      </>}
+                    </div>
                   </div>
-                </div>
-              </FolderCard>
-            </li>
-          );
-        })}
-      </ul>
+                </FolderCard>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
 
       {order && <OrderSummaryDialog open={orderOpen} designState={order.design} catalog={catalog} displayName={order.metadata.displayName}
         pngSource={{ kind: 'remote', thumbnail: order.metadata.thumbnail, load: cloud.loadImage }}
         returnFocusTo={orderTrigger} onClose={() => setOrderOpen(false)} />}
-    </div>
+    </SavedVault>
   );
 }

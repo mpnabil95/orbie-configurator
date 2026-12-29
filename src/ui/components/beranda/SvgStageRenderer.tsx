@@ -218,57 +218,59 @@ export default function SvgStageRenderer({
       onPointerCancel={handlePointerEnd}
       onLostPointerCapture={handlePointerEnd}
     >
-      <svg
-        viewBox="0 0 400 460"
-        preserveAspectRatio="xMidYMid meet"
-        className="h-full w-full"
-        aria-hidden="true"
-      >
-        <g fill="none">
-          <ellipse
-            ref={ringARef}
-            cx="200"
-            cy="226"
-            rx="158"
-            ry="56"
-            transform="rotate(-18 200 226)"
-            stroke="#B8C3D5"
-            strokeWidth="1.2"
-            strokeDasharray="3 7"
-            opacity="0.75"
-          />
-          <ellipse
-            ref={ringBRef}
-            cx="200"
-            cy="226"
-            rx="132"
-            ry="46"
-            transform="rotate(34 200 226)"
-            stroke="#BDA9FF"
-            strokeWidth="1.2"
-            strokeDasharray="3 7"
-            opacity="0.7"
-          />
-        </g>
+      <div className="hero-capsule-viewport">
+        <svg
+          viewBox="0 0 400 460"
+          preserveAspectRatio="xMidYMid meet"
+          className="h-full w-full"
+          aria-hidden="true"
+        >
+          <g fill="none">
+            <ellipse
+              ref={ringARef}
+              cx="200"
+              cy="226"
+              rx="158"
+              ry="56"
+              transform="rotate(-18 200 226)"
+              stroke="#B8C3D5"
+              strokeWidth="1.2"
+              strokeDasharray="3 7"
+              opacity="0.75"
+            />
+            <ellipse
+              ref={ringBRef}
+              cx="200"
+              cy="226"
+              rx="132"
+              ry="46"
+              transform="rotate(34 200 226)"
+              stroke="#BDA9FF"
+              strokeWidth="1.2"
+              strokeDasharray="3 7"
+              opacity="0.7"
+            />
+          </g>
 
-        {STAGE_PARTS.map((part) => {
-          const label = callouts[part.id];
-          if (!label) return null;
-          const [originX, originY] = SVG_ORIGIN[part.id];
-          return (
-            <g
-              key={part.id}
-              ref={(element) => {
-                partRefs.current[part.id] = element;
-              }}
-              transform={`translate(${originX} ${originY})`}
-            >
-              <PartGlyph kind={part.kind} x={0} y={0} width={120} height={120} />
-              <SvgCallout label={label} geometry={SVG_CALLOUTS[part.id]} />
-            </g>
-          );
-        })}
-      </svg>
+          {STAGE_PARTS.map((part) => {
+            const label = callouts[part.id];
+            if (!label) return null;
+            const [originX, originY] = SVG_ORIGIN[part.id];
+            return (
+              <g
+                key={part.id}
+                ref={(element) => {
+                  partRefs.current[part.id] = element;
+                }}
+                transform={`translate(${originX} ${originY})`}
+              >
+                <PartGlyph kind={part.kind} x={0} y={0} width={120} height={120} />
+                <SvgCallout label={label} geometry={SVG_CALLOUTS[part.id]} />
+              </g>
+            );
+          })}
+        </svg>
+      </div>
     </div>
   );
 }
