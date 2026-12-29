@@ -1,15 +1,20 @@
 import ChromeProp from './ChromeProp';
 import Marquee from '../shared/Marquee';
 import CatalogProductVisual from '../catalog/CatalogProductVisual';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type {
   CatalogProjection,
   Product,
   SavedDesignV3,
 } from '../../../domain/controlledData';
-import { LICHERA_PRODUCT_PREFIX } from '../../../domain/controlledData';
+import {
+  LICHERA_PRODUCT_PREFIX,
+  LICHERA_SERIES,
+} from '../../../domain/controlledData';
 import { ROUTE_PATHS } from '../../config/routes';
+import { Sparkle } from '../shared/primitives';
+import { formatCatalogMaterial } from '../catalog/catalogView';
 import {
   formatSimulatedIdr,
   localizeColorLabel,
@@ -22,6 +27,14 @@ import {
   getShowcaseWindow,
   showcaseProductName,
 } from './showcaseCatalog';
+
+/** Showcase photo for the whole LICHÉRA resin line (never a single letter). */
+const RESIN_PHOTO = `${import.meta.env.BASE_URL}image/y2k/beranda-resin-lichera.webp`;
+
+/** The resin line is identified by series or id prefix, so it survives an API projection without `series`. */
+function isResinProduct(product: Product): boolean {
+  return product.series === LICHERA_SERIES || product.id.startsWith(LICHERA_PRODUCT_PREFIX);
+}
 
 function ChevronIcon({ direction }: { readonly direction: 'prev' | 'next' }) {
   return (
@@ -59,61 +72,15 @@ function InfoIcon() {
   );
 }
 
-function DarkGalaxyLetterPreview() {
-  const id = useId();
-  const face = 'M31 30Q31 26 35 26H70Q74 26 74 30V39Q74 43 70 43H49V52H65Q69 52 69 56V65Q69 69 65 69H49V91Q49 95 45 95H35Q31 95 31 91Z';
-
-  return (
-    <svg aria-hidden="true" viewBox="0 0 106 108" className="showcase-resin-preview">
-      <defs>
-        <linearGradient id={id + '-resin'} x2="1" y2="1">
-          <stop stopColor="#0a1130" />
-          <stop offset=".32" stopColor="#263f86" />
-          <stop offset=".48" stopColor="#218aaf" />
-          <stop offset=".56" stopColor="#53e2eb" />
-          <stop offset=".65" stopColor="#18446e" />
-          <stop offset=".87" stopColor="#101c46" />
-          <stop offset="1" stopColor="#080e2a" />
-        </linearGradient>
-        <linearGradient id={id + '-bevel'} x2=".8" y2="1">
-          <stop stopColor="#d6fbff" />
-          <stop offset=".29" stopColor="#607bb4" />
-          <stop offset=".68" stopColor="#132449" />
-          <stop offset="1" stopColor="#66b0d2" />
-        </linearGradient>
-        <linearGradient id={id + '-gold'} x2=".35" y2="1">
-          <stop stopColor="#fff4bd" />
-          <stop offset=".32" stopColor="#d59b31" />
-          <stop offset=".62" stopColor="#fff0ae" />
-          <stop offset="1" stopColor="#865014" />
-        </linearGradient>
-      </defs>
-      <path d={face} transform="translate(5 4)" fill="#101733" stroke="#14264a" strokeWidth="2" />
-      <path d={face} fill={`url(#${id}-resin)`} stroke={`url(#${id}-bevel)`} strokeWidth="2.5" />
-      <path d="M36 48V33Q36 31 39 31H65" fill="none" stroke="#f0feff"
-        strokeWidth="2" strokeLinecap="round" opacity=".56" />
-      <g fill="#d1fbff" opacity=".8">
-        <circle cx="44" cy="51" r="1.15" />
-        <circle cx="55" cy="38" r=".85" />
-        <circle cx="52" cy="60" r="1.3" />
-        <circle cx="62" cy="57" r=".7" />
-        <circle cx="38" cy="72" r=".75" />
-      </g>
-      <ellipse cx="43" cy="28" rx="5.5" ry="4.5" fill="#472e24" />
-      <ellipse cx="43" cy="18.5" rx="7.5" ry="11" transform="rotate(-15 43 18.5)"
-        fill="none" stroke={`url(#${id}-gold)`} strokeWidth="4.5" />
-    </svg>
-  );
-}
-
 const padTwo = (value: number): string => String(value).padStart(2, '0');
 
 const UNIT_TOKEN_PATTERN =
   /(\(\d+(?:\.\d+)?\s*(?:mm|cm|m|g|kg)\)|\d+(?:\.\d+)?\s*(?:mm|cm|m|g|kg))/i;
 
 function ProductTitle({ name }: { readonly name: string }) {
+  // Natural-height title: never truncate or clip, so descenders/units stay intact.
   const titleClassName =
-    'mt-1 font-display text-xl font-bold leading-tight tracking-[-0.01em] text-deep-ink';
+    'showcase-card-title mt-[3px] font-display text-[18px] font-bold leading-[1.3] tracking-[-0.01em] text-[#1E1F33]';
   const match = name.match(UNIT_TOKEN_PATTERN);
 
   if (!match || match.index === undefined) {
@@ -273,82 +240,109 @@ export default function ComponentCarouselSection({
             const productName = showcaseProductName(product, locale);
             const roleLabel = copy.studio.roles[product.role];
             const isActive = activeCardId === product.id;
+            // The whole LICHÉRA resin line is presented as one card identity, never as a
+            // single letter: title, subtitle and photo all describe the line.
+            const isResin = isResinProduct(product);
+            const cardTitle = isResin ? section.resinTitle : productName;
+            // The resin subtitle is guaranteed non-empty even if a stale copy bundle
+            // predates the `resinLine` key: title and subtitle never resolve independently.
+            const resinSubtitle = section.resinLine || (
+              locale === 'en'
+                ? '26 letters A–Z • 11 resin motifs'
+                : '26 huruf A–Z • 11 motif resin'
+            );
+            const cardSubtitle = isResin ? resinSubtitle : roleLine(product);
 
             return (
-              <li data-aos="up" key={product.id} className="relative h-full">
+              <li data-aos="up" key={product.id} className="relative h-full min-w-0">
                 <article
                   data-showcase-card={product.id}
                   data-showcase-role={product.role}
                   data-product-id={product.id}
                   data-selectable={product.selectable ? 'true' : 'false'}
                   data-active={isActive ? 'true' : 'false'}
-                  className={`relative flex h-full flex-col rounded-[20px] border bg-paper-white p-5 transition-colors duration-200 ${
-                    isActive
-                      ? 'border-[#FF72B6] shadow-[inset_0_0_0_1px_#FF72B6,0_8px_24px_rgba(255,114,182,0.14)]'
-                      : 'border-[#B8C3D5] hover:border-[#8E99B5]'
-                  }`}
+                  className="showcase-collectible group relative h-full min-w-0 transition-transform duration-200 hover:-translate-y-1 motion-reduce:transform-none"
                 >
-                  {product.selectable && (
-                    <button
-                      type="button"
-                      aria-label={replaceTemplate(section.selectAria, { name: productName })}
-                      aria-pressed={isActive}
-                      onClick={() => setActiveProductId(product.id)}
-                      className="absolute inset-0 z-0 cursor-pointer rounded-[20px] border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5263FF]"
-                    />
-                  )}
+                  <div className="showcase-collectible-border h-full rounded-[22px] p-[1.5px]">
+                    <div className="showcase-collectible-surface relative flex h-full flex-col overflow-hidden rounded-[20.5px] p-4 pb-5">
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_0%_0%,rgb(189_169_255/0.18),transparent_42%),radial-gradient(circle_at_100%_0%,rgb(131_231_242/0.14),transparent_38%)]"
+                      />
 
-                  <div className="pointer-events-none relative z-10 flex h-full flex-col">
-                    <header className="flex h-8 items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold tracking-[0.14em] text-ink-muted">
-                        {padTwo(globalIndex + 1)} / <span className="uppercase">{roleLabel}</span>
-                      </span>
-                      {isActive && (
-                        <span className="rounded-pill bg-[#FFE4F1] px-2.5 py-1 text-[10px] font-semibold text-deep-ink">
-                          {section.selected}
-                        </span>
+                      {product.selectable && (
+                        <button
+                          type="button"
+                          aria-label={replaceTemplate(section.selectAria, { name: cardTitle })}
+                          aria-pressed={isActive}
+                          onClick={() => setActiveProductId(product.id)}
+                          className="absolute inset-0 z-0 cursor-pointer rounded-[20.5px] border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5263FF]"
+                        />
                       )}
-                    </header>
 
-                    <div
-                      className="showcase-aura mt-4 flex h-44 items-center justify-center overflow-hidden rounded-[16px]"
-                    >
-                      {product.id === LICHERA_PRODUCT_PREFIX + 'f' && product.defaultColorId === 'lichera-dark-galaxy'
-                        ? <DarkGalaxyLetterPreview />
-                        : <CatalogProductVisual product={product} className="h-full w-full object-contain p-3" />}
-                    </div>
+                      <div className="pointer-events-none relative z-10 flex h-full min-w-0 flex-col">
+                        <header className="showcase-card-header">
+                          <span className="min-w-0 truncate text-[11px] font-semibold tracking-[0.14em] text-ink-muted">
+                            {padTwo(globalIndex + 1)} / <span className="uppercase">{roleLabel}</span>
+                          </span>
+                          {isActive ? (
+                            <span className="showcase-selected-pill">{section.selected}</span>
+                          ) : (
+                            <Sparkle
+                              aria-hidden="true"
+                              className="showcase-header-star size-3 shrink-0 text-[#BDA9FF]"
+                            />
+                          )}
+                        </header>
 
-                    <div className="mt-4 flex flex-1 flex-col">
-                      <p className="text-xs font-medium leading-snug text-[#5A5975]">
-                        {roleLine(product)}
-                      </p>
-                      <ProductTitle name={productName} />
+                        {/* 32px of clearance under the media window keeps the 12px sparkle-pin
+                            overhang clear (20px) of the Material row on every card. */}
+                        <div className="relative mb-8">
+                          <div className="showcase-aura showcase-media relative flex w-full items-center justify-center overflow-hidden rounded-[16px] ring-1 ring-[#BDA9FF]/50">
+                            {isResin
+                              ? <img src={RESIN_PHOTO} alt={section.resinAlt} width={2048} height={2048}
+                                loading="lazy" decoding="async"
+                                className="h-full w-full scale-110 object-contain p-1 drop-shadow-[0_6px_12px_rgba(37,36,58,0.22)]" />
+                              : <CatalogProductVisual product={product} className="showcase-media-visual h-full w-full object-contain p-3" />}
+                            <div aria-hidden="true" className="pointer-events-none absolute inset-2 rounded-[11px] border border-white/65" />
+                            <Sparkle aria-hidden="true" className="pointer-events-none absolute right-3 top-3 size-3 text-[#83E7F2]" />
+                            <Sparkle aria-hidden="true" className="pointer-events-none absolute left-3 top-4 size-2.5 text-[#BDA9FF]" />
+                          </div>
+                          <span aria-hidden="true" className="absolute -bottom-3 left-1/2 grid size-8 -translate-x-1/2 place-items-center rounded-full border border-[#BDA9FF]/60 bg-white shadow-[0_3px_8px_rgba(91,99,240,0.18)]">
+                            <Sparkle className="size-4 text-[#FF72B6]" />
+                          </span>
+                        </div>
 
-                      <div className="mt-2 flex items-baseline gap-1.5">
-                        <span className="font-display text-lg font-semibold tabular-nums text-electric-blue">
-                          {formatSimulatedIdr(product.unitPriceIdr)}
-                        </span>
-                        <span className="text-[11px] font-medium text-[#5A5975]">
-                          {section.simulated}
-                        </span>
-                      </div>
-
-                      <div className="pointer-events-auto mt-auto pt-5">
-                        {product.role === 'connector' && starter.instances.some(instance => instance.productId === product.id) && (
-                          <p className="mb-2 text-center text-xs font-medium text-ink-muted">{section.automatic}</p>
-                        )}
-                          <Link
-                            to={`${ROUTE_PATHS.catalog}#${product.role}`}
-                            onClick={() => setActiveProductId(product.id)}
-                            aria-label={replaceTemplate(section.viewAria, { name: productName })}
-                            className={`orbie-btn w-full justify-center px-4 py-2.5 text-xs ${
-                              isActive
-                                ? 'orbie-btn--blue'
-                                : 'border border-[#B8C3D5] bg-white text-deep-ink hover:bg-[#F6F7FC]'
-                            }`}
-                          >
-                            {section.choose[product.role]}
-                          </Link>
+                        {/* Identical 5-row body: material eyebrow, title, 1-line subtitle,
+                            price, full-width CTA. Natural-height flex flow (no fixed tracks,
+                            no overflow hidden), so every glyph renders intact and all four
+                            cards keep the same baselines. */}
+                        <div className="showcase-card-body flex min-w-0 flex-1 flex-col">
+                          <p className="showcase-card-eyebrow text-[12px] font-medium leading-[1.4] text-[#5B617A]">
+                            {copy.catalogPage.materialLabel}: {formatCatalogMaterial(product.material, locale)}
+                          </p>
+                          <ProductTitle name={cardTitle} />
+                          <p className="showcase-card-subtitle mt-[5px] min-h-[1.45em] text-[13px] leading-[1.45] text-[#555B75]">
+                            {cardSubtitle}
+                          </p>
+                          <p className="showcase-card-price mt-3 font-display text-[19px] font-bold leading-[1.35] tabular-nums text-[#4553E6]">
+                            {formatSimulatedIdr(product.unitPriceIdr)}
+                          </p>
+                          <div className="showcase-card-cta pointer-events-auto mt-auto pt-4">
+                            <Link
+                              to={`${ROUTE_PATHS.catalog}#${product.role}`}
+                              onClick={() => setActiveProductId(product.id)}
+                              aria-label={replaceTemplate(section.viewAria, { name: cardTitle })}
+                              className={`orbie-btn showcase-cta-btn w-full justify-center px-4 text-xs ${
+                                isActive
+                                  ? 'orbie-btn--blue'
+                                  : 'border border-[#B8C3D5] bg-white text-deep-ink hover:bg-[#F6F7FC]'
+                              }`}
+                            >
+                              {section.choose[product.role]}
+                            </Link>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>

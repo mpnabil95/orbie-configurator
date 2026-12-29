@@ -4,6 +4,7 @@ import type { Product } from '../../../domain/controlledData';
 import { useAvailability } from '../../catalog/catalogContext';
 import { localizeColorLabel } from '../../format/display';
 import { useLocale } from '../../i18n/localeContext';
+import { motifSwatch } from '../beranda/motifSwatches';
 
 export default function LicheraDesignSwatches({ product, colorId, onColor, showUnavailable = false, disabled = false }: {
   showUnavailable?: boolean;
@@ -19,8 +20,8 @@ export default function LicheraDesignSwatches({ product, colorId, onColor, showU
           data-color-id={color.colorId} disabled={disabled || isColorArchived(availability, product.id, color.colorId)}
           onClick={() => onColor(color.colorId)}
           className="inline-flex items-center gap-1.5 rounded-pill border border-chrome-silver bg-paper-white px-2.5 py-1 text-xs aria-pressed:border-electric-blue aria-pressed:font-semibold disabled:opacity-60">
-          <span aria-hidden="true" className="size-3 rounded-full border border-chrome-silver"
-            style={{ backgroundColor: color.hex }} />
+          <span aria-hidden="true" className="studio-motif-dot size-3 rounded-full border border-chrome-silver"
+            style={{ backgroundColor: color.hex, backgroundImage: motifSwatch(color.colorId) }} />
           {localizeColorLabel(color, locale)}
         </button>)}
     </div>

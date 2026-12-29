@@ -155,11 +155,16 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(picker).toContain('Aktif');
     expect(picker).toContain('Navy malam dengan kilau nebula sian');
     const chromeImages = [...html.matchAll(/<img[^>]*src="[^"]*image\/y2k\/([^"]+)"[^>]*>/g)];
-    expect([...new Set(chromeImages.map(image => image[1]))].sort()).toEqual([
+    // Decorative chrome artwork stays aria-hidden; the Resin LICHÉRA showcase photo is a
+    // content image and carries localized alt text instead.
+    const decorativeChrome = chromeImages.filter(image => image[0].includes('aria-hidden="true"'));
+    expect([...new Set(decorativeChrome.map(image => image[1]))].sort()).toEqual([
       'chrome-chains.webp', 'chrome-corner.webp', 'chrome-frame.webp',
       'chrome-heart.webp', 'chrome-star-orbit.webp', 'hero-custom-bag-charms.webp',
     ]);
-    for (const [image] of chromeImages) expect(image).toContain('aria-hidden="true"');
+    for (const [image] of decorativeChrome) expect(image).toContain('aria-hidden="true"');
+    const resinPhoto = chromeImages.find(image => image[1] === 'beranda-resin-lichera.webp')?.[0] ?? '';
+    expect(resinPhoto).toContain('alt="');
   });
 
   it('keeps hero motif helper and character copy in ID/EN parity', () => {
@@ -244,13 +249,27 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(anatomyStart).toBeGreaterThan(showcaseStart);
     expect(showcaseHtml).toContain('KOMPONEN ORBIÉ');
     expect(showcaseHtml).toContain('Empat peran untuk ');
-    expect(showcaseHtml).toContain('Ada di desain awal');
+    // All four cards share one identical 5-row body, so no card carries starter-only
+    // footer clutter or a per-card price suffix.
+    expect(showcaseHtml).not.toContain('Ada di desain awal');
+    expect(showcaseHtml).not.toContain('>simulasi<');
     expect(showcaseHtml).not.toContain('data-non-selectable="true"');
     expect(showcaseHtml).toContain('01–04 / 41');
     expect(showcaseHtml).toContain('41 komponen modular');
     expect(showcaseHtml).toContain('/image/components/base-04-lobster-clasp.svg');
     expect(showcaseHtml).toContain('/image/components/connector-01-jump-ring-10mm.svg');
-    expect(showcaseHtml).toContain('class="showcase-resin-preview"');
+    expect(showcaseHtml).toContain('image/y2k/beranda-resin-lichera.webp');
+    expect(showcaseHtml).toContain('Resin LICHÉRA');
+    // Card 4 renders its concise subtitle in the exact same slot element as Cards 1-3.
+    expect(showcaseHtml).toMatch(
+      /<p class="showcase-card-subtitle[^"]*">26 huruf A–Z • 11 motif resin<\/p>/,
+    );
+    expect(showcaseHtml).not.toContain('clip-path');
+    expect(showcaseHtml).not.toContain('showcase-resin-preview');
+    expect(showcaseHtml).not.toMatch(/>LICHÉRA F</);
+    for (const slot of ['showcase-card-eyebrow', 'showcase-card-title', 'showcase-card-subtitle', 'showcase-card-price', 'showcase-card-cta']) {
+      expect(showcaseHtml.match(new RegExp(slot, 'g'))).toHaveLength(4);
+    }
     expect(showcaseHtml).toContain('Jump Ring');
     expect(showcaseHtml).toContain('Lihat Konektor');
     const cards = [...showcaseHtml.matchAll(/data-showcase-card="([^"]+)"/g)].map(match => match[1]);
@@ -258,6 +277,38 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(showcaseHtml).toContain('aria-label="Filter peran komponen"');
     expect(showcaseHtml).not.toContain('Ring Sambung / Jump Ring');
     expect(showcaseHtml).toContain('data-active="true"');
+  });
+
+  it('renders the Resin LICHÉRA subtitle in the showcase section so it can never silently disappear', () => {
+    const html = renderRoute('/');
+    const showcaseHtml = html.slice(html.indexOf('id="komponen"'), html.indexOf('id="anatomi"'));
+    expect(showcaseHtml).toContain('Resin LICHÉRA');
+    expect(showcaseHtml).toContain('26 huruf A–Z • 11 motif resin');
+    const resinCard = showcaseHtml
+      .split('data-showcase-card="charm-lichera-letter-f"')[1]
+      ?.split('</article>')[0] ?? '';
+    // Strict card-scoped order inside Card 04 / CHARM only.
+    const titleMatch = resinCard.match(
+      /<h3 class="showcase-card-title[^"]*">Resin LICHÉRA<\/h3>/,
+    );
+    const subtitleMatch = resinCard.match(
+      /<p class="(showcase-card-subtitle[^"]*)">([^<]*)<\/p>/,
+    );
+    const priceMatch = resinCard.match(
+      /<p class="showcase-card-price[^"]*">Rp 5\.000<\/p>/,
+    );
+    expect(titleMatch).not.toBeNull();
+    expect(subtitleMatch?.[2]).toBe('26 huruf A–Z • 11 motif resin');
+    expect(subtitleMatch?.[1]).not.toMatch(/sr-only|\bhidden\b/);
+    expect(subtitleMatch?.[1]).toContain('showcase-card-subtitle');
+    expect(priceMatch).not.toBeNull();
+    const titleIndex = resinCard.indexOf(titleMatch?.[0] ?? '');
+    const subtitleIndex = resinCard.indexOf(subtitleMatch?.[0] ?? '');
+    const priceIndex = resinCard.indexOf(priceMatch?.[0] ?? '');
+    expect(titleIndex).toBeGreaterThan(-1);
+    expect(subtitleIndex).toBeGreaterThan(titleIndex);
+    expect(priceIndex).toBeGreaterThan(subtitleIndex);
+    expect(resinCard.match(/class="showcase-card-subtitle/g)).toHaveLength(1);
   });
 
   it('renders the redesigned anatomy section with data-driven tabs and SSR-safe preview placeholder', () => {
@@ -475,6 +526,20 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     const workspace = html.split('data-order-summary-dialog')[0];
     expect(workspace).not.toContain('(BOM)');
     expect(workspace).not.toContain('data-aos=');
+  });
+
+  it('renders the Soft Y2K Studio polish without changing catalog or assembly semantics', () => {
+    const html = renderRoute('/studio');
+    expect(html).toContain('Editor Komponen');
+    expect(html).toContain('6 komponen');
+    expect(html).toMatch(/<h2 id="studio-preview-title" class="sr-only">Pratinjau 3D<\/h2>/);
+    expect(html).toContain('Buka Desain');
+    expect(html).not.toContain('Estimasi referensi komponen simulasi');
+    const catalogPanel = html.split('id="studio-catalog-title"')[1].split('data-candidate-footer')[0];
+    expect(catalogPanel.match(/>Aktif</g)).toHaveLength(1);
+    expect(catalogPanel).not.toContain('>Connector<');
+    expect(catalogPanel).toContain('data-product-card="connector-03-split-ring"');
+    expect(html.match(/data-assembly-instance=/g)).toHaveLength(6);
   });
 
   it('keeps bilingual WP-6 persistence copy and starter bundle references', () => {
@@ -842,6 +907,15 @@ describe('Studio swap-charm UX', () => {
     expect(html).toContain('data-lichera-letter="T"');
     expect(html).toContain('Golden Crystal');
   });
+
+  it('pairs the accessible motif selector with a visual swatch strip', () => {
+    const state = { ...charmState(), selectedInstanceId: activeCharm.id };
+    const html = renderInspector(state);
+    expect(html.match(/data-motif-swatch=/g)).toHaveLength(11);
+    expect(html).toContain('data-motif-swatch="lichera-dark-galaxy"');
+    expect(html.match(/data-color-id=/g)).toHaveLength(11);
+    expect(html.match(/data-swap-letter=/g)).toHaveLength(26);
+  });
 });
 
 describe('Bootstrap gate fail-closed behavior before READY', () => {
@@ -883,4 +957,79 @@ describe('Bootstrap gate fail-closed behavior before READY', () => {
 it('localizes the 10 mm resin sibling bridge guidance', () => {
   expect(getCopy('id').studio.preview.resinSiblingBridge).toContain('Gunakan ring penghubung');
   expect(getCopy('en').studio.preview.resinSiblingBridge).toContain('Use a jump-ring bridge');
+});
+
+describe('Studio Midnight Cyber-Chrome structural hooks (Pass A)', () => {
+  it('mounts the decorative chain and portal ornaments on /studio only', () => {
+    const html = renderRoute('/studio');
+    expect(html).toMatch(/<div class="studio-chain-mount"[^>]*aria-hidden="true"[^>]*>/);
+    expect(html).toMatch(/<div class="studio-portal-ornaments"[^>]*aria-hidden="true"[^>]*>/);
+    expect(html.match(/class="studio-chain-rail /g)).toHaveLength(2);
+    expect(html.match(/class="studio-portal-corner /g)).toHaveLength(4);
+
+    const chainImages = html.match(/<img[^>]*studio-chrome-chains\.webp[^>]*>/g) ?? [];
+    expect(chainImages).toHaveLength(2);
+    const cornerImages = html.match(/<img[^>]*studio-chrome-corner\.webp[^>]*>/g) ?? [];
+    expect(cornerImages).toHaveLength(4);
+    for (const tag of [...chainImages, ...cornerImages]) {
+      expect(tag).toContain('alt=""');
+      expect(tag).toContain('aria-hidden="true"');
+    }
+
+    for (const path of ['/', '/katalog', '/desain-tersimpan']) {
+      const other = renderRoute(path);
+      expect(other, path).not.toContain('studio-chain-mount');
+      expect(other, path).not.toContain('studio-portal-ornaments');
+      expect(other, path).not.toContain('studio-chrome-chains.webp');
+      expect(other, path).not.toContain('studio-chrome-corner.webp');
+    }
+  });
+
+  it('keeps the accessible preview heading and adds only a decorative notch label', () => {
+    const html = renderRoute('/studio');
+    expect(html).toMatch(/<h2 id="studio-preview-title" class="sr-only">Pratinjau 3D<\/h2>/);
+    const notch = html.split('class="studio-portal-notch"')[1].split('</div>')[0];
+    expect(notch).toContain('aria-hidden="true"');
+    expect(notch).toContain('studio-portal-notch-label');
+    expect(notch).toContain('Pratinjau 3D');
+
+    const en = renderRoute('/studio', context, 'en');
+    expect(en).toMatch(/<h2 id="studio-preview-title" class="sr-only">3D Preview<\/h2>/);
+    expect(en.split('class="studio-portal-notch"')[1].split('</div>')[0]).toContain('3D Preview');
+  });
+
+  it('adds decorative Retro Y2K header marks inside the existing panel headings', () => {
+    const html = renderRoute('/studio');
+    const catalogTitle = html.split('id="studio-catalog-title"')[1].split('</h2>')[0];
+    expect(catalogTitle).toContain('01 //');
+    expect(catalogTitle).toContain('studio-panel-index');
+    expect(catalogTitle).toContain('studio-panel-stripe');
+    expect(catalogTitle.match(/class="studio-panel-star /g)).toHaveLength(2);
+    expect(catalogTitle.match(/aria-hidden="true"/g)).toHaveLength(4);
+    expect(catalogTitle).toContain('Katalog Komponen');
+
+    const inspectorTitle = html.split('id="studio-inspector-title"')[1].split('</h2>')[0];
+    expect(inspectorTitle).toContain('02 //');
+    expect(inspectorTitle).toContain('studio-panel-index');
+    expect(inspectorTitle).toContain('studio-panel-stripe');
+    expect(inspectorTitle.match(/class="studio-panel-star /g)).toHaveLength(2);
+    expect(inspectorTitle.match(/aria-hidden="true"/g)).toHaveLength(4);
+    expect(inspectorTitle).toContain('Editor Komponen');
+
+    expect(html).not.toMatch(/(?:Base|Konektor|Rantai|Charm) \(\d+\)/);
+  });
+
+  it('leaves every Pass A Studio contract untouched', () => {
+    const html = renderRoute('/studio');
+    expect(html).not.toContain('data-aos=');
+    expect(html.match(/data-assembly-instance=/g)).toHaveLength(6);
+    expect(html.match(/class="studio-segment">/g)).toHaveLength(4);
+    expect(html).toContain('>Simpan</button>');
+    expect(html).toContain('data-scene-viewport=""');
+    expect(html).toContain('background:#232732');
+    expect(html).toContain('data-product-card="connector-03-split-ring"');
+    expect(html).toContain('data-order-summary-dialog');
+    const catalogPanel = html.split('id="studio-catalog-title"')[1].split('data-candidate-footer')[0];
+    expect(catalogPanel.match(/>Aktif</g)).toHaveLength(1);
+  });
 });

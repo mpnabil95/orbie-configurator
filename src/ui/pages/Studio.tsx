@@ -16,6 +16,7 @@ import CompositionSummary from '../components/studio/CompositionSummary';
 import InspectorPanel from '../components/studio/InspectorPanel';
 import PreviewPanel from '../components/studio/PreviewPanel';
 import StudioNotice from '../components/studio/StudioNotice';
+import { StudioChainOrnaments } from '../components/studio/StudioOrnaments';
 import WorkspaceToolbar from '../components/studio/WorkspaceToolbar';
 import '../components/studio/studioLayout.css';
 import { ROUTE_PATHS, shareLink } from '../config/routes';
@@ -314,6 +315,7 @@ export default function Studio({ context, studio, scene, options }: {
     <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60]">
       {locale === 'en' ? 'Skip to main content' : 'Lewati ke konten utama'}
     </a>
+    <StudioChainOrnaments />
     <Navbar />
     <div className="relative z-30"><CatalogNotice /></div>
     <WorkspaceToolbar onOpen={() => navigate(ROUTE_PATHS.saved)} session={session}
@@ -373,8 +375,10 @@ export default function Studio({ context, studio, scene, options }: {
               </details>}
               {needsBridge && !target.rings.auto && <p role="status" className="text-xs">{labels.ringUnavailable}</p>}
               {choiceArchived && state.activeTab === 'base' && <p role="status" className="text-xs">{catalogCopy[locale].archivedChoice}</p>}
-              {state.activeTab === 'base' ? <button type="button" className={button} disabled={locked || choiceArchived || !derived.canSwapBase}
-                onClick={() => dispatch({ type: 'SWAP_BASE' })}>{workspace.swapBase}</button> : <>
+              {state.activeTab === 'base' ? <div className="studio-candidate-actions">
+                <button type="button" className={button} disabled={locked || choiceArchived || !derived.canSwapBase}
+                  onClick={() => dispatch({ type: 'SWAP_BASE' })}>{workspace.swapBase}</button>
+              </div> : <div className="studio-candidate-actions">
                 <button type="button" className={button + ' studio-add'} data-action="add-candidate"
                   disabled={locked || !target || !route} onClick={add}>{selectedCharm ? labels.addNew : labels.add}</button>
                 {selectedCharm && product.role === 'charm' && <button type="button" className={button} data-action="swap-selected-charm"
@@ -383,7 +387,7 @@ export default function Studio({ context, studio, scene, options }: {
                 </button>}
                 {derived.canSwapChain && <button type="button" className={button} disabled={locked || choiceArchived}
                   onClick={() => dispatch({ type: 'SWAP_CHAIN' })}>{workspace.swapChain}</button>}
-              </>}
+              </div>}
             </> : <p className="text-xs">{state.activeTab === 'charm' && charmMode === 'metal' ? labels.chooseAnother : labels.choose}</p>}
           </div>
         </CatalogPanel>

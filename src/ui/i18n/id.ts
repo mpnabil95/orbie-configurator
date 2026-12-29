@@ -134,8 +134,6 @@ const idCopy = {
       trackAria: 'Galeri komponen katalog',
       counterAria: 'Menampilkan komponen {start} sampai {end} dari {total}',
       selected: 'Dipilih',
-      automatic: 'Ada di desain awal',
-      simulated: 'simulasi',
       selectAria: 'Pilih {name}',
       viewAria: 'Buka katalog untuk {name}',
       roleLines: {
@@ -155,6 +153,9 @@ const idCopy = {
       footerCount: '{count} komponen modular',
       filters: 'Filter peran komponen',
       empty: 'Belum ada komponen di pilihan ini.',
+      resinTitle: 'Resin LICHÉRA',
+      resinLine: '26 huruf A–Z • 11 motif resin',
+      resinAlt: 'Charm huruf resin LICHÉRA A–Z dengan kilau kaca bening',
       ribbon: [
         'ORBIÉ × LICHÉRA',
         'MULAI TANPA LOGIN',
@@ -500,7 +501,7 @@ const idCopy = {
     toolbar: {
       title: 'Studio 3D ORBIÉ',
       catalogTag: '{catalogId}@{catalogVersion}',
-      openDesign: 'Buka desain',
+      openDesign: 'Buka Desain',
       uxLab: 'UX Lab & Handoff',
     },
     catalog: {
@@ -511,7 +512,7 @@ const idCopy = {
       footerNote: 'Komponen dibaca dari katalog tervalidasi. Pilih komponen, finishing, dan titik sambung di Studio.',
     },
     inspector: {
-      title: 'Inspector',
+      title: 'Editor Komponen',
       badge: 'Instans terpilih',
       colorGroup: 'Warna komponen',
       addCharm: 'Tambah charm',

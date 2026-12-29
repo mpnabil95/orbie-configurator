@@ -3,6 +3,7 @@ import { validName } from '../../../persistence/designRepository';
 import type { StudioControllerHandle } from '../../studio/useStudioController';
 import { useLocale } from '../../i18n/localeContext';
 import { studioWorkspace } from '../../i18n/studioWorkspace';
+import { PencilIcon } from './StudioIcons';
 
 const button = 'studio-button';
 const menu = 'grid gap-1 rounded-card border border-chrome-silver bg-paper-white p-2';
@@ -34,6 +35,7 @@ export default function WorkspaceToolbar({ onOpen, onSave, session, onName, onRe
       <h1 className="sr-only">{copy.studio.toolbar.title}</h1>
       <label>
         <span className="sr-only">{copy.persistence.name}</span>
+        <span aria-hidden="true" className="studio-design-name-icon"><PencilIcon /></span>
         <input className="studio-button studio-design-name w-56 min-w-0 font-semibold"
           placeholder={labels.draft} value={draft ?? session.displayName} readOnly={locked} aria-invalid={!nameValid}
           aria-describedby={!nameValid ? 'design-name-error' : undefined}

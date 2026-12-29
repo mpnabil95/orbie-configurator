@@ -136,8 +136,6 @@ const enCopy: SiteCopy = {
       trackAria: 'Catalog component gallery',
       counterAria: 'Showing components {start} to {end} of {total}',
       selected: 'Selected',
-      automatic: 'Included in the starter',
-      simulated: 'simulated',
       selectAria: 'Select {name}',
       viewAria: 'Open catalog for {name}',
       roleLines: {
@@ -157,6 +155,9 @@ const enCopy: SiteCopy = {
       footerCount: '{count} modular parts',
       filters: 'Filter component roles',
       empty: 'There are no parts in this selection yet.',
+      resinTitle: 'LICHÉRA Resin',
+      resinLine: '26 letters A–Z • 11 resin motifs',
+      resinAlt: 'LICHÉRA A–Z resin letter charms with a glossy crystal-clear finish',
       ribbon: [
         'ORBIÉ × LICHÉRA',
         'START WITHOUT SIGNING IN',
@@ -502,7 +503,7 @@ const enCopy: SiteCopy = {
     toolbar: {
       title: 'ORBIÉ 3D Studio',
       catalogTag: '{catalogId}@{catalogVersion}',
-      openDesign: 'Open design',
+      openDesign: 'Open Design',
       uxLab: 'UX Lab & Handoff',
     },
     catalog: {
@@ -513,7 +514,7 @@ const enCopy: SiteCopy = {
       footerNote: 'Components are read from the validated catalog. Choose a component, finish, and attachment point in Studio.',
     },
     inspector: {
-      title: 'Inspector',
+      title: 'Component Editor',
       badge: 'Selected instance',
       colorGroup: 'Component colors',
       addCharm: 'Add charm',

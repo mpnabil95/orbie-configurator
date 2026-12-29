@@ -13,6 +13,7 @@ import { formatSimulatedIdr, localizeProductName } from '../../format/display';
 import type { Locale } from '../../i18n';
 import { studioWorkspace } from '../../i18n/studioWorkspace';
 import type { SiteCopy } from '../../i18n/id';
+import { StudioPanelHeaderMarks } from './StudioOrnaments';
 
 const TAB_TYPES: readonly StudioRoleTab[] = ['base', 'connector', 'chain', 'charm'];
 
@@ -51,14 +52,13 @@ export default function CatalogPanel({
   const productsFor = (role: StudioRoleTab) => offered.filter(product =>
     role === 'base' ? canBeBase(product) : product.role === role);
   const visibleItems = productsFor(activeTab);
-  const attachedProductIds = new Set(designState.instances.map((instance) => instance.productId));
 
   return (
     <section
       aria-labelledby="studio-catalog-title"
       className="studio-panel studio-catalog flex min-h-0 flex-col"
     >
-      <h2 id="studio-catalog-title" className="studio-panel-title">{catalogCopy.title}</h2>
+      <h2 id="studio-catalog-title" className="studio-panel-title"><StudioPanelHeaderMarks index="01" />{catalogCopy.title}</h2>
       <div className="studio-segments mx-3 mb-2 grid grid-cols-4" role="group" aria-labelledby="studio-catalog-title">
         {TAB_TYPES.map((type) => {
           const selected = activeTab === type;
@@ -85,7 +85,12 @@ export default function CatalogPanel({
       <div className="studio-scroll flex min-h-0 flex-1 flex-col gap-2 px-3 py-2">
         {activeTab === 'charm' && charmMode === 'resin' && lichera}
         {(activeTab !== 'charm' || charmMode === 'metal') && visibleItems.filter(product => !product.series).map(product => {
-          const active = attachedProductIds.has(product.id);
+          const active = designState.instances.some(instance =>
+            instance.productId === product.id &&
+            (activeTab === 'base'
+              ? instance.id === 'instance-base'
+              : instance.id !== 'instance-base' &&
+                catalog.productById[instance.productId].role === activeTab));
           const isChain = product.role === 'chain';
           const slotCount = product.anchors.filter(anchor => anchor.anchorRole === 'decorative-slot').length;
           return (
@@ -100,7 +105,9 @@ export default function CatalogPanel({
             >
               <span className="flex items-start justify-between gap-3">
                 <span className="min-w-0 flex items-center gap-2">
-                  <img src={productVisualPath(product)} alt="" width={30} height={30} />
+                  <span className="studio-card-badge inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-chrome-silver" data-role={product.role} aria-hidden="true">
+                    <img src={productVisualPath(product)} alt="" width={26} height={26} />
+                  </span>
                   <span>
                     <span className="block text-sm font-medium leading-snug text-deep-ink">
                       {localizeProductName(product, locale)}
@@ -118,9 +125,6 @@ export default function CatalogPanel({
               </span>
 
               <span className="mt-2 flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center rounded-pill border border-lilac bg-frost-white px-3 py-0.5 font-display text-[11px] font-semibold tracking-wide text-deep-ink">
-                  {copy.studio.roles[product.role]}
-                </span>
                 {isChain && (
                   <span className="inline-flex items-center rounded-pill border border-chrome-silver bg-paper-white px-3 py-0.5 text-[11px] font-medium text-deep-ink/75">
                     {copy.catalogPage.capacityLabel}: {slotCount}
