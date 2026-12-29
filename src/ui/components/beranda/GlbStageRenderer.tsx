@@ -10,6 +10,7 @@ import type { StagePartId } from '../../config/stageParts';
 import { GLB_CAMERA, STAGE_PARTS } from '../../config/stageParts';
 import type { SiteCopy } from '../../i18n/id';
 import type { StageCameraRef } from './useStageController';
+import RakitCharm from '../shared/RakitCharm';
 
 const PIXEL_RATIO_MAX = 2;
 const EXPLODE_LAMBDA = 7;
@@ -468,7 +469,8 @@ export default function GlbStageRenderer({
         <canvas ref={canvasRef} className="block h-full w-full" aria-hidden="true" />
 
         {loading && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="rakit-tunda pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3">
+            <RakitCharm className="h-32 w-32" />
             <span className="hero-stage-callout rounded-pill border px-3 py-1 text-xs font-medium">
               {copy.loading}
             </span>

@@ -240,7 +240,7 @@ export default function OrderSummaryDialog({
             </p>
           </div>
           <button ref={closeButton} type="button" aria-label={labels.closeAria}
-            className={ACTION} onClick={onClose}>
+            className={ACTION} data-dialog-action="secondary" onClick={onClose}>
             {labels.close}
           </button>
         </div>
@@ -344,16 +344,16 @@ export default function OrderSummaryDialog({
         )}
 
         <div className="flex flex-wrap gap-2 border-t border-chrome-silver/60 pt-4">
-          <button type="button" className={ACTION} disabled={downloadUnavailable}
+          <button type="button" className={ACTION} data-dialog-action="secondary" disabled={downloadUnavailable}
             title={downloadUnavailable ? labels.downloadUnavailable : undefined}
             onClick={() => void handleDownload()}>
             {labels.download}
           </button>
-          <button type="button" className={ACTION} disabled={!summary.ok || !confirmed}
+          <button type="button" className={ACTION} data-dialog-action="secondary" disabled={!summary.ok || !confirmed}
             onClick={() => void handleCopy()}>
             {labels.copy}
           </button>
-          <button type="button" className="orbie-btn orbie-btn--blue px-4 py-2 text-sm disabled:opacity-50"
+          <button type="button" className="orbie-btn border border-electric-blue bg-electric-blue px-4 py-2 text-sm text-white hover:bg-electric-blue-deep disabled:opacity-50" data-dialog-action="primary"
             disabled={!summary.ok || !whatsapp || readiness !== 'ready'} onClick={handleWhatsApp}>
             {labels.whatsapp}
           </button>

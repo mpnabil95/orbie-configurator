@@ -157,6 +157,10 @@ export function createAssembly(root: Group, provider: AssetProvider) {
     dispose() {
       for (const id of entries.keys()) remove(id);
     },
+    /** The groups physics may move. It must put them back before the next update. */
+    parts() {
+      return [...entries].map(([id, { group, lease }]) => ({ id, group, linksById: lease.linksById }));
+    },
     update(state: SemanticDesignState, poses: ReadonlyMap<string, WorldTransform>, selected: string | null) {
       for (const id of entries.keys()) if (!poses.has(id)) remove(id);
       for (const { id, productId, colorId } of state.instances) {

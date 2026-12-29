@@ -13,6 +13,7 @@ import { copyText } from '../../studio/copyText';
 import type { StudioControllerHandle } from '../../studio/useStudioController';
 import OrderSummaryDialog from '../order/OrderSummaryDialog';
 import FolderCard, { SlotPreview } from './FolderCard';
+import RakitCharm from '../shared/RakitCharm';
 import SavedVault, { SavedDesignDetails, vaultActions } from './SavedVault';
 import { VaultGridOrnaments } from './VaultOrnaments';
 
@@ -66,7 +67,10 @@ export default function CloudDesigns({ studio, account, catalog, onOpen }: {
       {message && <p role={message.error ? 'alert' : 'status'} className="mb-4 break-all">{message.text}</p>}
       {session.loadError && <button type="button" disabled={session.busy} className={`${ACTION} mb-4 px-4 py-2`}
         onClick={() => void controller.refresh()}>{labels.retry}</button>}
-      {!session.slots && !session.loadError && <p role="status">{labels.loading}</p>}
+      {!session.slots && !session.loadError && <div className="rakit-tunda grid justify-items-center gap-3 text-center">
+        <RakitCharm className="h-28 w-28" />
+        <p role="status">{labels.loading}</p>
+      </div>}
       {session.slots?.length === 0 && <div className="grid justify-items-start gap-4">
         <p>{labels.empty}</p>
         <Link to={ROUTE_PATHS.studio} className={vaultActions.secondary + ' vault-action--studio px-5 text-sm'}>{labels.toStudio}</Link>

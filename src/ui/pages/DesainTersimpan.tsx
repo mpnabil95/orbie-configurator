@@ -83,8 +83,13 @@ export default function DesainTersimpan({ studio, catalog, onOpen }: {
                       </div>
                     ) : (
                       <>
-                        {slot?.kind === 'occupied' && <SlotPreview thumbnail={slot.metadata.thumbnail}
-                          label={page.slotPreview} alt={labels.previewAlt} />}
+                        {slot?.kind === 'occupied' ? (
+                          <SlotPreview thumbnail={slot.metadata.thumbnail}
+                            label={page.slotPreview} alt={labels.previewAlt} />
+                        ) : status === 'loading' ? (
+                          <SlotPreview thumbnail={null} label={page.slotPreview}
+                            alt={labels.previewAlt} loading />
+                        ) : null}
                         <p className="my-2 text-sm font-medium [overflow-wrap:anywhere]">
                           {slot?.kind === 'occupied' ? slot.metadata.displayName : labels[status]}
                         </p>

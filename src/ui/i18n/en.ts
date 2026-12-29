@@ -388,7 +388,7 @@ const enCopy: SiteCopy = {
     unsaved: "Unsaved",
     saveChanges: "Save Changes",
     saveNew: "Save as New Design",
-    resetStarter: "Reset to Starter",
+    resetStarter: "Reset Design",
     cancel: "Cancel",
     discard: "Continue without saving",
     saveFirst: "Save first",

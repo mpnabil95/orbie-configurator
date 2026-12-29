@@ -9,6 +9,7 @@ import type { SemanticDesignState } from '../domain/semanticState';
 import { catalogBody, editedCatalog, type CatalogBody } from '../test/catalogApi';
 import { wp5Context } from '../test/wp5Reference';
 import { AppRoutes } from './AppShell';
+import CatalogLoading from './catalog/CatalogLoading';
 import CatalogProvider from './catalog/CatalogProvider';
 import { formatCatalogMaterial } from './components/catalog/catalogView';
 import CatalogInspectDialog from './components/catalog/CatalogInspectDialog';
@@ -276,4 +277,12 @@ it('capitalizes material labels without changing existing descriptors', () => {
   expect(formatCatalogMaterial('resin', 'id')).toBe('Resin');
   expect(formatCatalogMaterial('metal', 'en')).toBe('Metal');
   expect(formatCatalogMaterial('Besi / Zinc Alloy', 'id')).toBe('Besi / Zinc Alloy');
+});
+
+it('assembles a charm above the unchanged opening text', () => {
+  const html = renderToStaticMarkup(<LocaleProvider><CatalogLoading /></LocaleProvider>);
+  expect(html).toContain('rakit-charm');
+  expect(html).toContain('aria-hidden="true"');
+  expect(html).not.toContain('rakit-tunda');
+  expect(html).toMatch(/<p role="status"[^>]*>Menyiapkan katalog/);
 });

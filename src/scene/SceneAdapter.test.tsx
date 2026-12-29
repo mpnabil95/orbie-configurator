@@ -51,6 +51,13 @@ it('WP4-SC-01 pending assets and invalid graphs render without canvas', () => {
   expect(renderToStaticMarkup(<SceneAdapter {...props} designState={invalid} />)).toContain('role="alert"');
 });
 
+it('shows the given loading content until the models are ready', () => {
+  const props = { catalog, selectedInstanceId: null, onSelectInstance: vi.fn(), designState: starter };
+  const html = renderToStaticMarkup(<SceneAdapter {...props} loading={<p role="status">Memuat pratinjau 3D…</p>} />);
+  expect(html).toBe('<p role="status">Memuat pratinjau 3D…</p>');
+  expect(renderToStaticMarkup(<SceneAdapter {...props} />)).toBe('<p role="status">Loading 3D assets…</p>');
+});
+
 it('WP4-SC-04/07 real rays prefer geometry, proxy catches misses and disposes once', () => {
   const { root, model } = setup();
   const proxy = root.children[1].children.find(o => o.userData.isPickProxy) as Mesh;
@@ -128,6 +135,7 @@ it('WP4-SC-08 stable groups across all five commands with no stale descendants',
   const { root, release, model, update } = setup();
   const original = [...root.children];
   expect(original).toHaveLength(4);
+  expect(model.parts().map(part => part.group)).toEqual(original);
   let state = starter;
   function commit(result: CommandResult) {
     if (!result.ok) throw Error(result.message);

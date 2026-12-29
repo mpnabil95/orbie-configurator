@@ -81,6 +81,15 @@ export function ResetViewIcon(props: StudioIconProps) {
   </Icon>;
 }
 
+/** Atom-like orbit mark for the view-only Physics Mode toggle. */
+export function PhysicsIcon(props: StudioIconProps) {
+  return <Icon {...props}>
+    <circle cx="8" cy="8" r="1.6" />
+    <ellipse cx="8" cy="8" rx="6.2" ry="2.6" transform="rotate(35 8 8)" />
+    <ellipse cx="8" cy="8" rx="6.2" ry="2.6" transform="rotate(-35 8 8)" />
+  </Icon>;
+}
+
 /** Solid snap dot inside a dashed ring, echoing the 3D attachment points. */
 export function SnapDotsIcon(props: StudioIconProps) {
   return <Icon {...props}>

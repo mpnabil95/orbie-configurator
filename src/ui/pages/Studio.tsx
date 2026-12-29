@@ -5,6 +5,7 @@ import { isArchived, isColorArchived, offeredColors, offeredDesignId } from '../
 import { selectPlacementOptions, type BridgeSize, type StudioPort, type StudioRoleTab } from '../../application/studioController';
 import type { SaveOptions } from '../../application/studioPersistenceController';
 import type { Product, ValidatedReferenceContext } from '../../domain/controlledData';
+import { listAvailableAnchors } from '../../domain/occupancy';
 import { outputAnchor, requiresResinSiblingBridge } from '../../domain/semanticGraph';
 import type { SceneAdapterHandle } from '../../scene/SceneAdapter';
 import CatalogNotice from '../catalog/CatalogNotice';
@@ -64,6 +65,7 @@ export default function Studio({ context, studio, scene, options }: {
   const main = useRef<HTMLElement>(null);
   const rows = useMemo(() => assemblyRows(design, catalog), [design, catalog]);
   const placements = useMemo(() => selectPlacementOptions(state, catalog, availability), [state, catalog, availability]);
+  const allPorts = useMemo(() => listAvailableAnchors(design, catalog), [design, catalog]);
   const target = preferredPlacement(placements, explicit, state.selectedInstanceId, rows);
   const candidate = state.candidate;
   const product = derived.candidateProduct;
@@ -302,6 +304,10 @@ export default function Studio({ context, studio, scene, options }: {
   }, [controller, dispatch, orderOpen]);
 
   const candidateVisible = !!product && (state.activeTab !== 'charm' || (charmMode === 'resin') === !!product.series);
+  // Candidate placements keep dot clicks valid for the current part; outside an attachable
+  // candidate the full design port list keeps Titik Sambung responsive from the default view.
+  const attachableCandidate = candidateVisible && state.activeTab !== 'base' && product?.role !== 'base';
+  const previewPorts = attachableCandidate ? placements.map(option => option.port) : allPorts;
   const bridgeName = (size: BridgeSize) => {
     const ringId = target?.rings[size];
     return ringId ? name(catalog.productById[ringId]) : '';
@@ -392,7 +398,7 @@ export default function Studio({ context, studio, scene, options }: {
           </div>
         </CatalogPanel>
 
-        <PreviewPanel scene={scene} catalog={catalog} state={state} ports={candidateVisible ? placements.map(option => option.port) : []}
+        <PreviewPanel scene={scene} catalog={catalog} state={state} ports={previewPorts}
           target={candidateVisible ? target?.port ?? null : null} locked={locked} onSelectInstance={selectInstance} onSelectPort={selectPort}
           onHistory={type => { clearPlacement(); dispatch({ type }); }} />
 

@@ -7,6 +7,7 @@ import type { AccountHandle } from '../../studio/accountContext';
 import FolderCard from '../saved/FolderCard';
 import { ChromeStar, SlotFlowIcon } from '../saved/icons';
 import { Pill, Sparkle } from '../shared/primitives';
+import RakitCharm from '../shared/RakitCharm';
 import { returnPath, useSessionPending } from './authFlow';
 import { AlertIcon, CloudIcon, InfoIcon, LinkIcon } from './icons';
 
@@ -96,7 +97,9 @@ export function AuthPage({ account, page, children, redirectIfSignedIn = true, w
                   <AccountTitle lead={labels.lead} accent={labels.accent} />
                   <p className="mt-2 text-[15px] leading-6 text-ink-muted">{labels.body}</p>
                 </div>
-                {pending ? <p role="status" className="text-sm font-medium">{cloudCopy[locale].checking}</p> : children}
+                {pending ? <p role="status" className="inline-flex items-center gap-2 text-sm font-medium">
+                  <RakitCharm mini className="h-5 w-5" />{cloudCopy[locale].checking}
+                </p> : children}
               </div>
               {/* After the form in the document, so small screens reach the form first. */}
               <ArtPanel title={labels.artTitle} perks={labels.perks} />
@@ -120,6 +123,7 @@ export function SubmitButton({ busy, children }: { readonly busy: boolean; reado
   return (
     <button type="submit" disabled={busy}
       className={`orbie-btn h-12 w-full text-sm ${busy ? 'bg-soft-pink text-ink-muted' : 'orbie-btn--pink shadow-[0_6px_18px_rgba(255,110,182,0.32)]'}`}>
+      {busy && <RakitCharm mini className="h-5 w-5" />}
       {busy ? accountCopy[locale].busy : children}
     </button>
   );

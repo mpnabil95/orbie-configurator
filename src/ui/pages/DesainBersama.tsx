@@ -8,6 +8,7 @@ import type { SemanticDesignState } from '../../domain/semanticState';
 import ArchivedNotice from '../catalog/ArchivedNotice';
 import { useSceneCatalog } from '../catalog/catalogContext';
 import { previewBackgrounds, SceneAdapter, type SceneAdapterHandle } from '../../scene/SceneAdapter';
+import RakitCharm from '../components/shared/RakitCharm';
 import { usePreviewFullscreen } from '../components/shared/usePreviewFullscreen';
 import { ROUTE_PATHS } from '../config/routes';
 import { formatSimulatedIdr } from '../format/display';
@@ -72,7 +73,8 @@ export function SharedDesignView({ state, context, onRetry, onCopy }: {
       network: labels.sharedNetwork, unavailable: labels.sharedUnavailable,
     }[state.kind];
     return (
-      <section data-shared-design={state.kind} className="mx-auto grid max-w-xl justify-items-center gap-5 px-5 py-24 text-center text-deep-ink">
+      <section data-shared-design={state.kind} className={`mx-auto grid max-w-xl justify-items-center gap-5 px-5 py-24 text-center text-deep-ink ${state.kind === 'loading' ? 'rakit-tunda' : ''}`}>
+        {state.kind === 'loading' && <RakitCharm className="h-32 w-32" />}
         <p role={state.kind === 'loading' ? 'status' : 'alert'} className="font-display text-xl font-semibold">{text}</p>
         {state.kind === 'network' && <button type="button" className={control} onClick={onRetry}>{labels.retry}</button>}
         {state.kind !== 'loading' && <Link to={ROUTE_PATHS.studio} className="orbie-btn orbie-btn--pink px-5 py-2.5 text-sm">{labels.toStudio}</Link>}
@@ -119,7 +121,11 @@ function ReadOnlyDesign({ name, design, context: { catalog }, onCopy }: {
           </div>
           <div data-scene-viewport="" className="studio-preview-stage rounded-card text-white" style={{ background: previewBackgrounds.Dark }}>
             <div className="absolute inset-0">
-              <SceneAdapter ref={scene} catalog={sceneCatalog} designState={design} selectedInstanceId={null} onSelectInstance={ignoreSelection} />
+              <SceneAdapter ref={scene} catalog={sceneCatalog} designState={design} selectedInstanceId={null} onSelectInstance={ignoreSelection}
+                loading={<div className="rakit-tunda absolute inset-0 grid place-content-center justify-items-center gap-3 p-4 text-center">
+                  <RakitCharm className="h-32 w-32" />
+                  <p role="status" className="rounded-pill bg-paper-white/90 px-4 py-2 text-xs text-deep-ink">{workspaceCopy[locale].previewLoading}</p>
+                </div>} />
             </div>
           </div>
         </div>

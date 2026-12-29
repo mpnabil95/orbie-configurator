@@ -7,6 +7,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { AllowedColor, CatalogProjection, Product } from '../../../domain/controlledData';
 import { createAssetProvider, type AssetProvider, type AssetLease } from '../../../scene/assetProvider';
+import RakitCharm from '../shared/RakitCharm';
 import { fitAnatomyCamera, normalizeAnatomyScene } from './anatomyPreviewMath';
 
 export interface AnatomyGlbPreviewProps {
@@ -160,7 +161,8 @@ export default function AnatomyGlbPreview({
     <span className="sr-only">{previewAria}</span>
     {(loading || failed) && <div className="pointer-events-none absolute inset-0 grid content-center justify-items-center gap-3 p-4 text-center">
       {fallbackVisual}
-      <p className="rounded-pill bg-paper-white/90 px-4 py-2 text-xs text-deep-ink" role="status">
+      <p className="inline-flex items-center gap-2 rounded-pill bg-paper-white/90 px-4 py-2 text-xs text-deep-ink" role="status">
+        {!failed && <RakitCharm mini className="h-5 w-5" />}
         {failed ? fallbackLabel : loadingLabel}
       </p>
     </div>}

@@ -1,7 +1,7 @@
 export const workspaceCopy = {
   id: {
-    undo: 'Urungkan', redo: 'Ulangi', orbit: 'Orbit', pan: 'Geser tampilan',
-    reset: 'Atur ulang tampilan', background: 'Latar', dark: 'Studio Gelap', neutral: 'Netral', light: 'Terang',
+    undo: 'Urungkan', redo: 'Ulangi', orbit: 'Orbit', pan: 'Geser',
+    reset: 'Reset Tampilan', background: 'Latar', dark: 'Studio Gelap', neutral: 'Netral', light: 'Terang',
     capture: 'Tangkap PNG', captureUnavailable: 'Tangkapan PNG belum tersedia.',
     captureAlt: 'Tangkapan pratinjau 3D', allDots: 'Titik semua komponen', selectedDots: 'Titik komponen terpilih',
     instance: 'Komponen terpasang', anchor: 'Titik sambung', chooseAnchor: 'Pilih titik sambung',
@@ -18,8 +18,8 @@ export const workspaceCopy = {
     previewLoading: 'Memuat pratinjau 3D…', product: 'Komponen',
   },
   en: {
-    undo: 'Undo', redo: 'Redo', orbit: 'Orbit', pan: 'Pan / Drag View',
-    reset: 'Reset view', background: 'Background', dark: 'Dark Studio', neutral: 'Neutral', light: 'Light',
+    undo: 'Undo', redo: 'Redo', orbit: 'Orbit', pan: 'Pan',
+    reset: 'Reset View', background: 'Background', dark: 'Dark Studio', neutral: 'Neutral', light: 'Light',
     capture: 'Capture PNG', captureUnavailable: 'PNG capture is unavailable.',
     captureAlt: 'Captured 3D preview', allDots: 'All component dots', selectedDots: 'Selected component dots',
     instance: 'Attached component', anchor: 'Attachment point', chooseAnchor: 'Choose an attachment point',

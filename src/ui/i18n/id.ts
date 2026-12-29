@@ -386,7 +386,7 @@ const idCopy = {
     unsaved: "Belum disimpan",
     saveChanges: "Simpan Perubahan",
     saveNew: "Simpan sebagai Desain Baru",
-    resetStarter: "Kembali ke Desain Starter",
+    resetStarter: "Reset Desain",
     cancel: "Batal",
     discard: "Lanjut tanpa menyimpan",
     saveFirst: "Simpan dahulu",

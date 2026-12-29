@@ -19,7 +19,7 @@ export default function LoginDialog({ account }: { readonly account: AccountHand
       <GoogleButton account={account} />
       {import.meta.env.DEV && account.cloud.signInWithPassword && <DevLogin account={account} />}
       {state.error && <p role="alert" className="mt-3 text-sm font-medium">{labels.errors[state.error]}</p>}
-      <button type="button" className={`${button} mt-4`} disabled={state.busy} onClick={controller.closeLogin}>{labels.cancel}</button>
+      <button type="button" className={`${button} mt-4`} data-dialog-action="secondary" disabled={state.busy} onClick={controller.closeLogin}>{labels.cancel}</button>
     </Modal>
   );
 }
@@ -37,7 +37,7 @@ function DevLogin({ account: { cloud, controller, state } }: { readonly account:
     <form data-dev-login="" onSubmit={submit} className="mt-4 grid gap-2 border-t border-chrome-silver pt-4">
       <label className="grid gap-1 text-xs">{labels.email}<input className={field} name="email" type="email" required autoComplete="username" /></label>
       <label className="grid gap-1 text-xs">{labels.password}<input className={field} name="password" type="password" required autoComplete="current-password" /></label>
-      <button type="submit" className={button} disabled={state.busy}>{labels.devLogin}</button>
+      <button type="submit" className={button} data-dialog-action="primary" disabled={state.busy}>{labels.devLogin}</button>
     </form>
   );
 }

@@ -180,22 +180,127 @@
   border-color: var(--studio-pink);
 }
 
-body:has(.studio-shell) dialog [class*="text-deep-ink"] {
-  color: var(--studio-ink);
+/* ── Route-scoped dark dialogs ─────────────────────────────────────────
+   Every dialog rule is scoped under body:has(.studio-shell) so shared dialogs
+   stay light on /desain-tersimpan and /katalog. */
+
+body:has(.studio-shell) dialog,
+body:has(.studio-shell) .studio-shell dialog {
+  border: 1px solid rgba(195, 208, 240, 0.34);
+  background: rgba(16, 20, 40, 0.96);
+  color: #D6DEF0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 28px 72px rgba(2, 4, 14, 0.72);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
 }
 
-body:has(.studio-shell) dialog [class*="text-deep-ink/7"],
-body:has(.studio-shell) dialog [class*="text-deep-ink/6"] {
-  color: var(--studio-ink-soft);
+body:has(.studio-shell) dialog::backdrop {
+  background: rgba(6, 9, 20, 0.72);
+}
+
+body:has(.studio-shell) dialog :is(h1, h2, h3, h4, h5, h6) {
+  color: #F6F7FC;
+}
+
+body:has(.studio-shell) dialog :is(p, legend, label, li, strong) {
+  color: #D6DEF0;
+}
+
+body:has(.studio-shell) dialog [class*="text-deep-ink"] {
+  color: #D6DEF0;
+}
+
+body:has(.studio-shell) dialog [class*="text-deep-ink/"],
+body:has(.studio-shell) dialog [class*="text-ink-muted"],
+body:has(.studio-shell) dialog .text-xs {
+  color: #BBC5DD;
+}
+
+body:has(.studio-shell) dialog [role="alert"] {
+  color: #FFD4DE;
 }
 
 body:has(.studio-shell) dialog [class*="bg-paper-white"],
 body:has(.studio-shell) dialog [class*="bg-frost-white"] {
-  background-color: rgb(20 25 48 / 92%);
+  background-color: rgba(255, 255, 255, 0.05);
 }
 
 body:has(.studio-shell) dialog [class*="border-chrome-silver"] {
-  border-color: rgb(195 208 240 / 26%);
+  border-color: rgba(195, 208, 240, 0.28);
+}
+
+body:has(.studio-shell) dialog :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea) {
+  border: 1px solid rgba(195, 208, 240, 0.34);
+  background: rgba(255, 255, 255, 0.07);
+  color: #F6F7FC;
+  caret-color: #83E7F2;
+}
+
+body:has(.studio-shell) dialog :is(input, textarea)::placeholder {
+  color: #9BA7C4;
+  opacity: 1;
+}
+
+body:has(.studio-shell) dialog input[type="radio"],
+body:has(.studio-shell) dialog input[type="checkbox"] {
+  accent-color: #83E7F2;
+}
+
+body:has(.studio-shell) dialog :is(button:enabled, button:disabled) {
+  border: 1px solid rgba(195, 208, 240, 0.35);
+  background: rgba(255, 255, 255, 0.07);
+  color: #E8EEFA;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+body:has(.studio-shell) dialog :is(button:enabled, button:disabled):hover:not(:disabled) {
+  border-color: rgba(195, 208, 240, 0.55);
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+}
+
+body:has(.studio-shell) dialog button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+body:has(.studio-shell) dialog button[data-dialog-action="danger"] {
+  border-color: rgba(251, 113, 133, 0.55);
+  background: rgba(244, 63, 94, 0.16);
+  color: #FFD4DE;
+}
+
+body:has(.studio-shell) dialog button[data-dialog-action="danger"]:hover:not(:disabled) {
+  border-color: rgba(251, 113, 133, 0.8);
+  background: rgba(244, 63, 94, 0.26);
+  color: #FFE4EA;
+}
+
+body:has(.studio-shell) dialog button[data-dialog-action="primary"] {
+  border-color: #5B63F0;
+  background: linear-gradient(135deg, #4553E6 0%, #5B63F0 100%);
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 20px rgba(69, 83, 230, 0.4);
+}
+
+body:has(.studio-shell) dialog button[data-dialog-action="primary"]:hover:not(:disabled) {
+  border-color: #4553E6;
+  background: linear-gradient(135deg, #3D4AD6 0%, #525AE8 100%);
+  color: #FFFFFF;
+}
+
+body:has(.studio-shell) dialog :is(button, input, select, textarea, a, summary):focus-visible {
+  outline: 2px solid #83E7F2;
+  outline-offset: 2px;
+}
+
+body:has(.studio-shell) dialog :is(button[data-dialog-action="primary"], button[data-dialog-action="danger"]):focus-visible {
+  outline-color: #BDA9FF;
+}
+
+body:has(.studio-shell) dialog textarea {
+  resize: vertical;
 }
 
 .studio-grid {
@@ -504,6 +609,22 @@ body:has(.studio-shell) dialog [class*="border-chrome-silver"] {
 .studio-button.studio-primary:not(:disabled):hover {
   border-color: var(--studio-blue-deep);
   background: linear-gradient(180deg, #525ae8, #3d4ad6);
+}
+
+/* Workspace-bar Reset: dark glass secondary beside Buka Desain and Simpan. */
+.studio-shell .studio-button.studio-reset:not(:disabled) {
+  border-color: rgba(195, 208, 240, 0.34);
+  background: rgba(16, 20, 40, 0.72);
+  color: #E2E8F8;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.studio-shell .studio-button.studio-reset:not(:disabled):hover {
+  border-color: rgba(195, 208, 240, 0.52);
+  background: rgba(28, 34, 62, 0.84);
+  color: #F6F7FC;
 }
 
 /* Sticky Order / Salin Ringkasan CTA. */
@@ -1318,14 +1439,92 @@ body:has(.studio-shell) dialog [class*="border-chrome-silver"] {
   pointer-events: auto;
 }
 
-/* Bottom-centre navigation pill. z-index 4 keeps it above the corner brackets (2) and
-   the notch (3); the left dock (6) never overlaps it. */
-.studio-overlay-navigation {
+/* Hint + bottom-centre navigation pill stack in one centred column, so a wrapped
+   toolbar can never cover the hint. z-index 4 keeps them above the corner brackets (2)
+   and the notch (3); the left dock (6) sits outside the pill's max-width. */
+.studio-overlay-bottom {
+  position: absolute;
+  z-index: 4;
   inset-block-end: 12px;
-  left: 50%;
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  pointer-events: none;
+}
+
+.studio-overlay-navigation {
+  position: static;
   width: max-content;
-  max-width: calc(100% - 156px);
-  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  flex-wrap: wrap;
+  row-gap: 4px;
+  border-radius: 16px;
+}
+
+/* Desktop: single-row pill, kept clear of both bottom corner brackets. */
+@media (min-width: 1024px) {
+  .studio-overlay-navigation {
+    flex-wrap: nowrap;
+    gap: 2px;
+    padding: 3px;
+    max-width: calc(100% - 2 * var(--studio-corner-size) - 16px);
+    border-radius: 9999px;
+  }
+
+  .studio-shell .studio-overlay-navigation .studio-canvas-control {
+    flex-shrink: 0;
+    gap: 3px;
+    padding: 2px 3px;
+    font-size: clamp(11px, 0.82vw, 12px);
+  }
+
+  .studio-shell .studio-overlay-navigation .studio-canvas-control > svg {
+    inline-size: 14px;
+    block-size: 14px;
+  }
+
+  .studio-shell .studio-overlay-navigation .studio-mode-switch {
+    gap: 1px;
+    padding: 1px;
+  }
+}
+
+.studio-physics-hint,
+.studio-preview-loading-label {
+  padding: 5px 12px;
+  border: 1px solid var(--studio-control-line);
+  border-radius: 9999px;
+  background: var(--studio-overlay-glass);
+  color: var(--studio-ink);
+  box-shadow: 0 8px 22px rgb(4 6 18 / 55%), inset 0 1px 0 rgb(255 255 255 / 14%);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+}
+
+.studio-physics-hint {
+  max-width: min(34rem, calc(100% - 24px));
+}
+
+@media (min-width: 1024px) {
+  .studio-physics-hint {
+    max-width: min(34rem, calc(100% - 2 * var(--studio-corner-size) - 16px));
+  }
+}
+
+/* The drag hint steps aside so it does not cover the hanging charm. A failure message stays. */
+.studio-physics-hint[data-fade] {
+  animation: studio-hint-away 0s linear 6s forwards;
+}
+
+@keyframes studio-hint-away {
+  to { visibility: hidden; }
 }
 
 .studio-overlay-navigation .studio-canvas-control {
@@ -1513,6 +1712,19 @@ body:has(.studio-shell) dialog [class*="border-chrome-silver"] {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%), 0 0 12px rgb(69 83 230 / 45%);
 }
 
+/* Physics toggle in the bottom pill: same Candy-Chrome active state as the mode switch,
+   and a progress cursor while Rapier boots (RakitCharm supplies the spinner). */
+.studio-shell .studio-overlay-navigation .studio-physics-toggle[aria-pressed="true"]:not(:disabled) {
+  border-color: var(--studio-blue-light);
+  background: linear-gradient(180deg, #5b63f0, #4553e6);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%), 0 0 12px rgb(69 83 230 / 45%);
+}
+
+.studio-shell .studio-overlay-navigation .studio-physics-toggle[aria-busy="true"]:not(:disabled) {
+  cursor: progress;
+}
+
 /* Anchored beside the dock, level with the Stage & Export group, so the capture result
    reads as the outcome of the button it belongs to. */
 .studio-capture {
@@ -1600,54 +1812,11 @@ body:has(.studio-shell) dialog [class*="border-chrome-silver"] {
   background: rgb(34 41 74 / 95%);
 }
 
-/* ── In-shell order dialog ────────────────────────────────────────────── */
+/* ── In-shell order dialog warnings ───────────────────────────────────── */
 
-.studio-shell dialog[data-order-summary-dialog] {
-  border-color: var(--studio-chrome);
-  background: rgb(16 20 40 / 96%);
-  color: var(--studio-ink);
-  box-shadow: 0 24px 60px rgb(4 6 18 / 70%);
-}
-
-.studio-shell dialog[data-order-summary-dialog]::backdrop {
-  background: rgb(4 6 18 / 72%);
-}
-
-.studio-shell dialog[data-order-summary-dialog] :is(p, span, h2, legend, strong) {
-  color: inherit;
-}
-
-.studio-shell dialog[data-order-summary-dialog] button {
-  border-color: rgb(205 218 248 / 45%);
-  background: rgb(24 29 54 / 92%);
-  color: var(--studio-ink);
-}
-
-.studio-shell dialog[data-order-summary-dialog] button:hover:not(:disabled) {
-  border-color: var(--studio-cyan);
-  background: rgb(34 41 74 / 95%);
-}
-
-.studio-shell dialog[data-order-summary-dialog] label,
-.studio-shell dialog[data-order-summary-dialog] pre {
-  border-color: rgb(195 208 240 / 26%);
-  background: rgb(13 16 33 / 78%);
-  color: #e6ecfb;
-}
-
-.studio-shell dialog[data-order-summary-dialog] textarea {
-  border-color: rgb(195 208 240 / 34%);
-  background: rgb(13 16 33 / 90%);
-  color: var(--studio-ink);
-}
-
-.studio-shell dialog[data-order-summary-dialog] [data-reference-disclosure] {
-  color: var(--studio-ink-soft);
-}
-
-.studio-shell dialog[data-order-summary-dialog] [data-price-changed],
-.studio-shell dialog[data-order-summary-dialog] [data-stock-shortage],
-.studio-shell dialog[data-order-summary-dialog] [data-archived-parts] {
+body:has(.studio-shell) dialog[data-order-summary-dialog] [data-price-changed],
+body:has(.studio-shell) dialog[data-order-summary-dialog] [data-stock-shortage],
+body:has(.studio-shell) dialog[data-order-summary-dialog] [data-archived-parts] {
   border-color: rgb(241 213 130 / 50%);
   background: rgb(40 32 14 / 88%);
   color: #ffe9b0;
@@ -1730,44 +1899,16 @@ body:has(.studio-shell) dialog [class*="border-chrome-silver"] {
   color: var(--studio-ink);
 }
 
-/* ── Out-of-shell dialogs, scoped to /studio only ─────────────────────── */
-
-body:has(.studio-shell) dialog {
-  border-color: rgb(195 208 240 / 26%);
-  background: rgb(16 20 40 / 96%);
-  color: var(--studio-ink);
-  box-shadow: 0 24px 60px rgb(4 6 18 / 70%);
-}
-
-body:has(.studio-shell) dialog::backdrop {
-  background: rgb(4 6 18 / 72%);
-}
-
-body:has(.studio-shell) dialog button {
-  border-color: rgb(205 218 248 / 45%);
-  background: rgb(24 29 54 / 92%);
-  color: var(--studio-ink);
-}
-
-body:has(.studio-shell) dialog button:hover:not(:disabled) {
-  border-color: #83e7f2;
-  background: rgb(34 41 74 / 95%);
-}
-
-body:has(.studio-shell) dialog input {
-  border-color: rgb(195 208 240 / 34%);
-  background: rgb(13 16 33 / 90%);
-  color: var(--studio-ink);
-}
+/* ── Out-of-shell dialog details, scoped to /studio only ──────────────── */
 
 body:has(.studio-shell) dialog form {
-  border-top-color: rgb(195 208 240 / 26%);
+  border-top-color: rgba(195, 208, 240, 0.28);
 }
 
 body:has(.studio-shell) dialog [data-migration-result] {
-  border-color: rgb(195 208 240 / 26%);
-  background: rgb(13 16 33 / 78%);
-  color: #e6ecfb;
+  border-color: rgba(195, 208, 240, 0.28);
+  background: rgba(255, 255, 255, 0.05);
+  color: #D6DEF0;
 }
 
 body:has(.studio-shell) [data-account-banner] > div {
@@ -1959,7 +2100,7 @@ body:has(.studio-shell) [data-account-banner] button {
 
 /* ── Responsive ───────────────────────────────────────────────────────── */
 
-@media (max-width: 460px) {
+@media (max-width: 1023px) {
   .studio-overlay-navigation {
     border-radius: 16px;
   }

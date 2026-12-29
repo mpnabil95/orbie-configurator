@@ -1,7 +1,7 @@
 export const studioWorkspace = {
   id: {
     draft: 'Desain Bag Charm Saya', save: 'Simpan', saveNew: 'Simpan sebagai Baru', saveOptions: 'Opsi simpan',
-    more: 'Opsi desain', reset: 'Reset ke Starter', share: 'Bagikan desain tersimpan',
+    more: 'Opsi desain', reset: 'Reset Desain', share: 'Bagikan desain tersimpan',
     assembly: 'Susunan Rakitan', components: '{count} komponen', estimate: 'Total Estimasi', reference: 'Estimasi harga komponen · Pratinjau ilustratif',
     info: 'Tentang estimasi referensi', target: 'Target pasang', change: 'Ubah', automatic: 'Pilih otomatis',
     resin: 'Resin A–Z (LICHÉRA)', metal: 'Charm Logam', add: '+ Tambah ke Desain', addNew: '+ Tambah sebagai Baru',
@@ -13,10 +13,13 @@ export const studioWorkspace = {
     left: 'Kiri', right: 'Kanan', slot: 'Slot {number}', ringUnavailable: 'Ring otomatis tidak tersedia. Ukuran yang ditampilkan tersedia.',
     historyControls: 'Riwayat desain', previewControls: 'Kontrol pratinjau', cameraControls: 'Kontrol kamera',
     selectedDots: 'Titik Sambung: Terpilih', allDots: 'Titik Sambung: Semua',
+    physics: 'Uji Fisika', physicsLoading: 'Memuat…', physicsShake: 'Goyangkan',
+    physicsHint: 'Klik komponen untuk menjadikannya titik tumpu, tarik untuk mengayun. Simulasi visual, bukan uji kekuatan.',
+    physicsFailed: 'Uji fisika tidak tersedia. Desain Anda tetap aman, silakan coba lagi.',
   },
   en: {
     draft: 'My Bag Charm Design', save: 'Save', saveNew: 'Save as New', saveOptions: 'Save options',
-    more: 'Design options', reset: 'Reset to Starter', share: 'Share saved design',
+    more: 'Design options', reset: 'Reset Design', share: 'Share saved design',
     assembly: 'Assembly', components: '{count} components', estimate: 'Estimated Total', reference: 'Component price estimate · Illustrative preview',
     info: 'About this reference estimate', target: 'Attachment target', change: 'Change', automatic: 'Choose automatically',
     resin: 'Resin A–Z (LICHÉRA)', metal: 'Metal Charms', add: '+ Add to Design', addNew: '+ Add as New',
@@ -28,5 +31,8 @@ export const studioWorkspace = {
     left: 'Left', right: 'Right', slot: 'Slot {number}', ringUnavailable: 'The automatic ring is unavailable. The displayed size is available.',
     historyControls: 'Design history', previewControls: 'Preview controls', cameraControls: 'Camera controls',
     selectedDots: 'Connection Points: Selected', allDots: 'Connection Points: All',
+    physics: 'Test Physics', physicsLoading: 'Loading…', physicsShake: 'Shake',
+    physicsHint: 'Click a part to hold it in place, drag to swing. Visual simulation, not a strength test.',
+    physicsFailed: 'Physics is unavailable. Your design is unchanged; try again.',
   },
 } as const;

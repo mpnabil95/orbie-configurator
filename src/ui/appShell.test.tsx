@@ -11,6 +11,7 @@ import type { ReadyCatalog } from '../application/catalogStore';
 import type { SlotSummary } from '../application/studioPersistenceController';
 import { createStudioState, selectStudioDerivedView, type StudioState } from '../application/studioController';
 import { LICHERA_SERIES, type ValidatedReferenceContext } from '../domain/controlledData';
+import { listAvailableAnchors } from '../domain/occupancy';
 import { wp5Context as context } from '../test/wp5Reference';
 import { AppRoutes } from './AppShell';
 import CatalogProvider from './catalog/CatalogProvider';
@@ -22,6 +23,7 @@ import OrderSummaryDialog from './components/order/OrderSummaryDialog';
 import { getCopy } from './i18n';
 import { LocaleProvider } from './i18n/LocaleProvider';
 import DesainTersimpan from './pages/DesainTersimpan';
+import { cycleSnapDotsMode, snapDotsLabel, visibleSnapDots, type SnapDotsMode } from './studio/snapDots';
 import type { StudioControllerHandle } from './studio/useStudioController';
 
 function renderRoute(path: string, ctx: ValidatedReferenceContext = context, locale: 'id' | 'en' = 'id'): string {
@@ -517,7 +519,7 @@ describe('UI shell SSR routes (router-agnostic AppRoutes, refinement 3)', () => 
     expect(html).toContain('data-persistence-status="unsaved"');
     expect(html).toContain('>Simpan</button>');
     expect(html).not.toContain('Simpan sebagai Baru');
-    expect(html).toContain('Reset ke Starter');
+    expect(html).toContain('Reset Desain');
     expect(html).toContain('data-order-trigger');
     expect(html).toContain('Order / Salin Ringkasan');
     expect(html).toContain('data-order-summary-dialog');
@@ -872,6 +874,44 @@ describe('Studio swap-charm UX', () => {
     expect(english).toContain('Connection Points: Selected');
     expect(english).toContain('+1 port');
     for (const tab of ['Base', 'Connector', 'Chain', 'Charm']) expect(english).toContain(`class="studio-segment">${tab}</button>`);
+  });
+
+  it('offers physics mode switched off in the bottom bar, with the connection points control in place', () => {
+    const html = renderStudio(charmState(), 'id');
+    const toggle = html.match(/<button[^>]+data-action="toggle-physics"[^>]*>[^<]*/)?.[0];
+    expect(toggle).toContain('aria-pressed="false"');
+    expect(toggle).toContain(studioWorkspace.id.physics);
+    expect(html).toContain(`>${studioWorkspace.id.physics}</span>`);
+    expect(html.indexOf('data-action="toggle-physics"')).toBeGreaterThan(html.indexOf('studio-overlay-navigation'));
+    expect(html).toContain(studioWorkspace.id.selectedDots);
+    expect(html).toContain('>Geser</button>');
+    expect(html).toContain('>Reset Tampilan</button>');
+    expect(html).not.toContain(studioWorkspace.id.physicsShake);
+  });
+
+  it('cycles connection points cleanly on click and keeps default design ports available', () => {
+    const state = charmState();
+    const ports = listAvailableAnchors(state.history.present, context.catalog);
+    expect(ports.length).toBeGreaterThan(0);
+    expect(listAvailableAnchors(createStudioState(context).history.present, context.catalog).length).toBeGreaterThan(0);
+
+    let mode: SnapDotsMode = 'selected';
+    expect(snapDotsLabel(mode, studioWorkspace.id)).toBe(studioWorkspace.id.selectedDots);
+    expect(visibleSnapDots(ports, mode, state.selectedInstanceId, null).length).toBeLessThanOrEqual(ports.length);
+    // One click switches state/label/3D port set; the next click returns without getting stuck.
+    mode = cycleSnapDotsMode(mode);
+    expect(mode).toBe('all');
+    expect(snapDotsLabel(mode, studioWorkspace.id)).toBe(studioWorkspace.id.allDots);
+    expect(visibleSnapDots(ports, mode, state.selectedInstanceId, null)).toEqual(ports);
+    mode = cycleSnapDotsMode(mode);
+    expect(mode).toBe('selected');
+    expect(snapDotsLabel(mode, studioWorkspace.id)).toBe(studioWorkspace.id.selectedDots);
+    expect(cycleSnapDotsMode(cycleSnapDotsMode(mode))).toBe(mode);
+
+    const button = renderStudio(state, 'en').match(/<button[^>]+data-action="toggle-snap-dots"[^>]*>/)?.[0];
+    expect(button).toContain('data-dots-mode="selected"');
+    expect(button).toContain('aria-pressed="false"');
+    expect(renderStudio(state, 'en')).toContain(studioWorkspace.en.selectedDots);
   });
 
   it('keeps replacement available when every compatible bridge is archived', () => {
