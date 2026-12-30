@@ -1,0 +1,33 @@
+Copyright (c) 2026 Muhammad Pangeran Nabil (ORBIÉ). All rights reserved.
+
+PROPRIETARY LICENSE — SOURCE-VISIBLE ONLY
+
+This repository is made publicly visible solely for inspection, evaluation,
+portfolio review, and deployment purposes. Public visibility does NOT grant
+any open-source license or rights to reuse this work.
+
+1. Scope of Proprietary Materials
+   All original source code, 3D scene configurations, shaders, UI designs,
+   documentation, branding, trademarks ("ORBIÉ", "LICHÉRA"), 3D models
+   (*.glb), textures, and image assets (*.webp, *.svg, *.png) contained in
+   this repository are the exclusive property of the copyright holder(s).
+
+2. Prohibited Uses
+   Without prior explicit written permission from the copyright holder(s),
+   no person or entity may:
+   - Copy, reproduce, distribute, or publish any portion of this repository
+     (code or assets), in whole or in part;
+   - Modify, adapt, or create derivative works from this repository;
+   - Use, host, or deploy this software or its assets for any commercial
+     or non-commercial purpose outside authorized evaluation.
+
+3. Third-Party Open-Source Software
+   This project depends on third-party open-source packages (listed in
+   package.json and package-lock.json). Those third-party components remain
+   governed by their own respective licenses and are not claimed under this
+   proprietary notice.
+
+4. No Warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER(S) BE LIABLE FOR ANY
+   CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM THE SOFTWARE.

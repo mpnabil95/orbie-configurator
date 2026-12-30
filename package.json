@@ -1,6 +1,7 @@
 {
   "name": "3d-diy-charm-configurator",
   "private": true,
+  "license": "UNLICENSED",
   "version": "0.1.0",
   "type": "module",
   "engines": {
